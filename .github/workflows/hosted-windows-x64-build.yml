@@ -34,11 +34,11 @@ permissions:
 
 jobs:
   build:
-    name: Build Windows x64 (MinGW-w64, cached)
+    name: Build Windows x64 (UCRT64, cached)
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      CCACHE_DIR: ${{ github.workspace }}\\.ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_COMPRESS: 'true'
@@ -52,21 +52,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ${{ runner.os }}-mingw64-ccache-${{ github.sha }}
+          key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-mingw64-ccache-
 
       - name: Set up MSYS2 and restore package cache
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           cache: true
           install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-ccache
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
 
       - name: Show toolchain and cache
         shell: msys2 {0}
