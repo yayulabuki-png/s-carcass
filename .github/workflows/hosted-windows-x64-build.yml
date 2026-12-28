@@ -54,7 +54,7 @@ jobs:
           path: .ccache
           key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-mingw64-ccache-
+            ${{ runner.os }}-ucrt64-ccache-
 
       - name: Set up MSYS2 and restore package cache
         uses: msys2/setup-msys2@v2
