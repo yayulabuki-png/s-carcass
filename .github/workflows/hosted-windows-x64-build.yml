@@ -1,0 +1,56 @@
+name: Hosted Windows x64 build
+
+on:
+  push:
+    branches:
+      - ci/windows-x64-build-20261228
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build dev/xv3080 (no tests)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout dev/xv3080 source
+        uses: actions/checkout@v4
+        with:
+          ref: bb178d1540d83e473df739a113c79d17699a7aaa
+          submodules: recursive
+          path: source
+
+      - name: Show toolchain
+        run: |
+          cmake --version
+          git --version
+
+      - name: Configure x64 Release
+        run: cmake -S source -B build -A x64 -DSCEMU_BUILD_TOOLS=ON -DSCEMU_BUILD_PLUGIN=ON -DBUILD_TESTING=OFF
+
+      - name: Build all default targets
+        run: cmake --build build --config Release --parallel
+
+      - name: Collect binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap')
+          $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
+          if ($files.Count -eq 0) {
+            throw 'Build completed but no expected binaries were found.'
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($file in $files) {
+            Copy-Item $file.FullName -Destination dist
+          }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: s-carcass-windows-x64-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
