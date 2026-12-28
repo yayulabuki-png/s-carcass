@@ -1,0 +1,121 @@
+name: Hosted Windows x64 build
+
+on:
+  push:
+    branches:
+      - master
+      - 'dev/**'
+      - 'sync/**'
+    paths:
+      - 'CMakeLists.txt'
+      - '.gitmodules'
+      - 'cmake/**'
+      - 'src/**'
+      - 'thirdparty/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches:
+      - master
+      - 'dev/**'
+    paths:
+      - 'CMakeLists.txt'
+      - '.gitmodules'
+      - 'cmake/**'
+      - 'src/**'
+      - 'thirdparty/**'
+      - '.github/workflows/**'
+
+concurrency:
+  group: windows-x64-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64 (MinGW-w64, cached)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\\.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_COMPRESS: 'true'
+    steps:
+      - name: Check out this revision
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-mingw64-ccache-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-mingw64-ccache-
+
+      - name: Set up MSYS2 and restore package cache
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          cache: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-ccache
+
+      - name: Show toolchain and cache
+        shell: msys2 {0}
+        run: |
+          cmake --version
+          gcc --version
+          g++ --version
+          ccache --version
+          ccache --show-stats
+
+      - name: Configure Release
+        shell: msys2 {0}
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSCEMU_BUILD_TOOLS=ON
+          -DSCEMU_BUILD_PLUGIN=ON
+          -DBUILD_TESTING=OFF
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build all default targets
+        shell: msys2 {0}
+        run: cmake --build build --parallel
+
+      - name: Show compiler cache result
+        if: always()
+        shell: msys2 {0}
+        run: ccache --show-stats || true
+
+      - name: Collect binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap')
+          $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
+          if ($files.Count -eq 0) {
+            throw 'Build completed but no expected binaries were found.'
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($file in $files) {
+            Copy-Item $file.FullName -Destination dist
+          }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
