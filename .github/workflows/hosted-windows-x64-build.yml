@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Build dev/xv3080 (no tests)
+    name: Build dev/xv3080 with MinGW-w64 (no tests)
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -21,16 +21,30 @@ jobs:
           submodules: recursive
           path: source
 
+      - name: Set up MinGW-w64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
       - name: Show toolchain
+        shell: msys2 {0}
         run: |
           cmake --version
-          git --version
+          gcc --version
+          g++ --version
 
       - name: Configure x64 Release
-        run: cmake -S source -B build -A x64 -DSCEMU_BUILD_TOOLS=ON -DSCEMU_BUILD_PLUGIN=ON -DBUILD_TESTING=OFF
+        shell: msys2 {0}
+        run: cmake -S source -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSCEMU_BUILD_TOOLS=ON -DSCEMU_BUILD_PLUGIN=ON -DBUILD_TESTING=OFF
 
       - name: Build all default targets
-        run: cmake --build build --config Release --parallel
+        shell: msys2 {0}
+        run: cmake --build build --parallel
 
       - name: Collect binaries
         shell: pwsh
