@@ -251,3 +251,25 @@ scgui's playlist has keys of its own: Space plays, pauses and plays on; Enter pl
 off the list, the Up and Down arrows select; Ctrl+O adds files.  A double-click plays a row, a drag moves it, and the
 right button opens its menu (play, show in its folder, remove).  While the Sound Brush runs the list, the
 transport is its SONG ◀ ▶, PLAY or PAUSE, and STOP.
+
+
+## JV-2080 keys
+
+The JV-2080 has its own key map in `src/editor/js/machines/jv2080/machine.js`; it does not inherit the JV-1080's
+keyboard map. Its defaults expose only controls present on the JV-2080 panel:
+
+| Keyboard chord | Panel key |
+|---|---|
+| `Ctrl+G` | `Shift` then `Perform` |
+| `F1`–`F6` | The corresponding soft key |
+| `Backspace` | `Exit` |
+| `Ctrl+F` | `EFX` |
+| `Escape` | `System` |
+| `Ctrl+U` | `Utility` |
+| `Ctrl+D` | `Part range` (1–8 / 9–16) |
+| `Shift+P` | `Preset` |
+| `Shift+X` | `EXP` |
+
+The EFX shortcut deliberately targets the JV-2080's canonical panel key name, `efx`, rather than the generic
+`effects` alias used by models whose panel has an EFFECTS ON/OFF switch.  F7/F8, ENTER, PALETTE, PARAMETER and
+SOUND A–D are not added to this model's map because they are not JV-2080 panel controls.
