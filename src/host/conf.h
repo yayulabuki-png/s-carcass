@@ -153,7 +153,7 @@ namespace scemu::host
 #define SCGUI_BUFFER_MIN 2              /* the sound card's buffer, ms */
 #define SCGUI_BUFFER_MAX 32
 #define SCGUI_BUFFER_DEFAULT 8
-#define SCGUI_ROLES 12                  /* a set's files */
+#define SCGUI_ROLES 16                  /* a set's files; the M1R exposes 13 ROM roles */
 #define SCGUI_ROUTES (SCEMU_MAX_OUTPUTS + SCEMU_MAX_INPUTS)
 /* one file of a model's set from a path of its own (scemu_rom_roles' role) */
 typedef struct scgui_rom_file
