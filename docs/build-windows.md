@@ -30,13 +30,19 @@ changed files are rebuilt normally.
 
 ## Avoiding unnecessary builds
 
-The workflow watches build inputs (`CMakeLists.txt`, `.gitmodules`,
-`cmake/**`, `patches/**`, `src/**`, `thirdparty/**`) and the workflow definition.
-Documentation-only changes do not start a Windows build. Changes to build
-scripts, source, submodules, or the workflow itself still do.
+Pushes to the maintained branches are filtered to build inputs
+(`CMakeLists.txt`, `.gitmodules`, `cmake/**`, `patches/**`, `src/**`,
+`thirdparty/**`) and the workflow definition. For pull requests, GitHub's
+built-in path filter evaluates the entire three-dot PR diff, so it would
+rebuild on a docs-only commit whenever the PR already contains code changes.
+A lightweight Ubuntu detector now compares the PR head against the last
+successful PR build and starts the Windows job only when build inputs changed.
+If no successful PR build exists, it compares the base-to-head diff and errs
+on the side of a build.
 
-Runs for the same branch/ref cancel older in-progress runs to avoid wasting
-hosted-runner time after a newer commit is pushed.
+Concurrency is scoped to the Windows build job. A docs-only PR update does not
+cancel an in-progress compile; a newer PR update that changes build inputs can
+still cancel the older Windows job to avoid wasting runner time.
 
 ## Outputs and scope
 
