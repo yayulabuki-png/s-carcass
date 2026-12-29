@@ -120,17 +120,19 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build (#49, commit
-`c07fb2c871b148da28f6fcc276b496bc3cc72903`) restored the compiler,
-CMake dependency-source and MSYS2 package caches. After the build, the
-compiler cache reported **1,387 hits from 1,698 cacheable calls (81.68%)**.
-The dependency-source cache restored the prior compatible source tree and
-saved the key for the current CMake/dependency/patch inputs. The successful
-job linked the Standalone GUI, CLI, CLAP plugin and single-file VST3 module,
-then collected all four binaries into its artifact. Direct inspection of
-the produced Windows PE headers confirmed `scgui.exe` uses subsystem 2
-(Windows GUI) while `scemu-cli.exe` uses subsystem 3 (Windows CUI).
-These are measured results for run #49, not a promised future cache hit rate.
+The latest verified Windows x64 build is **Run #101** (PR head
+`78df5b0872ca2d5c70385dce517d54e10557f755`). It restored the compiler,
+pinned CMake dependency-source and MSYS2 package caches before a fresh
+Release configure. The compiler cache reported **7,950 hits from 8,298
+cacheable calls (95.81%; 348 misses; 100% cacheable)**. The successful job
+built the Standalone GUI, CLI, CLAP plugin and self-contained single-file
+VST3 module, checked Windows PE subsystem IDs and verified that the VST3
+contains its runtime without a companion CLAP module. The downloaded
+four-file artifact was verified at 82,911,623 bytes with SHA-256
+`9febf724692a6ceeffc9137eb755d2ac43488909f524ddc0685ee49227757aae`.
+[Run #101](https://github.com/yayulabuki-png/s-carcass/actions/runs/52476999325)
+· [Run #101 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52476999325/artifacts/18126466918).
+These are measured results for Run #101, not a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
