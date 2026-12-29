@@ -24,6 +24,7 @@ constexpr int COMMAND_CSRFORM = 0x5d;
 
 constexpr int MAX_LINE_PIXELS = 2048;
 constexpr int FONT_FIRST = 0x10;
+constexpr uint64_t SED1335_OSCILLATOR_HZ = 10000000ull;
 
 static_assert(std::is_standard_layout_v<Sed1335> && std::is_trivially_copyable_v<Sed1335>, "the chip is plain data");
 using namespace scemu::core;
@@ -275,6 +276,9 @@ void Sed1335::reset()
 	fc = 0;
 	fp = 0;
 	mx = dm = ov = 0;
+	flash_generation = 0;
+	flash_phase = 0;
+	flash_accumulator = 0;
 	generation++;
 }
 
@@ -298,6 +302,8 @@ void Sed1335::write_command(uint8_t data)
 	case COMMAND_SYSTEM_SET:
 		display_on = false;
 		sleeping = false;
+		flash_accumulator = 0;
+		flash_phase = 0;
 		generation++;
 		break;
 	case COMMAND_SLEEP_IN:
@@ -307,6 +313,8 @@ void Sed1335::write_command(uint8_t data)
 	case COMMAND_DISP_OFF:
 	case COMMAND_DISP_ON:
 		display_on = (data & 1) != 0;
+		flash_accumulator = 0;
+		flash_phase = 0;
 		generation++;
 		break;
 	case COMMAND_CSRDIR + 0:
@@ -351,8 +359,8 @@ void Sed1335::data_write(uint8_t data)
 			break;
 		case 2: fy = (data & 15) + 1; break;
 		case 3: cr = data; break;
-		case 4: tcr = data; break;
-		case 5: lf = data; break;
+		case 4: tcr = data; flash_accumulator = 0; break;
+		case 5: lf = data; flash_accumulator = 0; break;
 		case 6: ap = (ap & 0xff00) | data; break;
 		case 7: ap = (ap & 0x00ff) | (data << 8); break;
 		default: return;
@@ -480,6 +488,29 @@ uint8_t Sed1335::status() const
 	return 0x40;
 }
 
+void Sed1335::frame(uint32_t sample_rate)
+{
+	if (!sample_rate || !display_on || sleeping)
+		return;
+
+	const bool blocks_flash = (fp & 3u) >= 2u || ((fp >> 2) & 3u) >= 2u || ((fp >> 4) & 3u) >= 2u;
+	if (fc < 2 && !blocks_flash)
+		return;
+
+	/* One SED1335 display frame is 9 * [TC/R] * [L/F] oscillator clocks.  The
+	 * accumulator keeps the controller clock independent of the audio sample rate. */
+	const uint64_t clocks_per_frame = 9ull * ((uint64_t)tcr + 1) * ((uint64_t)lf + 1);
+	const uint64_t threshold = clocks_per_frame * sample_rate;
+	const uint64_t accumulated = flash_accumulator + SED1335_OSCILLATOR_HZ;
+	const uint64_t frames = accumulated / threshold;
+	flash_accumulator = accumulated % threshold;
+	if (frames)
+	{
+		flash_phase += (uint32_t)frames;
+		flash_generation++;
+	}
+}
+
 static uint8_t memory_at(const Sed1335 *s, unsigned address)
 {
 	return s->memory[address & s->mask];
@@ -508,6 +539,28 @@ static unsigned block_attribute(const Sed1335 *s, int block)
 	case 0: return s->fp & 3;
 	case 1: case 3: return (s->fp >> 2) & 3;
 	default: return (s->fp >> 4) & 3;
+	}
+}
+
+static bool block_visible(const Sed1335 *s, unsigned attribute)
+{
+	switch (attribute)
+	{
+	case 1: return true;
+	case 2: return (s->flash_phase & 31u) < 16u;
+	case 3: return (s->flash_phase & 3u) < 2u;
+	default: return false;
+	}
+}
+
+static bool cursor_visible(const Sed1335 *s)
+{
+	switch (s->fc)
+	{
+	case 1: return true;
+	case 2: return (s->flash_phase & 31u) < 22u;
+	case 3: return (s->flash_phase & 63u) < 45u;
+	default: return false;
 	}
 }
 
@@ -567,7 +620,7 @@ void Sed1335::render(uint8_t *dots, unsigned width, unsigned height) const
 		const int block1 = y < first_lines ? 0 : 2;
 		const unsigned origin1 = block1 == 0 ? 0 : first_lines;
 		const unsigned attr1 = block_attribute(this, block1);
-		if (attr1 && (!ov || block1 == 0))
+		if (block_visible(this, attr1) && (!ov || block1 == 0))
 		{
 			if (text)
 			{
@@ -578,18 +631,18 @@ void Sed1335::render(uint8_t *dots, unsigned width, unsigned height) const
 					const unsigned row = (unsigned)line % fy;
 					const unsigned address = sad[block1] + cell * ap;
 					text_line(this, l1, address, row);
-					if (fc)
+					if (cursor_visible(this))
 						cursor_line(this, l1, address, row);
 				}
 			}
 			else
 				graphics_line(this, l1, sad[block1] + (y - origin1) * ap);
 		}
-		if (ov && y >= first_lines && block_attribute(this, 2))
+		if (ov && y >= first_lines && block_visible(this, block_attribute(this, 2)))
 			graphics_line(this, l3, sad[2] + (y - first_lines) * ap);
 
 		const unsigned attr2 = block_attribute(this, 1);
-		if (attr2 && y < second_lines)
+		if (block_visible(this, attr2) && y < second_lines)
 			graphics_line(this, l2, sad[1] + y * ap);
 
 		const unsigned span = ((unsigned)cr + 1) * fx;
@@ -648,5 +701,8 @@ void Sed1335::state(StateRegistry *reg)
 	reg->var(31, dm);
 	reg->var(32, ov);
 	reg->var(33, generation);
+	reg->var(34, flash_generation);
+	reg->var(35, flash_phase);
+	reg->var(36, flash_accumulator);
 }
 }
