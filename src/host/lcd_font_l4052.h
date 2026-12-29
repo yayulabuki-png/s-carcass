@@ -9,7 +9,7 @@
  * are blank in CGROM or are supplied by CGRAM (0x00-0x0f).
  *
  * The glyph payload uses one base-32 character per five-dot row.
- * SPDX-License-Identifier: BSD-3-Clause
+ * Source: https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf
  */
 #ifndef SCEMU_LCD_FONT_L4052_H
 #define SCEMU_LCD_FONT_L4052_H
@@ -59,6 +59,22 @@ constexpr std::array<std::array<uint8_t, 7>, 192> make_l4052_font() noexcept
 }
 
 inline constexpr auto L4052_GLYPHS = make_l4052_font();
+
+static_assert(L4052_GLYPHS[0x41 - 0x20] ==
+              std::array<uint8_t, 7>{0x0e, 0x11, 0x11, 0x11, 0x1f, 0x11, 0x11},
+              "L4052 chart address 0x41 must decode as 'A'");
+static_assert(L4052_GLYPHS[0x30 - 0x20] ==
+              std::array<uint8_t, 7>{0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e},
+              "L4052 chart address 0x30 must decode as '0'");
+static_assert(L4052_GLYPHS[0x20 - 0x20] == std::array<uint8_t, 7>{},
+              "L4052 space entry must be blank");
+static_assert(L4052_GLYPHS[96 + 0xa0 - 0xa0] == std::array<uint8_t, 7>{},
+              "L4052 address 0xA0 must be blank");
+static_assert(L4052_GLYPHS[96 + 0xfe - 0xa0] == std::array<uint8_t, 7>{},
+              "L4052 address 0xFE must be blank");
+static_assert(L4052_GLYPHS[96 + 0xff - 0xa0] ==
+              std::array<uint8_t, 7>{0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f},
+              "L4052 address 0xFF must be a full-cell block");
 
 inline const uint8_t *lcd_font_l4052_glyph(uint8_t code) noexcept
 {
