@@ -113,8 +113,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'scemu.vst3')
           $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
-          if ($files.Count -eq 0) {
-            throw 'Build completed but no expected binaries were found.'
+          $foundNames = @($files | Select-Object -ExpandProperty Name -Unique)
+          $missing = @($wanted | Where-Object { $_ -notin $foundNames })
+          if ($missing.Count -gt 0) {
+            throw "Build completed but required binaries are missing: $($missing -join ', ')"
           }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           foreach ($file in $files) {

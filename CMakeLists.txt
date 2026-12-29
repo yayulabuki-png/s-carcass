@@ -540,6 +540,8 @@ function(scemu_front_ends lib gui)
 				TARGET ${lib}_vst3
 				OUTPUT_NAME "${lib}"
 				SUPPORTS_ALL_NOTE_EXPRESSIONS OFF)
+			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect scemu.vst3.
+			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
 			if(NOT MSVC)
 				target_link_options(${lib}_vst3 PRIVATE -static-libstdc++ -static-libgcc)
 			endif()
