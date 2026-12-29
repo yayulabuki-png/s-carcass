@@ -53,9 +53,10 @@ in the message.  scgui and the plugin keep them as `file_MODEL_ROLE` in `setting
 | `wave` | the whole wave set in one file: descrambled and joined, or a JV's chips end to end |
 | `tone` | the SC-8850's tone flash; the M1R's table ROM |
 
-For JV-880, JD-990, JV-1080 and JV-2080, the ROM settings also offer **Joined wave ROMs**. It accepts one file
-containing the machine's wave chips concatenated in board order (A onward), rather than descrambled. Its size must be
-the sum of the chip sizes: 4 MiB for the JV-880, 6 MiB for the JD-990, and 8 MiB for the JV-1080 and JV-2080.
+For JV-880, JD-990, JV-1080, JV-2080 and M1R, the ROM settings also offer **Joined wave ROMs**. It accepts one
+file containing the machine's wave chips concatenated in board order (A onward), rather than descrambled. Its size
+must be the sum of the chip sizes: 4 MiB for the JV-880 and M1R, 6 MiB for the JD-990, and 8 MiB for the JV-1080
+and JV-2080.
 
 ## Images from a system update
 
