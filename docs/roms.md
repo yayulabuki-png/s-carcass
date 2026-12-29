@@ -54,11 +54,13 @@ in the message.  scgui and the plugin keep them as `file_MODEL_ROLE` in `setting
 | `tone` | the SC-8850's tone flash; the M1R's table ROM |
 
 Where a model supports a one-file wave alternative, the ROM settings expose **Whole wave ROM set** alongside
-individual chip paths. The required format is model-specific: the JV-880, JD-990, JV-1080, JV-2080 and M1R take raw
-chip dumps concatenated in board order (A onward), while Sound Canvas, XV, SD and Fantom alternatives are the
-complete descrambled wave set. The joined-chip file sizes are 4 MiB for the JV-880 and M1R, 6 MiB for the JD-990,
-and 8 MiB for the JV-1080 and JV-2080. Other accepted one-file sizes are those of the corresponding wave-set images
-listed below and in the ROM table in `src/host/roms.cpp`.
+individual chip paths. The required format is model-specific: the JV-880, JD-990, JV-1080 and JV-2080 take raw
+chip dumps concatenated in SR-JV80 chip order (A onward); M1R takes its eight raw chips in the `wave1`–`wave8`
+order shown in its table. Sound Canvas, XV, SD and Fantom alternatives are the complete descrambled wave set.
+The joined-chip file sizes are 4 MiB for the JV-880 and M1R, 6 MiB for the JD-990, and 8 MiB for the JV-1080 and
+JV-2080. Other accepted one-file sizes are those of the corresponding wave-set images listed below and in the ROM
+table in `src/host/roms.cpp`. A whole-set file replaces the model's base chip files; a separate extra wave ROM
+(such as the XPGS expansion) remains a required, separately configurable image.
 
 ## Images from a system update
 
