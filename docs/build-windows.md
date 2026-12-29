@@ -37,10 +37,13 @@ built-in path filter evaluates the entire three-dot PR diff, so it would
 rebuild on a docs-only commit whenever the PR already contains code changes.
 A lightweight Ubuntu detector restores a small PR-local Actions-cache marker
 containing the last successful build's head and base SHAs, then compares the
-current PR head with that baseline. The marker is saved only after all Windows
-verification and artifact steps pass. If no marker exists, the base SHA changes
-or the prior head is no longer an ancestor, the detector compares the full
-base-to-head PR diff and errs on the side of a build.
+current PR head with that baseline. Because the detector runs on Ubuntu and
+the marker is saved by the Windows build, both cache steps set
+`enableCrossOsArchive: true`; this is limited to the text marker and does not
+alter the Windows compiler/dependency caches. The marker is saved only after
+all Windows verification and artifact steps pass. If no marker exists, the
+base SHA changes or the prior head is no longer an ancestor, the detector
+compares the full base-to-head PR diff and errs on the side of a build.
 
 Concurrency is scoped to the Windows build job. A docs-only PR update does not
 cancel an in-progress compile; a newer PR update that changes build inputs can
