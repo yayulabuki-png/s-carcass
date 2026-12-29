@@ -27,9 +27,11 @@ bool scemu_same_file(const char *a, const char *b);
 /* a model's own name ("XV-3080") by its set's (xv3080), the set's name where the library knows no such model */
 const char *scemu_model_title(const char *model);
 
-/* A set's files by their roles: "cpu" (the CPU's internal ROM), "program", "even" and "odd" (a program ROM's two
- * EPROMs, interleaved in the host: the M1R's and the 01R/W's), "wave1" and on, "tone" (the SC-8850's tone flash), each
- * with its name in MAME's set and its size.  The roles' strings are the library's. */
+/* A set's ROM roles and sizes: "cpu" (the CPU's internal ROM), "program", "even" and "odd" (a program ROM's two
+ * EPROMs, interleaved in the host: the M1R's and the 01R/W's), "wave1" and on (its wave chips), and "tone" (the
+ * SC-8850's tone flash), with their names in MAME's set.  Where it accepts one file of its wave chips concatenated
+ * in board order, "wave" is also returned with an empty name and the sum of the chip sizes.  The roles' strings are
+ * the library's. */
 typedef struct scemu_rom_role
 {
 	const char *role, *name;
