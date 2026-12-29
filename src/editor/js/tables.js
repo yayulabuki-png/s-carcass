@@ -28,7 +28,8 @@ const rstrip = (s) => s.replace(/[ \t\n\v\f\r\x1c-\x1f\x85\xa0]+$/, '');
 // the first, its sounds from the first there is (the XV-5080 takes the XV-3080's patches where a board has none of
 // its own)
 // (the Fantom takes the XV-5080's banks first and the XV-3080's where a board has none, sounds and bank select alike)
-const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7'], ['5:6']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
+// XV-5080 and Fantom fall back to the XV-3080 record shape when an SRX board has no native-format bank.
+const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 const SRX_SOUNDS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 
 const bankOf = (c, tags) => tags.map((t) => c.banks.find((b) => b.tag === t)).find(Boolean);
