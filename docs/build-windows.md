@@ -35,10 +35,12 @@ Pushes to the maintained branches are filtered to build inputs
 `thirdparty/**`) and the workflow definition. For pull requests, GitHub's
 built-in path filter evaluates the entire three-dot PR diff, so it would
 rebuild on a docs-only commit whenever the PR already contains code changes.
-A lightweight Ubuntu detector now compares the PR head against the last
-successful PR build and starts the Windows job only when build inputs changed.
-If no successful PR build exists, it compares the base-to-head diff and errs
-on the side of a build.
+A lightweight Ubuntu detector restores a small PR-local Actions-cache marker
+containing the last successful build's head and base SHAs, then compares the
+current PR head with that baseline. The marker is saved only after all Windows
+verification and artifact steps pass. If no marker exists, the base SHA changes
+or the prior head is no longer an ancestor, the detector compares the full
+base-to-head PR diff and errs on the side of a build.
 
 Concurrency is scoped to the Windows build job. A docs-only PR update does not
 cancel an in-progress compile; a newer PR update that changes build inputs can
