@@ -27,7 +27,7 @@ layers:
 |---|---|---|---|
 | MSYS2 packages | `msys2/setup-msys2` package cache | setup-msys2's package/environment cache | Avoid downloading UCRT64 compiler, CMake, Ninja and ccache packages on each run |
 | Compiler results | `.ccache` | `Windows-ucrt64-ccache-${{ github.sha }}` with the toolchain-specific restore prefix; compiler identity is checked by content | Reuse C/C++ object compilation across commits |
-| CMake dependency sources | `build/_deps` | `Windows-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'patches/**') }}` with a matching restore prefix | Reuse FetchContent source checkouts, including the pinned VST3 SDK and CLAP wrapper |
+| CMake dependency sources | `build/_deps` | `Windows-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'patches/**') }}` with a matching restore prefix | Reuse FetchContent source checkouts, including the pinned VST3 SDK and CLAP wrapper |
 
 The compiler cache uses a 2 GiB maximum, compression, repository-relative
 base paths and content-based compiler checks. Both C and C++ compilers must
@@ -100,7 +100,7 @@ pinned clap-wrapper release. The authoritative applier is
 `cmake/apply_clap_wrapper_midi_patch.cmake`: it applies exact checked source
 replacements after CMake restores only the five touched files from the pinned
 Git checkout. Keep the review patch and applier in sync, keep the operation
-idempotent, update the `patches/**` cache-key input whenever either changes,
+idempotent, update the `cmake/**` and `patches/**` cache-key inputs whenever either changes,
 and never silently skip a failed source-anchor check.
 
 ## CI validation and cache measurement
@@ -137,8 +137,8 @@ At the start of any task affecting the build or dependencies:
 6. Report any uncached dependency, cold build, or unavailable runtime check
    explicitly.
 
-When changing a third-party patch, update its cache key, re-check it against
-its pinned upstream source, and verify both clean and cache-restored configure
-paths. If this policy changes, update the CI configuration and the build guide
+When changing a third-party patch or its CMake applier, update both cache-key
+inputs, re-check the replacements against the pinned upstream source, and
+verify clean and cache-restored configure paths. If this policy changes, update the CI configuration and the build guide
 in the same change. This policy takes precedence over ad-hoc cache advice in old
 commit messages.
