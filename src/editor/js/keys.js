@@ -70,10 +70,8 @@ const SHIFTED_KEY_CODES = {
 	Minus: 'minus', Equal: 'equals', Comma: 'comma', Period: 'period', Slash: 'slash',
 };
 const SHIFTED_KEY_NAMES = {
-	'!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
-	'^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
-	'_': 'minus', '+': 'equals', '<': 'comma', '>': 'period', '?': 'slash',
-};
+	'!': '1', '@': '2', '#': '3', '
+
 // an event's chord, leaving out the modifiers in `without`
 function eventChord(e, without = []) {
 	const shifted = e.shiftKey ? (SHIFTED_KEY_CODES[e.code] || SHIFTED_KEY_NAMES[e.key]) : null;
