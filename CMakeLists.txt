@@ -488,7 +488,7 @@ function(scemu_front_ends lib gui)
 		endif()
 
 		# VST3 uses clap-wrapper's thick/self-contained mode: clap_entry and the complete CLAP
-		# implementation are linked into scemu.vst3. It does not search for or load scemu.clap.
+		# implementation are linked into carcass.vst3. It does not search for or load scemu.clap.
 		# The same CLAP implementation still supplies audio, state, MIDI/SysEx, model enumeration
 		# and the shared editor UI, so there is no second engine or forked UI.
 		if(SCEMU_BUILD_VST3)
@@ -570,7 +570,7 @@ function(scemu_front_ends lib gui)
 			add_library(${lib}_vst3 MODULE)
 			target_add_vst3_wrapper(
 				TARGET ${lib}_vst3
-				OUTPUT_NAME "${lib}"
+				OUTPUT_NAME "carcass"
 				SUPPORTS_ALL_NOTE_EXPRESSIONS OFF)
 
 			# The wrapper's Library constructor must bind directly to the CLAP entry
@@ -584,7 +584,7 @@ function(scemu_front_ends lib gui)
 			target_sources(${lib}_vst3 PRIVATE $<TARGET_OBJECTS:${lib}_clap_impl>)
 			target_link_libraries(${lib}_vst3 PRIVATE ${lib}_host editor_window)
 
-			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect scemu.vst3.
+			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect carcass.vst3.
 			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
 			if(MINGW)
 				# The VST3 must not require MinGW's libwinpthread or another non-system DLL.
