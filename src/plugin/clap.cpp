@@ -1054,7 +1054,8 @@ static void to_machine(instance_t *in, int port, const uint8_t *bytes, size_t co
 {
 	if (port < 0 || port >= in->info->midi_input_count || !count)
 		return;
-	scmachine_midi_hold(in->mc, port, bytes, count, machine_offset(in, time));
+	if (!scmachine_midi_hold(in->mc, port, bytes, count, machine_offset(in, time)))
+		return;
 	if (port < SCMACHINE_PORTS)
 		scmachine_queue_put(&in->mc->heard[port], bytes, count);
 }
