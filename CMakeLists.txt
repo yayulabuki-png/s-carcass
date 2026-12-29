@@ -35,6 +35,7 @@ option(SCEMU_EXTERNAL_EXEC_ALLOCATOR
 	"Do not build sljit's executable-memory allocator; the integrator supplies one through scemu_config" OFF)
 option(SCEMU_H8500_JIT "Build the H8/510 dynamic translator (the interpreter stays the fallback)" ON)
 option(SCEMU_BUILD_PLUGIN "Build the CLAP plugin" ON)
+option(SCEMU_BUILD_VST3 "Build the VST3 wrapper for all CLAP instruments" ON)
 option(SCEMU_SP_ONE_SHOT_MUTE "Silence an S-7xx one-shot voice after its loop (not the measured chip)" ON)
 
 # ---------------------------------------------------------------------------
@@ -455,6 +456,51 @@ function(scemu_front_ends lib gui)
 		if(CMAKE_SYSTEM_NAME STREQUAL "Linux")   # only clap_entry leaves the shared object
 			target_link_options(${lib}_clap PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined
 				-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/clap_exports.map)
+		endif()
+
+		# The VST3 wrapper hosts the very same CLAP module: one VST3 class per model descriptor, with
+		# the CLAP MIDI/SysEx, audio, state, processing and GUI paths translated by clap-wrapper.
+		if(SCEMU_BUILD_VST3)
+			include(FetchContent)
+			set(FETCHCONTENT_BASE_DIR "${CMAKE_BINARY_DIR}/_deps" CACHE PATH "" FORCE)
+			set(CPM_SOURCE_CACHE "${CMAKE_BINARY_DIR}/_deps/cpm" CACHE PATH "" FORCE)
+			set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON CACHE BOOL "" FORCE)
+			set(CLAP_SDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/clap" CACHE PATH "" FORCE)
+			set(CLAP_WRAPPER_WINDOWS_SINGLE_FILE ON CACHE BOOL "" FORCE)
+			set(CLAP_WRAPPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+			# The VST3 SDK is a superproject whose implementation directories are git submodules.
+			# Populate only the three source trees the wrapper compiles, rather than cloning GUI/examples/docs.
+			FetchContent_Declare(scemu_vst3sdk
+				GIT_REPOSITORY https://github.com/steinbergmedia/vst3sdk.git
+				GIT_TAG v3.8.0_build_66
+				GIT_SHALLOW TRUE
+				GIT_SUBMODULES "base;pluginterfaces;public.sdk"
+				GIT_SUBMODULES_RECURSE TRUE)
+			FetchContent_GetProperties(scemu_vst3sdk)
+			if(NOT scemu_vst3sdk_POPULATED)
+				FetchContent_Populate(scemu_vst3sdk)
+			endif()
+			set(VST3_SDK_ROOT "${scemu_vst3sdk_SOURCE_DIR}" CACHE PATH "" FORCE)
+
+			# Pin the adapter release to make builds deterministic and keep MIDI/SysEx fixes reproducible.
+			FetchContent_Declare(scemu_clap_wrapper
+				GIT_REPOSITORY https://github.com/free-audio/clap-wrapper.git
+				GIT_TAG c3a2531a5e66572b4246fc64271e2103d0de37bb
+				GIT_SHALLOW FALSE)
+			FetchContent_MakeAvailable(scemu_clap_wrapper)
+
+			add_library(${lib}_vst3 MODULE)
+			target_add_vst3_wrapper(
+				TARGET ${lib}_vst3
+				OUTPUT_NAME "${lib}"
+				SUPPORTS_ALL_NOTE_EXPRESSIONS OFF)
+			if(NOT MSVC)
+				target_link_options(${lib}_vst3 PRIVATE -static-libstdc++ -static-libgcc)
+			endif()
 		endif()
 	endif()
 endfunction()
