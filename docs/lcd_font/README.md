@@ -85,6 +85,28 @@ References:
 - [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — 16×16 character-pattern attachment (PDF page 11), 5×7 / 192-glyph CGROM, and physical dot geometry.
 - [Sitronix ST7066U Datasheet](https://www.crystalfontz.com/controllers/Sitronix/ST7066U/438) — lists ROM code variants 0A, 0B and 0E and supplies separate character-pattern tables (pages 13–15).
 
+## JV-1080 DMC-2079 module reference
+
+The JV-1080 service parts list identifies the fitted character display as **DMC2079 NBU-LY-B-4**. The Optrex
+DMC-series manual's DMC-2079 entry specifies a 40-character × 2-line, 5×8 display with a 142.5 × 16.5 mm
+viewing area, 3.2 × 5.55 mm character cells, 0.60 × 0.65 mm dots, and a 172.0 × 33.5 × 15.5 mm module
+outline. These are useful physical reference values, but they do not by themselves establish the renderer's
+exact dot pitch or inter-character gap; those should be measured from the module drawing or a square-on capture
+before changing the JV-1080 glass scale.
+
+The same DMC-series manual describes the standard character ROM as 160 5×7 patterns plus 32 5×10 patterns,
+and notes that custom CGROM tables are available. It does not provide a complete address-to-bitmap transcription
+for the exact **NBU-LY-B-4** display fitted to the JV-1080. The service parts list identifies the display module,
+not its internal controller suffix or the custom/standard CGROM option. Therefore the shared fallback in
+`src/host/lcd_font.cpp` remains a compatibility approximation for JV-1080; neither the XV-3080 L4052 table
+nor a generic HD44780 A00 map is asserted to be its verified character ROM. An exact JV-1080 table needs a
+module-specific character chart, a lawful close-up capture with known DDRAM codes, or a verified controller-ROM
+identification.
+
+References:
+- [JV-1080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-1080_SERVICE_NOTES.pdf) — service parts list identifies LCD unit DMC2079 NBU-LY-B-4 (part 00452978).
+- [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — DMC-2079 dimensions and the DMC-series standard/custom CGROM description.
+
 ## Model-specific verification status
 
 The table covers the code values currently consumed by the emulated character displays.  Static table coverage and
