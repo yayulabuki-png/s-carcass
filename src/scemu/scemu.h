@@ -425,8 +425,8 @@ typedef enum scemu_button
 
 /* The character LCD's memory: 40 columns by 2 lines, the first line at ddram[0], the second at ddram[40] (80 to a
  * line in one-line mode).  The glass column c of a line shows the cell (c + display_shift) modulo the line; cursor is
- * the cell the cursor stands on, 0xff where it is not on one; cursor_on is the underline and blink_on the alternation
- * of the cell with a full block, a cycle of 409.6 ms at the controller's 250 kHz. */
+ * the cell the cursor stands on, 0xff where it is not on one; cursor_on is the underline and blink_on alternates the
+ * selected glyph with a blank cell at 379.2 ms intervals for the emulated 270 kHz controller clock. */
 typedef struct scemu_lcd
 {
 	uint8_t ddram[80];
