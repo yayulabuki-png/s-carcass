@@ -137,28 +137,30 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build is **Run #110** (PR head
-`ee6148a5764aef2b6ad4be20c02247aa15217991`). All three build caches were
+The latest verified Windows x64 build is **Run #112** (PR head
+`3fc765dd56fc98b8a220646987bba8000b3f4157`). All three build caches were
 restored before the Release configure: compiler results and MSYS2 packages
 through their restore keys, and the pinned CMake dependency sources through
 the primary key. The successful job built the Standalone GUI, CLI, CLAP
 plugin and self-contained single-file VST3 module, checked Windows PE
 subsystem IDs, and verified that the VST3 contains its runtime without a
-companion CLAP module. The compiler cache reported **9,136 hits from 9,498
-cacheable calls (96.19%; 362 misses; 100% cacheable)** after the build, with
+companion CLAP module. The compiler cache reported **9,436 hits from 9,798
+cacheable calls (96.31%; 362 misses; 100% cacheable)** after the build, with
 a cache size of 0.2 / 2.0 GiB (8.88%). The four-file artifact was verified at
-82,911,831 bytes with SHA-256
-`0b78cbf5f0a6b70f3c493a97d1878f2a6d62ddafde6728b9c8fdaf7f686a4498`.
+82,911,832 bytes with SHA-256
+`37885b03e5c53a3e6959eaa0396b6d6fb34b263e7741c7d155b061c5a5152751`.
 It contains `carcass.vst3`, `scemu.clap`, `scemu-cli.exe` and
 `scgui.exe`.
-[Run #110](https://github.com/yayulabuki-png/s-carcass/actions/runs/52483730483)
-· [Run #110 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52483730483/artifacts/18129116355).
+[Run #112](https://github.com/yayulabuki-png/s-carcass/actions/runs/52484833754)
+· [Run #112 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52484833754/artifacts/18128378848).
 
-Run #110 also saved the successful PR build baseline marker
-(`ee6148a5764aef2b6ad4be20c02247aa15217991` against base
-`bb178d1540d83e473df739a113c79d17699a7aaa`). A later docs-only PR update
-can therefore be tested against this baseline without recompiling. These are
-measured Run #110 results, not a promised future cache hit rate.
+Run #112 saved the successful PR baseline marker with cross-OS archive
+support enabled. The marker records head
+`3fc765dd56fc98b8a220646987bba8000b3f4157` against base
+`bb178d1540d83e473df739a113c79d17699a7aaa`, allowing the Ubuntu detector
+to restore it after a Windows build. The subsequent docs-only update is
+being used to verify that the Windows build job is skipped. These are
+measured Run #112 results, not a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
