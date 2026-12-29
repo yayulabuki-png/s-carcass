@@ -19,9 +19,10 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
 the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon.
-The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart; it has been located but not
-yet transcribed cell by cell. Until that transcription is complete, the character-generator bitmap remains the shared
-host glyph map rather than a verified per-model CGROM implementation.
+The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart (PDF page 11). Its
+horizontal upper-nibble columns 0x8 and 0x9 are empty for every lower-nibble row; the renderer applies this
+verified 0x80–0x9F blank range only to XV-3080. The other occupied chart cells have not yet been transcribed,
+so the remaining character patterns still use the shared host fallback table.
 
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `0x40–0x67` maps to line 2; address
