@@ -49,9 +49,11 @@ from the DMC series' specified 250 kHz instruction table: 40 µs for normal inst
 The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and specifies a 270 kHz clock;
 its ST7066U Clear/Home time is 1.52 ms, so it retains the shared 270 kHz default. The same module specification
 gives 0.60×0.65 mm dots at 0.65×0.70 mm pitch; the XV-3080 glass renderer applies those horizontal/vertical
-ratios only to its L4052 character grid. The Optrex DMC-2079 module dimensions give the same dot-size/pitch
-ratios; the JV-1080 renderer now applies them to the DMC character grid while preserving its separately
-documented color treatment. JV-880 and Sound Canvas instances retain the prior geometry and timing until
+ratios only to its L4052 character grid. The Optrex DMC-2079 table lists 3.2×5.55 mm character dimensions and 0.6×0.65 mm dot dimensions,
+but does not provide a separate pitch column. The nominal grid pitch is derived from the 5×8 matrix:
+horizontal `(3.20−0.60)/4 = 0.65 mm`, vertical `(5.55−0.65)/7 = 0.70 mm`. The JV-1080 renderer
+therefore applies horizontal dot fill `0.60/0.65 = 12/13`, vertical cell pitch `0.70/0.65 = 14/13`,
+and vertical dot fill `0.65/0.70 = 13/14` while preserving its separately documented color treatment. JV-880 and Sound Canvas instances retain the prior geometry and timing until
 exact module-specific evidence establishes otherwise.
 The DMC-2079 controller clock itself is not specified by the JV-1080 service parts list, so its 250 kHz table
 reference is used as the DMC manual's reference timing profile; the service notes do not identify the module's internal oscillator frequency.
