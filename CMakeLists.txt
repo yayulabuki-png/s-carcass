@@ -322,6 +322,10 @@ endif()
 
 # ---------------------------------------------------------------------------
 # zlib, for the ROM zips and the plugin's state
+# Prefer the static MinGW archive so the standalone VST3 does not depend on libz-1.dll.
+if(MINGW)
+	set(ZLIB_USE_STATIC_LIBS ON)
+endif()
 find_package(ZLIB QUIET)
 # where the system has none (the Windows build): miniz's zlib, from thirdparty/miniz
 if(NOT ZLIB_FOUND AND NOT TARGET ZLIB::ZLIB)
@@ -582,7 +586,11 @@ function(scemu_front_ends lib gui)
 
 			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect scemu.vst3.
 			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
-			if(NOT MSVC)
+			if(MINGW)
+				# The VST3 must not require MinGW's libwinpthread or another non-system DLL.
+				# This complements the static ZLIB selection above; Windows system DLLs remain imports.
+				target_link_options(${lib}_vst3 PRIVATE -static -static-libstdc++ -static-libgcc)
+			elseif(NOT MSVC)
 				target_link_options(${lib}_vst3 PRIVATE -static-libstdc++ -static-libgcc)
 			endif()
 		endif()
