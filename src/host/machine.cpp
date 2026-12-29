@@ -1979,7 +1979,6 @@ bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, 
 	memset(&seen, 0, sizeof(seen));
 	seen.ready = look_begin(mc, scmachine_ready(mc) && atomic_load(&mc->power) != SCMACHINE_BOOTING);
 	const uint64_t now_ns = (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
-	seen.blink = (now_ns / 379200000ull) & 1;
 	seen.clear = clear;
 	seen.pitch = pitch;
 	if (seen.ready)
@@ -1987,6 +1986,8 @@ bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, 
 		seen.m = mc->m;
 		seen.generation = scemu_bitmap_generation(mc->m) + (scemu_video_count(mc->m) ? scemu_video_generation(mc->m, 0) : 0);
 		memcpy(&seen.lcd, scemu_lcd(mc->m), sizeof(seen.lcd));
+		seen.blink = scemu_display_kind(mc->m) == SCEMU_DISPLAY_CHARACTER && seen.lcd.display_on &&
+		             seen.lcd.blink_on && seen.lcd.cursor < 80 ? (now_ns / 379200000ull) & 1 : 0;
 	}
 	seen.width = mc->glass_seen.width;
 	seen.height = mc->glass_seen.height;
