@@ -238,3 +238,23 @@ No ROM images or ROM-derived data are included.
   No ROM binaries or ROM-derived data are included.
 - [Run #137](https://github.com/yayulabuki-png/s-carcass/actions/runs/52507953263)
   · [Run #137 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52507953263/artifacts/18138043546).
+
+
+## Latest verified Windows x64 build — Run #140
+- Run #140 built the JV-2080 keyboard-map fix at PR head
+  `9ccd49b6384528706b1eedde17a666ad16bcf96f`. All **335 Ninja build tasks**
+  completed. The Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI)
+  and `scemu-cli.exe` subsystem 3 (console); the VST3 check confirmed the
+  embedded `clap_entry` and system-only imports.
+- The compiler cache, pinned CMake dependency cache and MSYS2 package cache
+  were restored. The compiler cache ended at **12,418 hits from 12,798
+  cacheable calls (97.03%; 380 misses; 100% cacheable)**, using 0.2 / 2.0 GiB
+  (10.26%).
+- Artifact: **82,913,887 bytes**, SHA-256
+  `1752a0d13ffc3b21da532f6548be485da25ba75ffb6b380ae89ac7fe13e48138`.
+  It contains exactly `carcass.vst3` (39,906,557 bytes),
+  `scemu-cli.exe` (34,837,680 bytes), `scemu.clap` (36,204,495 bytes)
+  and `scgui.exe` (36,083,896 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #140](https://github.com/yayulabuki-png/s-carcass/actions/runs/52510344260)
+  · [Run #140 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52510344260/artifacts/18140836329).
