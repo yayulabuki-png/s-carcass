@@ -72,9 +72,9 @@ jobs:
 
           changed_files="$(git diff --name-only "$diff_range")"
           echo "Comparing PR build inputs against: $diff_range"
-          printf '%s\\n' "$changed_files"
+          printf '%s\n' "$changed_files"
 
-          if grep -Eq '^(CMakeLists\\.txt|\\.gitmodules|cmake/|patches/|src/|thirdparty/|\\.github/workflows/)' <<< "$changed_files"; then
+          if grep -Eq '^(CMakeLists\.txt|\.gitmodules|cmake/|patches/|src/|thirdparty/|\.github/workflows/)' <<< "$changed_files"; then
             echo "Build inputs changed; the Windows job will run."
             echo "build_required=true" >> "$GITHUB_OUTPUT"
           else
