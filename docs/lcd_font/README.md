@@ -25,6 +25,22 @@ Each glyph stores seven rows, with bit 4 representing the leftmost of five colum
 main table: `lcd_font_eighth_row()` adds the descenders for the selected letters and symbols, and the block glyph's
 bottom row.  This lets the display renderer represent a 5×8 character cell without changing the 5×7 source table.
 
+## XV-3080 module-specific reference
+
+The XV-3080 service parts list identifies its fitted display as **L4052B1J000 with harness**. The module's
+manufacturer delivery specification includes a 16×16 display-font chart indexed by the upper and lower four
+bits of the character code. This is a model-specific reference for the XV-3080, rather than a generic HD44780
+font assumption.
+
+The chart has been located but has **not yet been transcribed into a verified bitmap table**. The runtime still
+uses the shared host glyph map below; no per-code replacement is inferred from a low-resolution chart image.
+A proper transcription must check the cell orientation, five active columns, row order, code-point indexing,
+and any reserved / blank cells against the complete specification before becoming a model-specific renderer.
+
+References:
+- [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
+- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — appendix, display font chart (16×16 code map).
+
 ## Model-specific verification status
 
 The table covers the code values currently consumed by the emulated character displays.  Static table coverage and
