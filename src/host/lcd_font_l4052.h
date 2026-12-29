@@ -15,6 +15,7 @@
 #define SCEMU_LCD_FONT_L4052_H
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace scemu::host
@@ -51,8 +52,8 @@ constexpr uint8_t l4052_decode_row(char value) noexcept
 constexpr std::array<std::array<uint8_t, 7>, 192> make_l4052_font() noexcept
 {
     std::array<std::array<uint8_t, 7>, 192> result{};
-    for (size_t glyph = 0; glyph < result.size(); glyph++)
-        for (size_t row = 0; row < result[glyph].size(); row++)
+    for (std::size_t glyph = 0; glyph < result.size(); glyph++)
+        for (std::size_t row = 0; row < result[glyph].size(); row++)
             result[glyph][row] = l4052_decode_row(L4052_FONT_DATA[glyph * 7 + row]);
     return result;
 }
