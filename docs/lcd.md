@@ -59,8 +59,8 @@ character-generator RAM use an 8-byte character stride for `M2=0` and a 16-byte 
 the matching row mask selects 8 or 16 scan rows.  CGRAM2 also applies the controller's `M1` bit-6
 correction.  The D6 status flag is low while the controller scans visible character clocks
 and high during horizontal retrace at each line's end. Its phase is advanced at the emulated sample cadence and interpolated from the active CPU's cycle counter plus current bus wait states for status reads. Controller writes synchronize phase before timing parameters change. Its scan clock advances once per emulated sample, using
-`9 × [TC/R] × [L/F]` oscillator clocks per frame (`[TC/R] = TC/R + 1`,
-`[C/R] = C/R + 1`, `[L/F] = L/F + 1`). Each display-memory read cycle takes nine oscillator periods. D6 is high for `[TC/R] - [C/R]` read cycles at the end of each line, so horizontal retrace lasts `9 × (TC/R - C/R)` oscillator periods; there is no extra oscillator period beyond the programmed line length.  Cursor flashing follows the controller's `/32` and `/64` modes with an
+`(9 × [TC/R] + 1) × [L/F]` oscillator clocks per frame (`[TC/R] = TC/R + 1`,
+`[C/R] = C/R + 1`, `[L/F] = L/F + 1`). Each display-memory read cycle takes nine oscillator periods. D6 is high for exactly `[TC/R] - [C/R]` read cycles at the end of each line, so horizontal retrace lasts `9 × (TC/R - C/R)` oscillator periods. The controller's additional one-clock line adjustment remains in the D6-low portion; the status transition therefore begins one oscillator period after the visible `9 × [C/R]` display-read interval.  Cursor flashing follows the controller's `/32` and `/64` modes with an
 approximately 70% on duty cycle; screen blocks follow `/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
 so a blinking screen does not continually reset the machine's boot/idle stability timer.  Its
 render-invalidation counter is host-side only; the flash phase and fractional scan-clock
