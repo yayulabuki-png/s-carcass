@@ -29,8 +29,9 @@ CMake dependency graph before widening target dependencies.
   not open a console window. Keep `scemu-cli` as a console application.
 - Keep the existing CLAP processing implementation as the single source of
   truth for synthesis, resampling, machine state, MIDI and SysEx. Build it as
-  the shared `scemu_clap_impl` static target and link it into the standalone
-  CLAP module and the self-contained VST3 module. VST3 must use the pinned
+  the shared position-independent `scemu_clap_impl` object-library target and
+  include that exact object in the standalone CLAP module and the self-contained
+  VST3 module. VST3 must use the pinned
   clap-wrapper's `STATICALLY_LINKED_CLAP_ENTRY=1` path and must never search
   for, load, or require a separately installed `scemu.clap`. The standalone
   CLAP binary remains optional for users of CLAP hosts.
