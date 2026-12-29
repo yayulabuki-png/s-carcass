@@ -276,7 +276,7 @@ void Sed1335::reset()
 	fc = 0;
 	fp = 0;
 	mx = dm = ov = 0;
-	flash_generation = 0;
+	flash_generation++;
 	flash_phase = 0;
 	flash_accumulator = 0;
 	generation++;
@@ -701,8 +701,8 @@ void Sed1335::state(StateRegistry *reg)
 	reg->var(31, dm);
 	reg->var(32, ov);
 	reg->var(33, generation);
-	reg->var(34, flash_generation);
-	reg->var(35, flash_phase);
-	reg->var(36, flash_accumulator);
+	reg->retired(34);
+	reg->var(state_hint(35), flash_phase);
+	reg->var(state_hint(36), flash_accumulator);
 }
 }
