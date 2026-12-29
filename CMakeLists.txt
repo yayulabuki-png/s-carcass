@@ -504,6 +504,20 @@ function(scemu_front_ends lib gui)
 				RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED
 				OUTPUT_QUIET ERROR_QUIET)
 			if(NOT SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED EQUAL 0)
+				# The dependency-source cache may restore a tree with an older version of
+				# this local patch. Reset only the one maintained upstream source file
+				# before checking and applying the current patch revision.
+				execute_process(
+					COMMAND git checkout -- src/detail/vst3/process.cpp
+					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
+					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_SOURCE_RESET
+					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_RESET_OUTPUT
+					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_RESET_ERROR)
+				if(NOT SCEMU_CLAP_WRAPPER_SOURCE_RESET EQUAL 0)
+					message(FATAL_ERROR
+						"Could not reset the pinned clap-wrapper process source before patching: "
+						"${SCEMU_CLAP_WRAPPER_RESET_OUTPUT}${SCEMU_CLAP_WRAPPER_RESET_ERROR}")
+				endif()
 				execute_process(
 					COMMAND git apply --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
