@@ -42,6 +42,8 @@ the plugin it is the parameter Analog output stage, with Analog output variant w
 ports and keyboard, with a playlist of MIDI files in a second window.  Its settings and profiles are kept in
 `~/.config/scemu/`; its keys are in [docs/keybindings.md](docs/keybindings.md).
 
+The status line's MIDI ports are independent: **in** receives the emulated unit's MIDI OUT, **out** connects to the unit's MIDI IN, and **thru** is an additional keyboard or sequencer input forwarded to the unit. The thru path forwards the complete MIDI stream, including System Exclusive and system real-time messages. In a plugin host, MIDI reaches the instrument through its named input buses instead; choose the physical input device in the DAW.
+
 The playlist also plays Recomposer songs (`.RCP`, `.R36`, `.G36`, `.MCP`), converted in memory as they are about to
 play by [rcm2smf](https://github.com/shingo45endo/rcm2smf); the control files a song names (`.GSD`, `.CM6`, `.MTD`)
 are looked for beside it.  A song's menu saves it as a MIDI file.  How many times a loop plays is set on MACHINE →
