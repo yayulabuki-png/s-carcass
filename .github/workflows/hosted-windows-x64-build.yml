@@ -176,7 +176,7 @@ jobs:
             echo "VST3 does not contain the embedded clap_entry symbol"
             exit 1
           fi
-          if ! objdump -p "$vst3" | grep -Fq 'clap_entry'; then
+          if ! objdump -p "$vst3" | grep -F 'clap_entry' >/dev/null; then
             echo "VST3 export table does not expose clap_entry"
             exit 1
           fi
@@ -198,8 +198,8 @@ jobs:
                 ;;
             esac
           done
-          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\\n'
-          printf '  %s\\n' "${imports[@]}"
+          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\n'
+          printf '  %s\n' "${imports[@]}"
 
       - name: Upload build outputs
         uses: actions/upload-artifact@v4
