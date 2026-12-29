@@ -61,6 +61,258 @@ function chordOf(text) {
 	return MODS.filter((m) => parts.includes(m) && m !== key).concat(key).join('+');
 }
 
+// KeyboardEvent.key reports the shifted glyph (for example ">" for Shift+Period).
+// Bindings name the unshifted key, so recover that physical key before composing the chord.
+const SHIFTED_KEY_NAMES = {
+	'!': '1', '@': '2', '#': '3', '
+
+// an event's chord, leaving out the modifiers in `without`
+function eventChord(e, without = []) {
+	const key = e.shiftKey && SHIFTED_KEY_NAMES[e.key] ? SHIFTED_KEY_NAMES[e.key] : keyName(e.key);
+	const mods = MODS.filter((m) => m !== key && modHeld(m, e) && !without.includes(m));
+	return mods.concat(key).join('+');
+}
+
+// a file's lines one by one: line(section, chord, value) for each that reads, the rest warned of
+function parse(text, where, warn, line) {
+	let section = null;
+	text.split(/\r?\n/).forEach((raw, i) => {
+		const ln = raw.replace(/#.*/, '').trim();
+		if (!ln)
+			return;
+		const at = `${where}:${i + 1}`;
+		const s = /^\[\s*([\w-]+)\s*\]$/.exec(ln);
+		if (s) {
+			section = s[1].toLowerCase();
+			if (section !== 'all' && !models().includes(section))
+				warn(`${at}: no model ${s[1]}`);
+			return;
+		}
+		const kv = /^([^=]+)=(.*)$/.exec(ln);
+		if (!kv)
+			return warn(`${at}: not key = panel key`);
+		if (section == null)
+			return warn(`${at}: before any [section]`);
+		const chord = chordOf(kv[1]), value = kv[2].trim().toLowerCase();
+		if (!chord)
+			return warn(`${at}: ${kv[1].trim()}: no such key`);
+		if (!VALUE.test(value))
+			return warn(`${at}: ${value}: not a panel key`);
+		line(section, chord, value);
+	});
+}
+const VALUE = /^(none|dial[+-]|[a-z0-9-]+(\+[a-z0-9-]+)*)$/;
+
+// a file's lines for a model, over what is there already: chord -> { keys: [panel key], dial: steps } or null
+function read(text, model, into, where, warn) {
+	parse(text, where, warn, (section, chord, value) => {
+		if (section !== 'all' && section !== model)
+			return;
+		into[section === 'all' ? 0 : 1].set(chord, value === 'none' ? null
+			: /^dial/.test(value) ? { dial: value.endsWith('+') ? 1 : -1 } : { keys: value.split('+') });
+	});
+}
+
+// What a model's keys do, for the page that edits them, as makeKeys layers them: each chord's value (none, dial+, a
+// panel key or keys held together), from the defaults or the file, the section that gave it, and what the defaults
+// alone give it (null: nothing)
+export function bindingsOf(model, fileText) {
+	const quiet = () => {};
+	const layer = (texts) => {
+		const all = new Map(), own = new Map();
+		texts.forEach(([text, from]) => parse(text, from, quiet, (section, chord, value) => {
+			if (section === 'all' || section === model)
+				(section === 'all' ? all : own).set(chord, { chord, value, from, section });
+		}));
+		return new Map([...all, ...own]);
+	};
+	const defaults = layer([[defaultsText(), 'default']]);
+	const now = layer([[defaultsText(), 'default'], [fileText || '', 'file']]);
+	return [...now.values()].map((b) => ({ ...b, default: defaults.has(b.chord) ? defaults.get(b.chord).value : null }));
+}
+
+// The file's text with one chord's line in a section set to value, or taken out (value null); other lines, their
+// comments and the other sections as they were
+export function setLine(text, section, chord, value) {
+	const lines = (text || '').split(/\r?\n/);
+	while (lines.length && !lines[lines.length - 1].trim())
+		lines.pop();
+	let current = null, last = -1, found = -1, header = -1;
+	lines.forEach((raw, i) => {
+		const ln = raw.replace(/#.*/, '').trim();
+		const s = /^\[\s*([\w-]+)\s*\]$/.exec(ln);
+		if (s) {
+			current = s[1].toLowerCase();
+			if (current === section && header < 0)
+				header = last = i;
+			return;
+		}
+		if (current !== section || !ln)
+			return;
+		last = i;
+		const kv = /^([^=]+)=/.exec(ln);
+		if (kv && chordOf(kv[1]) === chord)
+			found = i;
+	});
+	const line = value == null ? null : `${chord} = ${value}`;
+	if (found >= 0) {
+		if (line)
+			lines[found] = line;
+		else
+			lines.splice(found, 1);
+	} else if (line && header >= 0)
+		lines.splice(last + 1, 0, line);
+	else if (line)
+		lines.push(...(lines.length ? [''] : []), `[${section}]`, line);
+	return `${lines.join('\n')}\n`;
+}
+
+// a key event's chord as the file writes it, or null for a bare Alt or a key with no name
+export function captureChord(e) {
+	const key = keyName(e.key || '');
+	if (!key || key === 'alt' || key === 'meta' || key === 'dead' || key === 'unidentified')
+		return null;
+	return eventChord(e);
+}
+
+// emitted when keys.conf was written: the panels read it again
+const listeners = new Set();
+export const keysChanged = { on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, emit: () => listeners.forEach((fn) => fn()) };
+// every key down and up goes here instead, take(e, down), while it is set (the page's "press a key")
+export const keyCapture = { take: null };
+
+// a chord as the page shows it: Shift+A, Ctrl++
+const KEY_LABELS = { plus: '+', minus: '-', equals: '=', comma: ',', period: '.', slash: '/', up: '↑', down: '↓', left: '←', right: '→' };
+export const chordLabel = (chord) => chord.split('+').map((k) => KEY_LABELS[k] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))).join('+');
+
+// The bindings for a model: the defaults, then the file's ({ path, text } as scgui hands it over, or null).  The panel
+// hands over its press(name) and release(name), dial(steps), and how long a key stays down at the least.
+export function makeKeys(model, file, { press, release, dial, hold }) {
+	const warn = (s) => console.warn(`keys: ${s}`);
+	const layers = [new Map(), new Map()];
+	read(defaultsText(), model, layers, 'defaults', warn);
+	if (file && file.text != null)
+		read(file.text, model, layers, file.path, warn);
+	const bound = new Map(layers[0]);
+	for (const [k, v] of layers[1])
+		bound.set(k, v);
+	for (const [k, v] of [...bound])
+		if (!v)
+			bound.delete(k);
+
+	// panel keys held in order, each a moment after the one before so that the unit's scan sees them so; let go
+	// in reverse, the first last, and never before they all went down, so that a tap is a press too
+	const STEP = 30;
+	function chain(keys, after) {
+		const last = platform.now() + after + (keys.length - 1) * STEP;
+		keys.forEach((k, i) => (after || i ? platform.timer(() => press(k), after + i * STEP) : press(k)));
+		return () => platform.timer(() => keys.slice().reverse()
+			.forEach((k, i) => (i ? platform.timer(() => release(k), hold + 40) : release(k))), Math.max(0, last - platform.now()) + 1);
+	}
+
+	const active = new Map();   // a computer key's name -> what lets its panel keys go
+	// the bare modifiers' panel keys (Shift's, Ctrl's): while one is held, { up } what lets its keys go, null once a key
+	// with a line of its own took them away
+	const bare = new Map();
+	for (const m of ['ctrl', 'shift']) {
+		const b = bound.get(m);
+		if (b && b.keys)
+			bare.set(m, { keys: b.keys, held: null });
+	}
+	// a bare modifier's panel keys down again if a key of its own let them go: how long until a key pressed under them
+	// is seen so
+	function engage(m) {
+		const s = bare.get(m);
+		if (!s || !s.held || s.held.up)
+			return 0;
+		s.held.up = chain(s.keys, 0);
+		return s.keys.length * STEP;
+	}
+	// a bare modifier's panel keys let go for a key of its own: how long until that key may go down
+	function disengage(m) {
+		const s = bare.get(m);
+		if (!s || !s.held || !s.held.up)
+			return 0;
+		s.held.up();
+		s.held.up = null;
+		return STEP + hold;
+	}
+	const heldBare = (e) => [...bare.keys()].filter((m) => bare.get(m).held && (!e || modHeld(m, e)));
+
+	return {
+		// a key down: whether it was the panel's
+		down(e) {
+			const name = keyName(e.key);
+			if (bare.has(name)) {
+				const s = bare.get(name);
+				if (!s.held)
+					s.held = { up: chain(s.keys, 0) };
+				return true;
+			}
+			const chord = eventChord(e), held = heldBare(e);
+			let b = bound.get(chord), after = 0;
+			if (b)
+				after = Math.max(0, ...held.filter((m) => chord.split('+').includes(m)).map(disengage));
+			else {
+				// the key's own line without a held bare modifier, that modifier's panel keys under it: one left out, then both
+				const tries = held.map((m) => [m]).concat(held.length > 1 ? [held] : []);
+				for (const without of tries) {
+					b = bound.get(eventChord(e, without));
+					if (b) {
+						after = Math.max(0, ...without.map(engage));
+						break;
+					}
+				}
+			}
+			if (!b)
+				return false;
+			if (b.dial) {
+				if (after)
+					platform.timer(() => dial(b.dial), after);
+				else
+					dial(b.dial);
+				return true;
+			}
+			if (!e.repeat && !active.has(name))
+				active.set(name, chain(b.keys, after));
+			return true;
+		},
+		up(e) {
+			const name = keyName(e.key);
+			const s = bare.get(name);
+			if (s && s.held) {
+				const h = s.held;
+				s.held = null;
+				if (h.up)
+					h.up();
+				return true;
+			}
+			const up = active.get(name);
+			active.delete(name);
+			if (up)
+				up();
+			return !!up;
+		},
+		// a panel key clicked: how long to wait before pressing it, the held bare modifiers' keys going down first
+		pointer: (name) => Math.max(0, ...heldBare(null).filter((m) => !bare.get(m).keys.includes(name)).map(engage)),
+		// every panel key the computer's held, let go
+		blur() {
+			for (const up of active.values())
+				up();
+			active.clear();
+			for (const s of bare.values()) {
+				if (s.held && s.held.up)
+					s.held.up();
+				s.held = null;
+			}
+		},
+	};
+}
+: '4', '%': '5',
+	'^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
+	'_': 'minus', '+': 'equals', '<': 'comma', '>': 'period', '?': 'slash',
+};
+
 const modHeld = (m, e) => (m === 'ctrl' ? e.ctrlKey : m === 'alt' ? e.altKey : e.shiftKey);
 
 // an event's chord, leaving out the modifiers in `without`
