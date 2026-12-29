@@ -508,13 +508,14 @@ function(scemu_front_ends lib gui)
 			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.h" _scemu_vst3_wrapper_h)
 			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.cpp" _scemu_vst3_wrapper_cpp)
 			string(FIND "${_scemu_vst3_process}" "n.midi.port_index = param->bus;" _scemu_process_bus)
+			string(FIND "${_scemu_vst3_process}" "n.noteexpression.port_index = static_cast<int16_t>(vstevent.busIndex);" _scemu_process_note_expression_bus)
 			string(FIND "${_scemu_vst3_process}" "for (decltype(nums) point = 0; point < nums; ++point)" _scemu_process_points)
 			string(FIND "${_scemu_vst3_parameter_h}" "uint8_t bus = 0;" _scemu_parameter_bus)
 			string(FIND "${_scemu_vst3_parameter_cpp}" ", bus(bus)" _scemu_parameter_init)
 			string(FIND "${_scemu_vst3_wrapper_h}" "MAX_MIDI_INPUT_PORTS" _scemu_wrapper_ports)
 			string(FIND "${_scemu_vst3_wrapper_cpp}" "_IMidiMappingIDs[bus][channel][midiControllerNumber]" _scemu_wrapper_mapping)
-			if(_scemu_process_bus EQUAL -1 OR _scemu_process_points EQUAL -1 OR
-			   _scemu_parameter_bus EQUAL -1 OR _scemu_parameter_init EQUAL -1 OR
+			if(_scemu_process_bus EQUAL -1 OR _scemu_process_note_expression_bus EQUAL -1 OR
+			   _scemu_process_points EQUAL -1 OR _scemu_parameter_bus EQUAL -1 OR _scemu_parameter_init EQUAL -1 OR
 			   _scemu_wrapper_ports EQUAL -1 OR _scemu_wrapper_mapping EQUAL -1)
 				execute_process(
 					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false checkout -- ${SCEMU_CLAP_WRAPPER_PATCH_FILES}
