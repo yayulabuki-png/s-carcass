@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'patches/**') }}
+          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'patches/**') }}
           restore-keys: |
             ${{ runner.os }}-ucrt64-cmake-deps-
 
