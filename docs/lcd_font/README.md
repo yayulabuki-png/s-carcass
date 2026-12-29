@@ -1,29 +1,40 @@
 # Character LCD glyph map
 
-The host renderer uses the static 5×7 glyph table in `src/host/lcd_font.cpp`.  The glass renderer places those rows in a
-5×8 cell: the eighth row is normally blank, with selected descenders and the full-cell block supplied separately by
-`lcd_font_eighth_row()`.
+The shared host fallback font is the static 5×7 glyph table in `src/host/lcd_font.cpp`. XV-3080 uses the
+separate, module-specific 192-address L4052B1J000 table in `src/host/lcd_font_l4052.h`; the switch is made only
+for the `xv3080` character glass. Other character-LCD models continue to use the shared fallback.
 
-This table is a host-side rendering resource.  It is not a raw character-generator ROM image, and it does not imply that
-every Roland model using a character LCD has an identical character-generator chip or bit-for-bit glyph set.  The table
-is shared by the models currently routed through `GLASS_CHARACTER`.  Exact per-model shape, brightness, and photo
-matching still require model-specific reference captures or hardware comparison.
+The renderer places seven glyph rows in a 5×8 character cell. The eighth row is normally blank, with the shared
+fallback's selected descenders and full-cell block supplied by `lcd_font_eighth_row()`. The L4052 font is 5×7;
+its eighth row remains blank except for the 0xFF full-cell block, and the controller's underline cursor is applied
+independently. CGRAM characters 0x00–0x0F continue to come directly from the emulated LCD's eight RAM glyph slots.
+
+The shared fallback is not a raw CGROM dump for every Roland model. The L4052 table, by contrast, is transcribed
+from the XV-3080 module's own manufacturer chart. Exact glass brightness, dot rendering, and hardware-photo matching
+remain separate visual-validation tasks.
 
 ## Character-code ranges
 
 | Code range | Renderer behavior |
 |---|---|
-| `0x00–0x0f` | Uses one of eight user-defined CGRAM glyphs.  The low three bits select the CGRAM slot, so `0x00–0x07` and `0x08–0x0f` mirror the same eight slots. |
-| `0x10–0x1f` | Special symbols in the current host glyph map: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. Their exact per-module CGROM mapping is not verified. |
-| `0x20–0x7f` | ASCII punctuation, digits and letters, plus the right- and left-arrow glyphs at `0x7e` and `0x7f`. |
-| `0x80–0x9f` | Selected Japanese kanji in the shared host fallback map; the XV-3080 L4052B1J000 chart marks this entire code range blank, and the XV-3080 renderer now honors that range. |
-| `0xa0` | Blank glyph. |
-| `0xa1–0xdf` | Half-width Katakana in the Shift-JIS code positions. |
-| `0xe0–0xff` | Greek, mathematical, and selected Latin symbols; `0xff` is the full-cell block. |
+| Code range | XV-3080 L4052B1J000 | Other shared-fallback models |
+|---|---|---|
+| `0x00–0x0f` | CGRAM: eight user-defined glyphs; low three bits select a slot, so `0x00–0x07` and `0x08–0x0f` mirror the same slots. | Same CGRAM behavior. |
+| `0x10–0x1f` | Blank CGROM addresses. | Uses the shared host fallback's special low-code symbols. |
+| `0x20–0x7f` | L4052 module-specific 5×7 glyph table. `0x20` is the blank space character. | Shared host ASCII / arrow table. |
+| `0x80–0x9f` | Blank CGROM addresses (both complete upper-nibble columns 8 and 9). | Selected Japanese kanji and module symbols in the shared fallback map. |
+| `0xa0` | Blank CGROM address. | Blank glyph. |
+| `0xa1–0xdf` | L4052 module-specific glyph table, including the half-width Katakana region. | Shared fallback half-width Katakana table. |
+| `0xe0–0xff` | L4052 module-specific glyph table; `0xfe` is blank and `0xff` is the full-cell block. | Shared fallback Greek, mathematical, and selected Latin symbols. |
 
-Each glyph stores seven rows, with bit 4 representing the leftmost of five columns.  The eighth row is not part of the
-main table: `lcd_font_eighth_row()` adds the descenders for the selected letters and symbols, and the block glyph's
-bottom row.  This lets the display renderer represent a 5×8 character cell without changing the 5×7 source table.
+The manufacturer chart provides 192 CGROM address positions: `0x20–0x7f` and `0xa0–0xff`. All 192 positions are
+transcribed in `src/host/lcd_font_l4052.h`. Three of those addresses have blank bitmaps (`0x20`, `0xa0`, and
+`0xfe`), leaving 189 visibly populated glyphs. The 64 addresses in `0x00–0x1f` and `0x80–0x9f` are blank in
+CGROM; `0x00–0x0f` are overlaid by CGRAM at runtime.
+
+Each glyph stores seven rows, top to bottom, with bit 4 representing the leftmost of five columns. For L4052, the
+eighth row is blank except for the `0xff` full-cell block. The underline cursor is overlaid independently, rather
+than being baked into the character ROM bitmap.
 
 ## XV-3080 L4052B1J000 module-specific reference
 
@@ -34,15 +45,16 @@ It is a 16×16 character-code / glyph-pattern chart. The horizontal axis is the 
 axis is the lower four bits. Each address cell contains the module's printed dot pattern or an explicitly blank
 grid. The specification states that the module has 192 5×7 CGROM glyphs and eight programmable CGRAM glyphs.
 
-The chart has now been located and its address axes have been read directly: upper four bits run horizontally
-and lower four bits vertically. The two complete columns for upper nibbles **0x8 and 0x9** contain only unlit
-grid cells in all sixteen lower-nibble rows. The XV-3080 renderer therefore treats **0x80–0x9F as blank**, while
-retaining the shared fallback glyphs for other models. Cursor underline and blink overlays remain independent of
-the character bitmap.
+The chart's address axes were transcribed directly: upper four code bits run horizontally and lower four
+bits vertically. The module table contains 192 CGROM addresses (`0x20–0x7f` and `0xa0–0xff`) and eight
+programmable CGRAM slots. All 192 CGROM address cells have now been transcribed into the XV-3080-only table
+`src/host/lcd_font_l4052.h`. The extracted `0x41` bitmap matches the expected 5×7 capital A and `0x30`
+matches the 5×7 digit zero; the full-cell block at `0xff` and explicit blank entries were also checked.
 
-The remaining occupied chart cells have **not yet been transcribed into a full verified bitmap table**. All other
-L4052 addresses still use the shared host glyph map pending a complete cell-by-cell transcription and cross-check
-against the chart's 5×7 dot rows.
+The complete blank CGROM columns are upper nibbles **0x0, 0x1, 0x8, and 0x9**. Runtime CGRAM takes precedence for
+`0x00–0x0f`; `0x10–0x1f` and `0x80–0x9f` render blank for XV-3080. Within the 192-address CGROM region,
+`0x20`, `0xa0`, and `0xfe` are also explicitly blank. Other character-LCD models retain the shared fallback
+font. Cursor underline and blink overlays remain independent of the L4052 glyph bitmap.
 
 ### Verified L4052 physical geometry
 
@@ -65,9 +77,8 @@ the source for the verified L4052 code map; a separate Sitronix ST7066U datashee
 - **ST7066U-0E** — English / European.
 
 These controller tables are useful cross-check references, but they do not replace the L4052 module-specific
-attached chart and do not establish which suffix was installed in the XV-3080. The verified 0x80–0x9F blank range
-comes from the L4052 chart, not from guessing the controller suffix. The remaining bitmap table still needs
-cell-by-cell transcription; the hardware suffix remains a separate identification question.
+attached chart and do not establish which suffix was installed in the XV-3080. The complete table now implemented
+comes from the L4052 chart itself; the ST7066U suffix remains a separate hardware-identification question.
 
 References:
 - [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
