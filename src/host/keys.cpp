@@ -104,6 +104,11 @@ static const key_name_t JD_KEYS[] = {
 	{ "tone-select-3", SCEMU_BUTTON_PART_7 }, { "tone-select-4", SCEMU_BUTTON_PART_8 },
 };
 
+/* The JV-2080 prints EFX and CATEGORY on keys whose shared button functions have other common names. */
+static const key_name_t JV2080_KEYS[] = {
+	{ "efx", SCEMU_BUTTON_EFFECTS }, { "category", SCEMU_BUTTON_PATCH_FINDER },
+};
+
 #define COUNT(a) (int)(sizeof(a) / sizeof((a)[0]))
 
 /* each model's own names for its keys, by its series (a series of "SC-" names every Sound Canvas) or by its name; and
@@ -136,7 +141,7 @@ static const key_name_t W01_KEYS[] = {
 static const model_keys_t OWN_KEYS[] =
 {
 	KEYS("SD", NULL, SD_KEYS), KEYS("SC-", NULL, SC_KEYS), KEYS(NULL, "jd990", JD_KEYS),
-	KEYS("M1", NULL, M1_KEYS), KEYS("01/W", NULL, W01_KEYS),
+	KEYS(NULL, "jv2080", JV2080_KEYS), KEYS("M1", NULL, M1_KEYS), KEYS("01/W", NULL, W01_KEYS),
 };
 
 static const model_keys_t ALIASES[] =
