@@ -32,6 +32,7 @@ typedef struct in_stream
 {
 	PortMidiStream *stream;
 	bool in_sysex;
+	bool drop_sysex;            /* a SysEx begun in the settle window, discarded through its F7 */
 	PmTimestamp settle;          /* events stamped before this are dropped */
 } in_stream_t;
 
@@ -96,6 +97,7 @@ static void create_ports(midi_io_t *io)
 		in->own_id = Pm_CreateVirtualInput(input_names[n], NULL, &sd);
 		in->own.stream = NULL;
 		in->own.in_sysex = false;
+		in->own.drop_sysex = false;
 		if (in->own_id >= 0 && Pm_OpenInput(&in->own.stream, in->own_id, &sd, PM_EVENTS, NULL, NULL) != pmNoError)
 			in->own.stream = NULL;
 	}
@@ -179,6 +181,7 @@ static bool open_input_device(input_t *in, int id)
 		Pm_Close(in->dev.stream);
 	in->dev.stream = NULL;
 	in->dev.in_sysex = false;
+	in->dev.drop_sysex = false;
 	in->dev.settle = 0;
 	in->dev_name[0] = 0;
 	if (id < 0)
@@ -372,26 +375,32 @@ static void unpack(input_t *in, in_stream_t *s, PmMessage m)
 		{
 			for (int k = 0; k < 4; k++)
 			{
-				fifo_push(in, b[k]);
+				if (!s->drop_sysex)
+					fifo_push(in, b[k]);
 				if (b[k] == 0xf7)
 				{
 					s->in_sysex = false;
+					s->drop_sysex = false;
 					return;
 				}
 			}
 			return;
 		}
 		s->in_sysex = false;   /* cut short by another status */
+		s->drop_sysex = false;
 	}
 	if (b[0] == 0xf0)
 	{
 		s->in_sysex = true;
+		s->drop_sysex = !in;
 		for (int k = 0; k < 4; k++)
 		{
-			fifo_push(in, b[k]);
+			if (!s->drop_sysex)
+				fifo_push(in, b[k]);
 			if (k && b[k] == 0xf7)
 			{
 				s->in_sysex = false;
+				s->drop_sysex = false;
 				return;
 			}
 		}
