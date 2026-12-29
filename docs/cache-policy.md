@@ -614,31 +614,26 @@ their own Windows build before they are recorded as verified.
 - [Run #239](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616)
   · [Run #239 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616/artifacts/18192666979).
 
-## Verified docs-only PR detector — Run #241
+## Verified docs-only PR detector runs — #241–#246
 
-- Run #241 processed PR head `26ea97f0e8c1cc05d42872c34ba378eaa376ba7a`
-  after the successful source build in Run #239. The Node.js 22 gate parsed
-  all **147 editor JavaScript modules**.
-- The detector restored the prior PR build-input fingerprint, compared it
-  with the current tracked build-input tree, and emitted
-  `build_required=false` because the fingerprint and base SHA were unchanged.
-  The Windows build job was skipped. This confirms that a docs-only follow-up
-  does not restart or cancel the last successful Windows source build.
-- [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426).
-- Run #243 repeated the same unchanged-fingerprint check at PR head
-  `bb10d05c9b930a85abf3ead2af815aa478a677e5`; all **147 JavaScript modules**
-  parsed successfully, `build_required=false` was emitted, and Windows was
-  skipped.
-- [Run #243](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635790102).
-- Run #244 repeated the detector check after the XV-3080 LCD-path note at PR
-  head `0f34f1749ddb965eff254b4bb81f324b2feb6dbd`. It again parsed all **147
-  JavaScript modules**, restored the previous fingerprint, emitted
-  `build_required=false`, and skipped the Windows job.
-- [Run #244](https://github.com/yayulabuki-png/s-carcass/actions/runs/52636250391).
+These PR updates changed documentation after the last successful source build.
+Each detector restored the previous PR input fingerprint, parsed all **147 editor
+JavaScript modules**, found the tracked build-input tree unchanged, emitted
+`build_required=false`, and skipped the Windows build job.
 
-- Run #242 repeated the check after the subsequent LCD evidence/documentation
-  update at PR head `4b2db8e0e518d8e04b80e57ecd4d2d05b249888f`. It again parsed
-  all **147 editor JavaScript modules**, restored the previous input fingerprint,
-  emitted `build_required=false`, and skipped the Windows build job.
-- [Run #242](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635657344).
+- [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426)
+  · PR head `26ea97f0e8c1cc05d42872c34ba378eaa376ba7a` (DMC-2079 dot-pitch notes).
+- [Run #242](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635657344)
+  · PR head `4b2db8e0e518d8e04b80e57ecd4d2d05b249888f` (SED1335 clock evidence by model).
+- [Run #243](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635790102)
+  · PR head `bb10d05c9b930a85abf3ead2af815aa478a677e5` (JD-990 LCD clock reference).
+- [Run #244](https://github.com/yayulabuki-png/s-carcass/actions/runs/52636250391)
+  · PR head `0f34f1749ddb965eff254b4bb81f324b2feb6dbd` (XV-3080 LCD-bus path).
+- [Run #245](https://github.com/yayulabuki-png/s-carcass/actions/runs/52636397000)
+  · PR head `1814aee31d078f04af8d60ad9a8f30879776259a` (detector-run records).
+- [Run #246](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637122764)
+  · PR head `303ee085d7d4703b3bcb519983538e66e011189a` (JV/XV expansion-bank documentation).
 
+The Run #241–#246 results confirm that documentation-only PR updates neither
+restart nor cancel the last successful Windows source build. These runs are
+syntax/detection checks, not additional application builds.
