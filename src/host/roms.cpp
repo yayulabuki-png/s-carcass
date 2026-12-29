@@ -1737,6 +1737,27 @@ int roms_roles(const char *model, scemu_rom_role_t *out, int max)
 		scemu_rom_role_t lit = { roles[n], img->name, img->size };
 		out[count++] = lit;
 	}
+	/* Joined-wave machines also accept one file containing their chips in board order.  This is a user-supplied
+	 * stand-in, not a named image in MAME's set, so its display name is deliberately empty. */
+	if (d && d->joined && chips > 1 && count < max)
+	{
+		size_t size = 0;
+		for (int n = 0; n < chips; n++)
+		{
+			img = set_image(d->waves[0].set, n);
+			if (!img)
+			{
+				size = 0;
+				break;
+			}
+			size += img->size;
+		}
+		if (size)
+		{
+			scemu_rom_role_t lit = { "wave", "", size };
+			out[count++] = lit;
+		}
+	}
 	if (d && d->tone != SET_NONE && count < max && (img = set_image(d->tone, 0)))
 	{
 		scemu_rom_role_t lit = { "tone", img->name, img->size };
