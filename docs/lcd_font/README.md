@@ -15,8 +15,6 @@ remain separate visual-validation tasks.
 
 ## Character-code ranges
 
-| Code range | Renderer behavior |
-|---|---|
 | Code range | XV-3080 L4052B1J000 | Other shared-fallback models |
 |---|---|---|
 | `0x00–0x0f` | CGRAM: eight user-defined glyphs; low three bits select a slot, so `0x00–0x07` and `0x08–0x0f` mirror the same slots. | Same CGRAM behavior. |
