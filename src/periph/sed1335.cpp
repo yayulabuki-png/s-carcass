@@ -284,7 +284,7 @@ void Sed1335::reset()
 	scan_cpu_base = 0;
 	scan_cpu_budget = 0;
 	scan_cycles_whole = 0;
-	scan_cycles_remainder = 0;
+	scan_cycles_fraction_q32 = 0;
 	scan_active = false;
 	generation++;
 }
@@ -498,10 +498,10 @@ void Sed1335::begin_sample(uint32_t sample_rate, uint64_t cpu_cycle_base, uint32
 	if (scan_cpu_budget)
 	{
 		scan_cycles_whole = scan_step / scan_cpu_budget;
-		scan_cycles_remainder = (uint32_t)(scan_step % scan_cpu_budget);
+		scan_cycles_fraction_q32 = (uint32_t)(((scan_step % scan_cpu_budget) << 32) / scan_cpu_budget);
 	}
 	else
-		scan_cycles_whole = scan_cycles_remainder = 0;
+		scan_cycles_whole = scan_cycles_fraction_q32 = 0;
 	scan_active = true;
 }
 
@@ -513,7 +513,7 @@ static uint64_t sed_scan_amount(const Sed1335 *s, uint64_t cpu_cycles)
 	if (elapsed > s->scan_cpu_budget)
 		elapsed = s->scan_cpu_budget;
 	const uint64_t whole = s->scan_cycles_whole * elapsed;
-	const uint64_t fraction = ((uint64_t)s->scan_cycles_remainder * elapsed) / s->scan_cpu_budget;
+	const uint64_t fraction = ((uint64_t)s->scan_cycles_fraction_q32 * elapsed) >> 32;
 	return whole + fraction;
 }
 
@@ -531,10 +531,10 @@ void Sed1335::sync_cpu_cycles(uint64_t cpu_cycles)
 	if (scan_cpu_budget)
 	{
 		scan_cycles_whole = scan_step / scan_cpu_budget;
-		scan_cycles_remainder = (uint32_t)(scan_step % scan_cpu_budget);
+		scan_cycles_fraction_q32 = (uint32_t)(((scan_step % scan_cpu_budget) << 32) / scan_cpu_budget);
 	}
 	else
-		scan_cycles_whole = scan_cycles_remainder = 0;
+		scan_cycles_whole = scan_cycles_fraction_q32 = 0;
 }
 
 uint8_t Sed1335::status() const
@@ -568,7 +568,7 @@ void Sed1335::frame(uint32_t sample_rate)
 	scan_cpu_base = 0;
 	scan_cpu_budget = 0;
 	scan_cycles_whole = 0;
-	scan_cycles_remainder = 0;
+	scan_cycles_fraction_q32 = 0;
 	scan_active = false;
 
 	if (!display_on)
