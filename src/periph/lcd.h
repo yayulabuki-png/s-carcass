@@ -13,7 +13,7 @@ class StateRegistry;
 namespace scemu::periph
 {
 
-/* HD44780 controller behind the RCM2024T glass, on its 8-bit interface. */
+/* Shared 8-bit character-LCD controller model; its command interface is HD44780-compatible. */
 
 constexpr int LCD_DDRAM_SIZE = 0x80;
 constexpr uint32_t LCD_CYCLE_NS = 3704u;
