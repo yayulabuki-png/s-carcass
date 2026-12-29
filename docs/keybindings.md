@@ -236,6 +236,12 @@ Keys go by their names on an unshifted keyboard: `a` to `z`, `0` to `9`, `f1` to
 `shift`, `ctrl`.  The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
 push), `value` (the VALUE dial's push: the XVs' sound list), `enter`, `tone-select` and `edit` (the JV-880's).
 
+The names in a model's panel map are the canonical names used when the host reports a key back to the editor, including
+manual-combination (combo) feedback and the panel's pressed/highlighted drawing.  A model may accept another name as an
+input alias (for example, the Fantom's F1–F8 shortcuts); aliases do not replace the names printed on the panel.  A
+panel action such as the S-7xx samplers' floppy `eject` key is handled by the host's media control, not by the emulated
+button map, so it is not a `keys.conf` binding.
+
 The defaults are in `src/editor/js/keys.js`, in the same form.
 
 
