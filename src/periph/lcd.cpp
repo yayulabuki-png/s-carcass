@@ -44,9 +44,11 @@ static void refresh_view(Lcd *lcd)
 	refresh_cursor(lcd);
 }
 
-void Lcd::init()
+void Lcd::init(uint32_t cycle_ns, uint32_t long_busy_cycles)
 {
 	*this = Lcd{};
+	this->cycle_ns = cycle_ns;
+	this->long_busy_cycles = long_busy_cycles;
 }
 
 void Lcd::reset()
@@ -59,14 +61,14 @@ void Lcd::reset()
 	entry_shift = false;
 	two_line = false;
 	display_shift = 0;
-	busy_ns = LCD_BUSY_LONG_CYCLES * LCD_CYCLE_NS;
+	busy_ns = long_busy_cycles * cycle_ns;
 	refresh_view(this);
 	out.changed = true;
 }
 
 static void busy(Lcd *lcd, unsigned cycles)
 {
-	lcd->busy_ns = cycles * LCD_CYCLE_NS;
+	lcd->busy_ns = cycles * lcd->cycle_ns;
 }
 
 static void step(Lcd *lcd, int direction)
@@ -144,7 +146,7 @@ void Lcd::command(uint8_t data)
 		address = 0;
 		cgram_mode = false;
 		display_shift = 0;
-		cycles = LCD_BUSY_LONG_CYCLES;
+		cycles = long_busy_cycles;
 		visible = true;
 	}
 	else if (data & 0x01)
@@ -154,7 +156,7 @@ void Lcd::command(uint8_t data)
 		cgram_mode = false;
 		increment = true;
 		display_shift = 0;
-		cycles = LCD_BUSY_LONG_CYCLES;
+		cycles = long_busy_cycles;
 		visible = true;
 	}
 	else
