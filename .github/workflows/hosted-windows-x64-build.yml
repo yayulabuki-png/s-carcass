@@ -125,7 +125,7 @@ jobs:
           # This records the most recently detected source tree, not a successful
           # build. The detector is serialized above so a docs-only follow-up can
           # see a code build request even while its Windows job is still running.
-          printf '%s %s %s\\n' "$input_hash" "$BASE_SHA" "$HEAD_SHA" > .pr-build-request
+          printf '%s %s %s\n' "$input_hash" "$BASE_SHA" "$HEAD_SHA" > .pr-build-request
 
       - name: Save current PR build-input fingerprint
         if: github.event_name == 'pull_request'
