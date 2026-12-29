@@ -176,8 +176,9 @@ export class Midi {
 			// MIDI Thru is byte-transparent: notes, controllers, SysEx and system real-time messages all reach the unit.
 			// The editor's heard() path decides which of those messages affect its displayed state.
 			thruId ? platform.midi.input(thruId, (d) => {
-				this.send([...d]);
-				this.heard(d, 0);
+				// Reflect only messages the selected output actually accepted.
+				if (this.send([...d]))
+					this.heard(d, 0);
 			}) : null,
 		]);
 		Object.assign(this, { input, output, thru });
