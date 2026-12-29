@@ -21,7 +21,8 @@ and cursor/blink state.  Character codes outside CGRAM use the host's 5×7/eight
 `src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
 frames come from the same Epson SED1335 controller model.  Its scan clock advances once per
-emulated sample, using the programmed `TC/R` and `L/F` divisors.  Cursor flashing follows the
+emulated sample, using `((9 × [TC/R]) + 1) × [L/F]` oscillator clocks per frame
+(`[TC/R] = TC/R + 1`, `[L/F] = L/F + 1`).  Cursor flashing follows the
 controller's `/32` and `/64` modes with an approximately 70% on duty cycle; screen blocks follow
 `/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
 so a blinking screen does not continually reset the machine's boot/idle stability timer.
