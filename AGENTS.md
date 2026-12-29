@@ -33,8 +33,10 @@ CMake dependency graph before widening target dependencies.
   include that exact object in the standalone CLAP module and the self-contained
   VST3 module. VST3 must use the pinned
   clap-wrapper's `STATICALLY_LINKED_CLAP_ENTRY=1` path and must never search
-  for, load, or require a separately installed `scemu.clap`. The standalone
-  CLAP binary remains optional for users of CLAP hosts.
+  for, load, or require a separately installed `scemu.clap`. On Windows,
+  statically link non-system dependencies (including MinGW thread/runtime and
+  zlib) so the VST3 has no companion application DLL requirements. The
+  standalone CLAP binary remains optional for users of CLAP hosts.
 - Preserve MIDI event sample offsets, MIDI 1.0 channel messages, SysEx payloads,
   output MIDI and all model-specific MIDI ports. In VST3, each model-defined
   CLAP note port must map to its corresponding VST3 event bus; preserve bus
