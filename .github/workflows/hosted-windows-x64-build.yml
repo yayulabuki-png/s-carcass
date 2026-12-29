@@ -9,6 +9,7 @@ on:
       - 'CMakeLists.txt'
       - '.gitmodules'
       - 'cmake/**'
+      - 'patches/**'
       - 'src/**'
       - 'thirdparty/**'
       - '.github/workflows/**'
@@ -60,7 +61,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt') }}
+          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'patches/**') }}
           restore-keys: |
             ${{ runner.os }}-ucrt64-cmake-deps-
 
