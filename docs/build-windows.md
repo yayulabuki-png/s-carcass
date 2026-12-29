@@ -11,11 +11,15 @@ it does not pin a separate source revision.
 
 ## Reusing build inputs
 
-Two independent caches are enabled:
+Three independent cache layers are enabled:
 
 - **MSYS2 package cache**: `msys2/setup-msys2` caches downloaded packages so
   the toolchain and build dependencies do not need to be fetched on every run.
-- **Compiler cache**: `ccache` wraps both C and C++ compiler invocations.
+- **Compiler cache**: `ccache` wraps both C and C++ compiler invocations, with a
+  2 GiB limit, compression, repository-relative paths and content-based compiler identity.
+- **CMake dependency cache**: `build/_deps` is cached separately using a key
+  derived from `CMakeLists.txt`. It retains pinned FetchContent checkouts such as
+  the VST3 SDK and CLAP wrapper, so a later workflow does not need to clone them again.
   The cache is restored by the Windows runner and UCRT64 toolchain key, with
   a toolchain-specific restore prefix for later commits. Compiler identity is
   checked by content.
@@ -37,8 +41,9 @@ hosted-runner time after a newer commit is pushed.
 ## Outputs and scope
 
 The hosted build collects the Standalone GUI (`scgui.exe`), command-line
-runner (`scemu-cli.exe`), and CLAP plugin (`scemu.clap`) when those targets
-are enabled. Artifacts are retained for 14 days.
+runner (`scemu-cli.exe`), CLAP instrument (`scemu.clap`) and VST3 wrapper
+(`scemu.vst3`) when those targets are enabled. The VST3 wrapper dynamically
+loads the matching `scemu.clap`, so both plugin files are required at runtime. Artifacts are retained for 14 days.
 
 This job uses `BUILD_TESTING=OFF`, matching the existing project's Windows
 build path and avoiding the addition of redundant tests. A green result means
@@ -46,3 +51,9 @@ the configured Windows targets compiled and the artifacts were collected; it
 does not claim runtime ROM boot, MIDI, LCD, audio, or panel-function
 equivalence. Those require model-specific runtime verification with the
 corresponding user-supplied ROM sets.
+
+
+See [cache-policy.md](cache-policy.md) for the mandatory cache rules and the
+instructions AI coding agents must follow before changing build or dependency
+configuration. The source of truth is that policy; update it together with CI
+and this guide whenever cache behavior changes.
