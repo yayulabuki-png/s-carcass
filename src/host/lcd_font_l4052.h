@@ -74,6 +74,30 @@ constexpr std::array<std::array<uint8_t, 7>, 192> make_l4052_font() noexcept
 
 inline constexpr auto L4052_GLYPHS = make_l4052_font();
 
+constexpr std::size_t count_l4052_nonblank() noexcept
+{
+    std::size_t count = 0;
+    for (const auto &glyph : L4052_GLYPHS)
+    {
+        bool visible = false;
+        for (uint8_t row : glyph)
+            visible = visible || row != 0;
+        if (visible)
+            ++count;
+    }
+    return count;
+}
+
+static_assert(count_l4052_nonblank() == 189,
+              "L4052 ROM chart must have 189 visible 5x7 glyphs");
+
+static_assert(L4052_GLYPHS[0x5a - 0x20] ==
+              std::array<uint8_t, 7>{0x1f, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1f},
+              "L4052 chart address 0x5A must decode as 'Z'");
+static_assert(L4052_GLYPHS[0x61 - 0x20] ==
+              std::array<uint8_t, 7>{0x00, 0x00, 0x0e, 0x01, 0x0f, 0x11, 0x0f},
+              "L4052 chart address 0x61 must decode as 'a'");
+
 static_assert(L4052_GLYPHS[0x41 - 0x20] ==
               std::array<uint8_t, 7>{0x0e, 0x11, 0x11, 0x11, 0x1f, 0x11, 0x11},
               "L4052 chart address 0x41 must decode as 'A'");
