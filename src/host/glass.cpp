@@ -277,7 +277,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 0; cell < (line ? 18 : 19); cell++)
 		{
-			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 7);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 7);
 			float x, y;
 			sc_cell_origin(line, cell, pitch, &x, &y);
 			for (int r = 0; r < 7; r++)
@@ -290,7 +290,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 20; cell < 24; cell++)
 		{
-			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 8);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 8);
 			for (int r = 0; r < 8; r++)
 				for (int col = 0; col < 5; col++)
 				{
@@ -335,7 +335,7 @@ bool scemu_glass_state(scemu_t *m, const char *model, bool *display_on, bool *ma
 	if (g->kind == GLASS_CANVAS && lcd->display_on)
 	{
 		uint8_t rows[8];
-		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, rows, 7)[0] & 0x01) != 0;
+		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, false, rows, 7)[0] & 0x01) != 0;
 	}
 	return true;
 }
