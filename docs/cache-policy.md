@@ -67,30 +67,37 @@ images to CI caches or artifacts.
   recompile.
 - A change limited to docs must not start the Windows compile job. Push events
   retain path filters. PR path filters are not sufficient because GitHub
-  evaluates them against the full three-dot PR diff, so a lightweight Ubuntu
-  detector uses a PR-local Actions-cache marker to compare the current head
-  against the last successful Windows build. This detector is a CI helper only:
-  it does not configure, compile or test application code on Linux. The marker
-  records both head and base SHAs and is saved only after every Windows
-  build/verification/artifact step succeeds; a failed build never advances it.
-- The detector runs on Ubuntu while the Windows job saves the marker. Set
-  `enableCrossOsArchive: true` on both restore and save to share that small text
-  marker. This is the sole intentional cross-OS cache; compiler and dependency
-  caches remain strictly Windows/UCRT64-specific.
-- The marker is stored as one newline-terminated ASCII line. Bash reads it
-  with EOF-tolerant handling and strips a trailing carriage return because
-  PowerShell on Windows writes CRLF. This avoids falling back to the full PR
-  diff when the base SHA is otherwise unchanged.
-- When no marker exists, the detector falls back to the base-to-head PR diff
-  and errs on the side of building. If the base SHA changes or the previous
-  head is no longer an ancestor, it also falls back to the full PR diff.
-- The concurrency group belongs to the Windows build job, not the detector.
-  A docs-only PR update therefore neither starts a compile nor cancels a
-  currently running source build.
+  evaluates them against the full three-dot PR diff, so the Ubuntu detector
+  hashes the exact tracked build-input tree instead of comparing only with the
+  last successful build. The fingerprint covers `CMakeLists.txt`,
+  `.gitmodules`, `cmake/**`, `patches/**`, `src/**`, `thirdparty/**` and
+  `.github/workflows/**`, plus the PR base SHA.
+- The detector is serialized per PR with `cancel-in-progress: false`. It
+  restores the latest PR-local request marker; if the build-input fingerprint
+  and base SHA are unchanged, it skips the Windows job even when the most
+  recent source-changing commit is still compiling. If the marker is absent,
+  it falls back to the base-to-head diff and errs on the side of building.
+- The detector writes the current fingerprint, base SHA and head SHA to a
+  newline-terminated ASCII marker and saves it before the Windows job starts.
+  This marker records the latest detected source tree, **not a successful
+  build**. That distinction is deliberate: a docs-only follow-up must not
+  re-queue or cancel the same source build merely because that build has not
+  finished yet. A new source/build-input change or a changed PR base triggers
+  a new Windows build. A docs-only change does not automatically retry a
+  previously failed build.
+- Both marker restore and save run in the Ubuntu detector, so the marker does
+  not require cross-OS archive sharing. Compiler and dependency caches remain
+  strictly Windows/UCRT64-specific. The marker key is scoped to the PR number,
+  head SHA and base SHA; its restore prefix is scoped to the PR number.
+- The Windows build job alone owns the `windows-x64` concurrency group with
+  `cancel-in-progress: true`. It can cancel an older Windows build only after
+  the serialized detector has identified a changed build-input fingerprint.
+  A docs-only detector result skips that job and therefore cannot cancel an
+  in-progress source build.
 - CMake, source, submodule, dependency declaration and workflow changes must
-  trigger CI.
-- Keep generated bundles dependent on the exact source files and bundle script
-  that produce them; do not add broad dependencies that force regeneration.
+  trigger CI. Keep generated bundles dependent on the exact source files and
+  bundle script that produce them; do not add broad dependencies that force
+  regeneration.
 - Prefer Ninja and `cmake --build build --parallel` for local incremental
   iteration. Reconfigure only when build configuration or dependency inputs
   change.
