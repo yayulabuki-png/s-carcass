@@ -140,30 +140,28 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build is **Run #112** (PR head
-`3fc765dd56fc98b8a220646987bba8000b3f4157`). All three build caches were
+The latest verified Windows x64 build is **Run #114** (PR head
+`cbbde5d1dad7c26304c121450d73421c4ad0e187`). All three build caches were
 restored before the Release configure: compiler results and MSYS2 packages
 through their restore keys, and the pinned CMake dependency sources through
 the primary key. The successful job built the Standalone GUI, CLI, CLAP
 plugin and self-contained single-file VST3 module, checked Windows PE
 subsystem IDs, and verified that the VST3 contains its runtime without a
-companion CLAP module. The compiler cache reported **9,436 hits from 9,798
-cacheable calls (96.31%; 362 misses; 100% cacheable)** after the build, with
+companion CLAP module. The compiler cache reported **9,736 hits from 10,098
+cacheable calls (96.42%; 362 misses; 100% cacheable)** after the build, with
 a cache size of 0.2 / 2.0 GiB (8.88%). The four-file artifact was verified at
-82,911,832 bytes with SHA-256
-`37885b03e5c53a3e6959eaa0396b6d6fb34b263e7741c7d155b061c5a5152751`.
+82,911,833 bytes with SHA-256
+`ed7b5e322822a7c5d6a1ef1cbb0886214b375e8883d36782d49dc333cfcafb39`.
 It contains `carcass.vst3`, `scemu.clap`, `scemu-cli.exe` and
 `scgui.exe`.
-[Run #112](https://github.com/yayulabuki-png/s-carcass/actions/runs/52484833754)
-· [Run #112 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52484833754/artifacts/18128378848).
+[Run #114](https://github.com/yayulabuki-png/s-carcass/actions/runs/52485838208)
+· [Run #114 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52485838208/artifacts/18129169425).
 
-Run #112 saved the successful PR baseline marker with cross-OS archive
-support enabled. The marker records head
-`3fc765dd56fc98b8a220646987bba8000b3f4157` against base
-`bb178d1540d83e473df739a113c79d17699a7aaa`, allowing the Ubuntu detector
-to restore it after a Windows build. The subsequent docs-only update is
-being used to verify that the Windows build job is skipped. These are
-measured Run #112 results, not a promised future cache hit rate.
+Run #114 restored the previous marker across OSes, tolerated its EOF,
+compared the workflow change against the prior successful head, then saved
+a new newline-terminated marker with cross-OS archive support. This is the
+current verified Windows x64 artifact and measured cache result; it is not
+a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
