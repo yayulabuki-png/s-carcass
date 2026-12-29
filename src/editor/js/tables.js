@@ -87,9 +87,9 @@ export const load = async (path) => {
 
 // the fitted boards: their waves under their wave groups (`group` of an SRX socket or not), an SRX board's banks and
 // short name, and their sounds under their sockets' tags (`tag`, none where the machine names none)
-export async function boards(model, cards, out, say, group, tag) {
+export async function boards(model, cards, out, say, group, tag, isSrx = (sock) => sock >= 'e') {
 	for (const [sock, card] of Object.entries(cards)) {
-		const srx = sock >= 'e';
+		const srx = isSrx(sock);
 		let c = null;
 		try {
 			c = await board(sock);
