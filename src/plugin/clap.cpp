@@ -198,6 +198,7 @@ typedef struct instance
 	/* the window, pumped by the host's timer, or on Windows by one of the plugin's own where the host has none */
 	editor_window_t *window;
 	bool gui, floating;
+	bool vst3_host;                 /* the CLAP-as-VST3 wrapper: host window is user-resizable */
 	uintptr_t parent;
 	double scale;
 	uint32_t width, height;        /* device pixels */
@@ -2308,7 +2309,7 @@ static bool window_open(instance_t *in)
 	clock_gettime(CLOCK_MONOTONIC, &in->t0);
 	in->was_live = false;
 	in->window = editor_window_create(&ops, "{\"run\":\"1\"}", in->files, in->info->title, (int)(in->width / in->scale + 0.5),
-	                                  (int)(in->height / in->scale + 0.5), in->parent, true, NULL, err, sizeof(err));
+	                                  (int)(in->height / in->scale + 0.5), in->parent, !in->vst3_host, NULL, err, sizeof(err));
 	if (!in->window)
 	{
 		logf_(in, CLAP_LOG_WARNING, "%s: no window: %s", in->info->title, err);
@@ -2497,12 +2498,17 @@ static bool gui_get_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t 
 	return true;
 }
 
-static bool gui_can_resize(const clap_plugin_t *plugin) { return false; }
+static bool gui_can_resize(const clap_plugin_t *plugin)
+{
+	instance_t *in = (instance_t *)plugin->plugin_data;
+	return in->vst3_host;
+}
 
 static bool gui_get_resize_hints(const clap_plugin_t *plugin, clap_gui_resize_hints_t *hints)
 {
-	hints->can_resize_horizontally = false;
-	hints->can_resize_vertically = false;
+	instance_t *in = (instance_t *)plugin->plugin_data;
+	hints->can_resize_horizontally = in->vst3_host;
+	hints->can_resize_vertically = in->vst3_host;
 	hints->preserve_aspect_ratio = false;
 	hints->aspect_ratio_width = 0;
 	hints->aspect_ratio_height = 0;
@@ -2512,8 +2518,17 @@ static bool gui_get_resize_hints(const clap_plugin_t *plugin, clap_gui_resize_hi
 static bool gui_adjust_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t *height)
 {
 	instance_t *in = (instance_t *)plugin->plugin_data;
-	*width = (uint32_t)(WIDTH * in->scale + 0.5);
-	*height = (uint32_t)(HEIGHT * in->scale + 0.5);
+	if (!in->vst3_host)
+	{
+		*width = (uint32_t)(WIDTH * in->scale + 0.5);
+		*height = (uint32_t)(HEIGHT * in->scale + 0.5);
+		return true;
+	}
+	/* Match the editor window's minimum dimensions; do not force the Standalone viewport size. */
+	if (*width < 640)
+		*width = 640;
+	if (*height < 120)
+		*height = 120;
 	return true;
 }
 
@@ -2522,14 +2537,21 @@ static bool gui_set_size(const clap_plugin_t *plugin, uint32_t width, uint32_t h
 	instance_t *in = (instance_t *)plugin->plugin_data;
 	if (!in->gui)
 		return false;
-	const uint32_t fixed_width = (uint32_t)(WIDTH * in->scale + 0.5);
-	const uint32_t fixed_height = (uint32_t)(HEIGHT * in->scale + 0.5);
-	if (width != fixed_width || height != fixed_height)
+	if (!in->vst3_host)
+	{
+		const uint32_t fixed_width = (uint32_t)(WIDTH * in->scale + 0.5);
+		const uint32_t fixed_height = (uint32_t)(HEIGHT * in->scale + 0.5);
+		if (width != fixed_width || height != fixed_height)
+			return false;
+		width = fixed_width;
+		height = fixed_height;
+	}
+	else if (width < 640 || height < 120)
 		return false;
-	in->width = fixed_width;
-	in->height = fixed_height;
+	in->width = width;
+	in->height = height;
 	if (in->window)
-		editor_window_set_pixels(in->window, (int)fixed_width, (int)fixed_height);
+		editor_window_set_pixels(in->window, (int)width, (int)height);
 	return true;
 }
 
@@ -2629,6 +2651,9 @@ static const clap_plugin_t *factory_create(const clap_plugin_factory_t *f, const
 	if (!in)
 		return NULL;
 	in->host = host;
+	/* clap-wrapper identifies its VST3 bridge with this suffix in host->name. Keep
+	 * the Standalone path untouched and enable resizing only inside a VST3 host. */
+	in->vst3_host = host->name && strstr(host->name, "(CLAP-as-VST3)") != NULL;
 	in->info = models[n].info;
 	in->canvas = scmachine_sound_canvas(in->info->name);
 	in->pairs = in->info->output_count;
