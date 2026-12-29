@@ -188,6 +188,11 @@ int scemu_key_named(const char *model, const char *name)
 const char *scemu_key_name(const char *model, scemu_button_t button)
 {
 	int count;
+	/* Keep reverse lookup consistent with scemu_key_named(): model aliases take precedence over generic names. */
+	const key_name_t *also = aliases(model, &count);
+	for (int i = 0; i < count; i++)
+		if (also[i].button == button)
+			return also[i].name;
 	const key_name_t *own = own_keys(model, &count);
 	for (int i = 0; i < count; i++)
 		if (own[i].button == button)
