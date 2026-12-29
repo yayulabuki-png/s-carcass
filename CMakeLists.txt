@@ -458,7 +458,7 @@ function(scemu_front_ends lib gui)
 		# consume this exact object code: CLAP as its own module, and VST3 as an embedded entry point.
 		# Keeping the implementation separate also prevents a change to the VST3 wrapper from
 		# recompiling the emulator, editor or CLAP implementation.
-		add_library(${lib}_clap_impl STATIC src/plugin/clap.cpp)
+		add_library(${lib}_clap_impl OBJECT src/plugin/clap.cpp)
 		set_target_properties(${lib}_clap_impl PROPERTIES
 			POSITION_INDEPENDENT_CODE ON
 			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
@@ -469,10 +469,12 @@ function(scemu_front_ends lib gui)
 		endif()
 
 		# The standalone CLAP format remains independently available for CLAP hosts.
-		add_library(${lib}_clap MODULE)
+		# The object library is explicitly added as an object source so clap_entry is exported
+		# from the module rather than being discarded as an unreferenced static-archive member.
+		add_library(${lib}_clap MODULE $<TARGET_OBJECTS:${lib}_clap_impl>)
 		set_target_properties(${lib}_clap PROPERTIES OUTPUT_NAME ${lib} PREFIX "" SUFFIX ".clap"
 			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-		target_link_libraries(${lib}_clap PRIVATE ${lib}_clap_impl)
+		target_link_libraries(${lib}_clap PRIVATE ${lib}_host editor_window)
 		if(NOT MSVC)
 			target_link_options(${lib}_clap PRIVATE -static-libstdc++ -static-libgcc)
 		endif()
@@ -575,7 +577,8 @@ function(scemu_front_ends lib gui)
 			endif()
 			target_compile_definitions(clap-wrapper-shared-detail PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
 			target_compile_definitions(${lib}_vst3-clap-wrapper-vst3-lib PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
-			target_link_libraries(${lib}_vst3 PRIVATE ${lib}_clap_impl)
+			target_sources(${lib}_vst3 PRIVATE $<TARGET_OBJECTS:${lib}_clap_impl>)
+			target_link_libraries(${lib}_vst3 PRIVATE ${lib}_host editor_window)
 
 			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect scemu.vst3.
 			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
