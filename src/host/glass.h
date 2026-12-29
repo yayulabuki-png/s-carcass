@@ -1,10 +1,11 @@
-/* The unit's display as the editor's glass shows it, for scgui's editor and scemu-cli's: RGBA as a canvas keeps it,
- * drawn at `pitch` whole pixels a dot pitch (1 for a pixel a dot), each dot smaller than its pitch by the glass's
- * gap, its edges covering their pixels in part so that the gaps fade rather than vanish at a small pitch.  The XVs'
- * and the JVs' glasses are opaque, with the unlit dots faintly there, or `clear`, the dots alone over a clear glass
- * for a panel drawing's own glass to show through; the Sound Canvases' are clear always, their lit dots alone (the
- * panel drawing has the unlit ones), laid out as the panel's cells, fields and level bars.  A glass whose backlight is
- * off (scemu_backlight) is drawn dark, opaque.  Not the library's. */
+/* The unit's display as the editor's glass shows it, for scgui's editor and scemu-cli's: RGBA as a canvas keeps it.
+ * `pitch` is the horizontal dot-pitch in whole pixels (1 for one pixel per horizontal pitch); modules with a different
+ * vertical pitch or dot shape apply their own vertical scale. Dots are smaller than their pitch by the glass's gap,
+ * their edges covering pixels in part so that gaps fade rather than vanish at a small pitch. The XVs' and JVs'
+ * glasses are opaque, with unlit dots faintly there, or `clear`, dots alone over a clear glass for panel artwork to
+ * show through. Sound Canvases are always clear, with lit dots alone (the panel drawing has the unlit ones), laid out
+ * as the panel's cells, fields and level bars. A glass whose backlight is off (scemu_backlight) is drawn dark, opaque.
+ * Not the library's. */
 #ifndef SCEMU_GLASS_H
 #define SCEMU_GLASS_H
 
@@ -19,7 +20,7 @@
 namespace scemu::host
 {
 
-/* the glass's size at a pixel a pitch, 0 by 0 for a model without one */
+/* the glass grid size at one horizontal pitch pixel, 0 by 0 for a model without one */
 void scemu_glass_size(const char *model, int *width, int *height);
 /* the glass blank, before the machine runs */
 void scemu_glass_blank(const char *model, int pitch, bool clear, uint8_t *rgba, int *width, int *height);
