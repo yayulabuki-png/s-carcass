@@ -41,6 +41,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_COMPRESS: 'true'
+      CCACHE_MAXSIZE: 2G
     steps:
       - name: Check out this revision
         uses: actions/checkout@v4
@@ -54,6 +55,14 @@ jobs:
           key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-ucrt64-ccache-
+
+      - name: Restore pinned CMake dependency sources
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-cmake-deps-
 
       - name: Set up MSYS2 and restore package cache
         uses: msys2/setup-msys2@v2
@@ -83,6 +92,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Release
           -DSCEMU_BUILD_TOOLS=ON
           -DSCEMU_BUILD_PLUGIN=ON
+          -DSCEMU_BUILD_VST3=ON
           -DBUILD_TESTING=OFF
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -100,7 +110,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap')
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'scemu.vst3')
           $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
           if ($files.Count -eq 0) {
             throw 'Build completed but no expected binaries were found.'
