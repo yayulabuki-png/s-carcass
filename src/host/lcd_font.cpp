@@ -107,8 +107,8 @@ static const uint8_t ascii[96][7] = {
 	{ 0x00, 0x04, 0x08, 0x1f, 0x08, 0x04, 0x00 },  /* left arrow */
 };
 
-/* 0x10 to 0x1f: the cells the HD44780's A00 table leaves blank, which this generator fills
- * with its own; see docs/lcd_font/ for where they were read */
+/* 0x10 to 0x1f: special symbols in this host glyph map. Their exact mapping is not
+ * asserted to be the standard HD44780 A00 ROM or a verified Roland CGROM dump. */
 static const uint8_t low[16][7] = {
 	{ 0x00, 0x1f, 0x00, 0x1f, 0x00, 0x1f, 0x00 },  /* three bars */
 	{ 0x04, 0x04, 0x1f, 0x04, 0x04, 0x00, 0x1f },  /* plus or minus */
