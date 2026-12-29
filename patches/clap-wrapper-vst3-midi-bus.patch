@@ -1,31 +1,128 @@
 diff --git a/src/detail/vst3/process.cpp b/src/detail/vst3/process.cpp
 --- a/src/detail/vst3/process.cpp
 +++ b/src/detail/vst3/process.cpp
-@@ -331 +331 @@
+@@ -318,48 +318,51 @@
+-          auto nums = k->getPointCount();
+-
+-          Vst::ParamValue value;
+-          int32 offset;
+-          if (k->getPoint(nums - 1, offset, value) == kResultOk)
+-          {
+-            // create MIDI event
+-            clap_multi_event_t n;
+-            n.param.header.type = CLAP_EVENT_MIDI;
+-            n.param.header.flags = 0;
+-            n.param.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+-            n.param.header.time = offset;
+-            n.param.header.size = sizeof(clap_event_midi_t);
 -            n.midi.port_index = 0;
+-
+-            switch (param->controller)
+-            {
+-              case Vst::ControllerNumbers::kAfterTouch:
+-                n.midi.data[0] = 0xD0 | param->channel;
+-                n.midi.data[1] = param->asClapValue(value);
+-                n.midi.data[2] = 0;
+-                break;
+-              case Vst::ControllerNumbers::kPitchBend:
+-              {
+-                auto val = (uint16_t)param->asClapValue(value);
+-                n.midi.data[0] = 0xE0 | param->channel;  // $Ec
+-                n.midi.data[1] = (val & 0x7F);           // LSB
+-                n.midi.data[2] = (val >> 7) & 0x7F;      // MSB
+-              }
+-              break;
+-              case Vst::ControllerNumbers::kCtrlProgramChange:
+-              {
+-                auto val = (uint16_t)param->asClapValue(value);
+-                n.midi.data[0] = 0xC0 | param->channel;  // $Cc
+-                n.midi.data[1] = (val & 0x7F);           // only one byte
+-                n.midi.data[2] = 0;
+-              }
+-              break;
+-              default:
+-                n.midi.data[0] = 0xB0 | param->channel;
+-                n.midi.data[1] = param->controller;
+-                n.midi.data[2] = param->asClapValue(value);
+-                break;
+-            }
+-
+-            _eventindices.push_back(_events.size());
+-            _events.push_back(n);
+-          }
++          auto nums = k->getPointCount();
++
++          for (decltype(nums) point = 0; point < nums; ++point)
++          {
++            Vst::ParamValue value;
++            int32 offset;
++            if (k->getPoint(point, offset, value) == kResultOk)
++            {
++            // create MIDI event
++            clap_multi_event_t n;
++            n.param.header.type = CLAP_EVENT_MIDI;
++            n.param.header.flags = 0;
++            n.param.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
++            n.param.header.time = offset;
++            n.param.header.size = sizeof(clap_event_midi_t);
 +            n.midi.port_index = param->bus;
-@@ -534 +534 @@
++
++            switch (param->controller)
++            {
++              case Vst::ControllerNumbers::kAfterTouch:
++                n.midi.data[0] = 0xD0 | param->channel;
++                n.midi.data[1] = param->asClapValue(value);
++                n.midi.data[2] = 0;
++                break;
++              case Vst::ControllerNumbers::kPitchBend:
++              {
++                auto val = (uint16_t)param->asClapValue(value);
++                n.midi.data[0] = 0xE0 | param->channel;  // $Ec
++                n.midi.data[1] = (val & 0x7F);           // LSB
++                n.midi.data[2] = (val >> 7) & 0x7F;      // MSB
++              }
++              break;
++              case Vst::ControllerNumbers::kCtrlProgramChange:
++              {
++                auto val = (uint16_t)param->asClapValue(value);
++                n.midi.data[0] = 0xC0 | param->channel;  // $Cc
++                n.midi.data[1] = (val & 0x7F);           // only one byte
++                n.midi.data[2] = 0;
++              }
++              break;
++              default:
++                n.midi.data[0] = 0xB0 | param->channel;
++                n.midi.data[1] = param->controller;
++                n.midi.data[2] = param->asClapValue(value);
++                break;
++            }
++
++            _eventindices.push_back(_events.size());
++              _events.push_back(n);
++            }
++          }
+@@ -534 +537 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
-@@ -576 +576 @@
+@@ -576 +579 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
-@@ -589 +589 @@
+@@ -589 +592 @@
 -            n.sysex.port_index = 0;
 +            n.sysex.port_index = static_cast<uint16_t>(vstevent.busIndex);
-@@ -636 +636 @@
+@@ -636 +639 @@
 -          n.midi.port_index = 0;
 +          n.midi.port_index = static_cast<uint16_t>(vstevent.busIndex);
-@@ -725 +725 @@
+@@ -725 +728 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@ -743 +743 @@
+@@ -743 +746 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@ -841 +841 @@
+@@ -841 +844 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = mevt->port_index;
-@@ -899 +899 @@
+@@ -899 +902 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = sevt->port_index;
 
