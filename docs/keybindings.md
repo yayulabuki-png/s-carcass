@@ -267,9 +267,16 @@ keyboard map. Its defaults expose only controls present on the JV-2080 panel:
 | `Escape` | `System` |
 | `Ctrl+U` | `Utility` |
 | `Ctrl+D` | `Part range` (1–8 / 9–16) |
+| `Shift+Z` | `Undo` |
+| `Shift+U` | `User` |
+| `Shift+K` | `Card` |
 | `Shift+P` | `Preset` |
 | `Shift+X` | `EXP` |
+| `Shift+.` | `Category` (patch finder) |
+| `Shift+,` | `Value` (VALUE dial push / Sound List) |
+| `Shift+A`–`Shift+H` | Part A–H |
 
 The EFX shortcut deliberately targets the JV-2080's canonical panel key name, `efx`, rather than the generic
-`effects` alias used by models whose panel has an EFFECTS ON/OFF switch.  F7/F8, ENTER, PALETTE, PARAMETER and
-SOUND A–D are not added to this model's map because they are not JV-2080 panel controls.
+`effects` alias used by models whose panel has an EFFECTS ON/OFF switch. F7/F8, ENTER, PALETTE, PARAMETER and
+SOUND A–D are not added to this model's map because they are not JV-2080 panel controls. The additional shortcuts
+above likewise use the panel's own canonical names; the A–H keys select the JV-2080's eight parts.
