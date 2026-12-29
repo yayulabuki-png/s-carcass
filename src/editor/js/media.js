@@ -584,9 +584,9 @@ function whereOf(row, bays, recent) {
 		if (hold === 'leaving')
 			return `comes out of ${b.pill} when the machine starts again`;
 		if (hold === 'in')
-			return /^HD/.test(b.pill) ? `connected at SCSI ${b.id}` : b.bay && b.bay.kind === 'player' ? 'in the CD player'
-				: /^CD/.test(b.pill) ? `in the CD-ROM drive at SCSI ${b.id}`
-				: b.pill === 'FD' ? 'in the drive' : b.pill === 'CARD' ? 'in the card slot' : `installed in ${b.pill}`;
+			return /^HD/.test(b.pill) ? `connected at SCSI ${b.id}` : ['mo', 'syquest'].includes(b.kind) ? `in the ${b.kind === 'mo' ? 'MO-7' : 'SyQuest'} drive at SCSI ${b.id}`
+				: b.bay && b.bay.kind === 'player' ? 'in the CD player' : /^CD/.test(b.pill) ? `in the CD-ROM drive at SCSI ${b.id}`
+					: b.pill === 'FD' ? 'in the drive' : b.pill === 'CARD' ? 'in the card slot' : `installed in ${b.pill}`;
 	}
 	if ((row.profiles || []).length)
 		return `in ${row.profiles.join(', ')}`;
