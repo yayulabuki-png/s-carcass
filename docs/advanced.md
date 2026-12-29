@@ -36,6 +36,20 @@ the variant beside it where a machine has more than one) or from the VOLUME knob
 the profile (`analog = no`, `analog_variant = NAME`); `scgui --no-analog` leaves it out whatever a profile says.  In
 the plugin it is the parameter Analog output stage, with Analog output variant where there is a choice.
 
+## S-7xx removable SCSI media
+
+The S-760, S-770, S-750 and SP-700 can use the Sony MO-7 magneto-optical drive and the SyQuest removable-disk drive on their SCSI bus. Both take 512-byte-block disk images. Raw images and dynamic or fixed VHD images are supported; VHD files are opened as containers, so the cartridge sees the virtual disk's sectors rather than the VHD header and footer.
+
+A profile can configure a drive with a cartridge already inserted, or leave the drive connected and empty:
+
+```ini
+scsi1 = "mo:cartridge.vhd"
+scsi2 = "syquest:cartridge.img"
+scsi3 = "mo"
+```
+
+In scgui, MACHINE → Hardware selects the drive type and its startup image. LIBRARY → Hard disks (shown as **DISKS AND CARTRIDGE IMAGES** on these samplers) can insert or replace a cartridge in an already connected MO-7 or SyQuest drive while the machine runs, or assign an image to a new SCSI ID. A new drive assignment takes effect on the next Apply/restart; live cartridge changes take effect immediately. When an image is named by another profile, the library offers the existing **USE A COPY** safeguard.
+
 ## Tools
 
 `scgui` is the player: the machine's front panel and its editor in one window, played from the computer's MIDI
