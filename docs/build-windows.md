@@ -37,22 +37,24 @@ built-in path filter evaluates the entire three-dot PR diff, so it would
 rebuild on a docs-only commit whenever the PR already contains code changes.
 A lightweight Ubuntu detector is retained solely as a low-cost CI helper for
 PR change detection. It does not configure, compile or test the application on
-Linux and is not Linux build support. The detector restores a small PR-local
-Actions-cache marker containing the last successful Windows build's head and
-base SHAs, then compares the current PR head with that baseline. Because the
-detector runs on Ubuntu and the marker is saved by the Windows build, both
-cache steps set `enableCrossOsArchive: true`; this applies only to the small
-text marker, not to the Windows compiler/dependency caches. The marker is
-stored as one newline-terminated ASCII line. The detector tolerates EOF and
-strips the trailing carriage return from Windows CRLF before comparing the
-base SHA. The marker is saved only after all Windows verification and
-artifact steps pass. If no marker exists, the
-base SHA changes or the prior head is no longer an ancestor, the detector
-compares the full base-to-head PR diff and errs on the side of a build.
+Linux and is not Linux build support. The detector fingerprints the tracked
+build-input tree (`CMakeLists.txt`, `.gitmodules`, `cmake/**`, `patches/**`,
+`src/**`, `thirdparty/**` and `.github/workflows/**`) and combines that
+fingerprint with the PR base SHA. A small PR-local Actions-cache marker stores
+the most recently detected fingerprint, base SHA and head SHA. The marker is
+saved by the Ubuntu detector before the Windows job starts; it is a request
+fingerprint, not a record that a build succeeded. If no marker exists, the
+detector falls back to the base-to-head diff and errs on the side of building.
+Both marker cache operations run in the same Ubuntu environment, so no
+cross-OS archive is required. The Windows compiler and dependency caches
+remain Windows/UCRT64-specific.
 
-Concurrency is scoped to the Windows build job. A docs-only PR update does not
-cancel an in-progress compile; a newer PR update that changes build inputs can
-still cancel the older Windows job to avoid wasting runner time.
+Detection is serialized per PR without cancellation. Once it completes, the
+Windows build job alone owns the `windows-x64` concurrency group. A docs-only
+PR update has the same build-input fingerprint and skips that job, so it
+cannot cancel an in-progress compile. A new build-input change or changed base
+SHA starts a new Windows job and may cancel an older build. An unrelated docs
+update does not automatically retry a failed source build.
 
 ## Outputs and scope
 
