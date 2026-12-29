@@ -459,7 +459,9 @@ function(scemu_front_ends lib gui)
 		# Keeping the implementation separate also prevents a change to the VST3 wrapper from
 		# recompiling the emulator, editor or CLAP implementation.
 		add_library(${lib}_clap_impl STATIC src/plugin/clap.cpp)
-		set_target_properties(${lib}_clap_impl PROPERTIES POSITION_INDEPENDENT_CODE ON)
+		set_target_properties(${lib}_clap_impl PROPERTIES
+			POSITION_INDEPENDENT_CODE ON
+			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 		target_include_directories(${lib}_clap_impl PRIVATE thirdparty/clap/include)
 		target_link_libraries(${lib}_clap_impl PRIVATE ${lib}_host editor_window)
 		if(NOT MSVC)
