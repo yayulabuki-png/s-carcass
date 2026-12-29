@@ -13,14 +13,15 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 |---|---|---|---|
 | JV-1080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit character LCD; service notes identify the LCD unit as DMC2079 NBU-LY-B-4. |
 | JV-2080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD; service notes identify the LCD unit as RCM6027T-1A. |
-| XV-3080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit 40-character, 2-line display. |
+| XV-3080 | 40 characters × 2 lines | `GLASS_CHARACTER` | L4052B1J000; 5×7 + cursor, 0.60×0.65 mm dots at 0.65×0.70 mm pitch. |
 | XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD. |
 
 The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
-the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon. The
-character-generator bitmap is likewise kept as a host glyph map, not represented as a verified dump of a specific
-model's CGROM.
+the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon.
+The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart; it has been located but not
+yet transcribed cell by cell. Until that transcription is complete, the character-generator bitmap remains the shared
+host glyph map rather than a verified per-model CGROM implementation.
 
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `0x40–0x67` maps to line 2; address
@@ -30,8 +31,10 @@ without scrolling line 2 into line 1, and the host keeps the cursor tied to its 
 The shared LCD peripheral accepts per-module instruction timing. The JV-1080's Optrex DMC-2079 is configured
 from the DMC series' specified 250 kHz instruction table: 40 µs for normal instructions and 15.2 ms for Clear/Home.
 The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and specifies a 270 kHz clock;
-its ST7066U Clear/Home time is 1.52 ms, so it retains the shared 270 kHz default. JV-880 and Sound Canvas
-instances also retain the default until an exact module-specific timing source establishes otherwise.
+its ST7066U Clear/Home time is 1.52 ms, so it retains the shared 270 kHz default. The same module specification
+gives 0.60×0.65 mm dots at 0.65×0.70 mm pitch; the XV-3080 glass renderer applies those horizontal/vertical
+ratios only to its L4052 character grid. JV-880 and Sound Canvas instances retain the prior geometry and timing
+until exact module-specific evidence establishes otherwise.
 The DMC-2079 controller clock itself is not specified by the JV-1080 service parts list, so its 250 kHz table
 reference is used as the DMC manual's reference timing profile; the service notes do not identify the module's internal oscillator frequency.
 
@@ -71,7 +74,7 @@ Hardware references:
 - [Epson SED1335 Series Technical Manual](https://www.pacificdisplay.com/ics_app%20notes/epson/SED1335e.pdf) — scan timing and cursor/screen-block flash-rate tables.
 - [Hitachi HD44780U Datasheet](https://www.sparkfun.com/datasheets/LCD/HD44780.pdf) — character blink timing (p. 26) and the block-cursor blink illustration (p. 30).
 - [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — the DMC-2079 40×2 module entry (p. 9) and Clear/Home execution times (Table 3.1, p. 39).
-- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — XV-3080 module dimensions, Sitronix driver IC options, and 270 kHz initialization reference.
+- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — XV-3080 module dimensions, 16×16 character-pattern attachment (PDF page 11), 0.60×0.65 mm dots / 0.65×0.70 mm pitch, Sitronix driver options, and 270 kHz initialization reference.
 - [Sitronix ST7066U Datasheet](https://crystage.com/pdf2/Sitronix/ST7066U.pdf) — 1.52 ms Clear/Home instruction timing at 270 kHz.
 - [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — IC51 is the 10 MHz SED1335 LCD controller.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
