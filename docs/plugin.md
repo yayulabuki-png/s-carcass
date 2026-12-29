@@ -78,8 +78,9 @@ plugin's.
 ## VST3 packaging and performance
 
 VST3 is a thick, self-contained adapter over the same CLAP implementation, using the pinned
-`free-audio/clap-wrapper` release. The CMake build links the shared `scemu_clap_impl` static implementation
-into both the standalone CLAP module and the VST3 module, then compiles the wrapper's
+`free-audio/clap-wrapper` release. The CMake build compiles `src/plugin/clap.cpp` once as the position-independent
+`scemu_clap_impl` object-library target and adds that exact object to both the
+standalone CLAP module and the VST3 module. It also compiles the wrapper's
 `STATICALLY_LINKED_CLAP_ENTRY=1` path so its factory binds directly to the embedded `clap_entry`. It never
 searches for or loads an external `scemu.clap`. The maintained
 `patches/clap-wrapper-vst3-midi-bus.patch` and checked CMake applier
