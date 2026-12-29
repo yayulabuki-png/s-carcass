@@ -219,3 +219,22 @@ Its downloaded copy passed ZIP integrity verification and contains exactly
 No ROM images or ROM-derived data are included.
 [Run #135](https://github.com/yayulabuki-png/s-carcass/actions/runs/52506329161)
 · [Run #135 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52506329161/artifacts/18138856761).
+
+
+## Latest verified Windows x64 build — Run #137
+- Run #137 built the Sound Canvas display-shift fix at PR head
+  `1a07a11922582f59765493b0c2033fdb5363de76`. All **335 Ninja tasks**
+  completed. Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
+  `scemu-cli.exe` subsystem 3 (console); the self-contained VST3 check
+  confirmed its embedded `clap_entry` and system-only imports.
+- The MSYS2 package cache, pinned CMake dependency cache and compiler cache
+  were restored. ccache finished at **12,119 hits from 12,498 cacheable calls
+  (96.97%; 379 misses; 100% cacheable)**, using 0.2 / 2.0 GiB (9.58%).
+- Artifact: **82,913,508 bytes**, SHA-256
+  `b566bfbff2ddbc8827d381ca0afbcbee01acc9202349086f3f680bb02cb32061`.
+  The upload contains exactly four deliverables:
+  `scgui.exe` (36,083,384 bytes), `scemu-cli.exe` (34,837,168 bytes),
+  `scemu.clap` (36,203,983 bytes), and `carcass.vst3` (39,906,557 bytes).
+  No ROM binaries or ROM-derived data are included.
+- [Run #137](https://github.com/yayulabuki-png/s-carcass/actions/runs/52507953263)
+  · [Run #137 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52507953263/artifacts/18138043546).
