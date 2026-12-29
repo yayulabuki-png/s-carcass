@@ -847,7 +847,7 @@ function storage(ctx) {
 					h('option', { value: 'cd', selected: u.kind === 'cd' }, 'CD-ROM drive'),
 					h('option', { value: 'hd', selected: u.kind === 'hd' }, 'Hard disk'),
 				removableScsi ? h('option', { value: 'mo', selected: u.kind === 'mo' }, 'MO-7 magneto-optical drive') : null,
-				removableScsi ? h('option', { value: 'syquest', selected: u.kind === 'syquest' }, 'SyQuest cartridge drive') : null))),
+				removableScsi ? h('option', { value: 'syquest', selected: u.kind === 'syquest' }, 'SyQuest cartridge drive') : null)),
 			u.kind ? h('div', { class: 'sock' }, h('span'), h('span'),
 				pathRow(h('input', { type: 'text', value: u.path, spellcheck: 'false',
 					placeholder: u.kind === 'cd' ? 'An .iso image or a .cue sheet; none for an empty drive' : ['mo', 'syquest'].includes(u.kind) ? 'A 512-byte cartridge image; empty for no cartridge' : 'A raw disk image',
