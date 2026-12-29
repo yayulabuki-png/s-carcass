@@ -173,11 +173,11 @@ export class Midi {
 		const [input, output, thru] = await Promise.all([
 			inId ? platform.midi.input(inId, (d, port) => this.receive(d, port || 0)) : null,
 			outId ? platform.midi.output(outId) : null,
+			// MIDI Thru is byte-transparent: notes, controllers, SysEx and system real-time messages all reach the unit.
+			// The editor's heard() path decides which of those messages affect its displayed state.
 			thruId ? platform.midi.input(thruId, (d) => {
-				if (d[0] !== 0xf0 && d[0] < 0xf8) {
-					this.send([...d]);
-					this.heard(d, 0);
-				}
+				this.send([...d]);
+				this.heard(d, 0);
 			}) : null,
 		]);
 		Object.assign(this, { input, output, thru });
