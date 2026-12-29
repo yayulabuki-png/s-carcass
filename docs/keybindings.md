@@ -107,7 +107,7 @@ Shift:       Shift
 Ctrl+F:      EFX
 Escape:      System (Ctrl+S performs Write in the editor)
 Ctrl+U:      Utility
-Ctrl+D:      Toggle the displayed parts (1-4/5-8)
+Ctrl+D:      Toggle part 1-8/9-16
 Ctrl+G:      GM mode (Shift+Perform)
 
 Shift+Z:     Undo
