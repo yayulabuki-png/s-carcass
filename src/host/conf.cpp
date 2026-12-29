@@ -1349,7 +1349,6 @@ void scgui_profile_text(const scgui_profile_t *p, char *out, size_t size)
 		if (p->board[i][0])
 		{
 			char spec[1100];
-			const scemu_model_info_t *info = scemu_model_info(p->model);
 			snprintf(spec, sizeof(spec), "%s:%c=%s", p->board_kind[i] == SCEMU_SLOT_SRX ? "srx" : "srjv80", 'A' + i,
 			         p->board[i]);
 			n += quoted(out + n, size - n, "board", spec);
