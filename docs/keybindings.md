@@ -235,7 +235,10 @@ Keys go by their names on an unshifted keyboard: `a` to `z`, `0` to `9`, `f1` to
 `right`, `enter`, `escape`, `backspace`, `tab`, `space`, `plus`, `minus`, `equals`, `comma`, `period`, `slash`,
 `shift`, `ctrl`. When Shift changes a printable key into a symbol, the editor normalizes common shifted symbols back to
 their unshifted key name (for example, Shift+Period is `shift+period`, even though the event reports `>`; Shift+Comma
-is `shift+comma`, even though the event reports `<`).  The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
+is `shift+comma`, even though the event reports `<`). Where available, the editor uses the physical
+`KeyboardEvent.code` (such as `Period`, `Comma`, or `Digit1`) first, so these chords remain stable when the
+input language or keyboard layout changes; shifted-symbol names are the fallback for events without a physical code.
+The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
 push), `value` (the VALUE dial's push: the XVs' sound list), `enter`, `tone-select` and `edit` (the JV-880's).
 
 The names in a model's panel map are the canonical names used when the host reports a key back to the editor, including
