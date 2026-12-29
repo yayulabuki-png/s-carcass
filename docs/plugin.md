@@ -2,9 +2,9 @@
 
 `scemu.clap` is the emulator as a CLAP instrument, one per model: every emulated machine appears in the host's
 instrument list as a plugin of its own (`net.superctr.sound-carcass.sc88pro`, `...xv5080` and so on), each running
-its own firmware on its own emulated board, with the player's editor as its window. The optional `scemu.vst3`
-package exposes those same model descriptors to VST3 hosts by wrapping this CLAP module; it does not fork or
-reimplement the audio engine.
+its own firmware on its own emulated board, with the player's editor as its window. The optional `scemu.vst3` package exposes those same model descriptors to VST3 hosts. It embeds the same CLAP
+implementation and entry point directly inside the VST3 module; the VST3 does not load a separate CLAP file and
+does not fork or reimplement the audio engine.
 
 ## Installing
 
@@ -13,10 +13,11 @@ host looks: `~/.clap/` or `/usr/lib/clap/` on Linux, `%COMMONPROGRAMFILES%\CLAP`
 sandbox (Flatpak) has to be allowed to see that folder and the ROMs.
 
 When `SCEMU_BUILD_VST3=ON` (the default with the plugin enabled), the build also makes `scemu.vst3`.
-Install it in the host's VST3 directory **and keep the matching `scemu.clap` installed in a standard CLAP
-directory**: the VST3 adapter loads the same-basename CLAP module at runtime. Installing only the VST3 wrapper is
-not sufficient. Every CLAP model descriptor is registered as its own VST3 instrument class in the bundle.
-On Windows, the build emits a single-file `.vst3` module alongside `scemu.clap`.
+Install **only `scemu.vst3`** in the host's VST3 directory. The VST3 module is built in thick/self-contained mode:
+the CLAP entry point and the complete CLAP implementation are statically linked into that VST3 binary, so there
+is no runtime search for `scemu.clap`. The separately built `scemu.clap` is optional and is needed only when
+using a CLAP-capable host. Every model descriptor is registered as its own VST3 instrument class. On Windows,
+the build emits a single-file `.vst3` module.
 
 The ROM sets are found as the player finds them (`roms.md`), from the player's settings (`~/.config/scemu/settings.conf`,
 `%APPDATA%\scemu\settings.conf` on Windows), the `roms` folder beside them and `~/.mame/roms`; the MACHINE page's ROM SETS changes those settings for the
@@ -47,10 +48,10 @@ player and the plugin alike.  An instrument whose set is not there says so in it
 - **Category**: the samplers (the S-7xx) as samplers, the rest as synthesizers.
 
 The host may run at any rate; the plugin converts from the machine's own. The machine loads when the host activates
-the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards timestamped MIDI and SysEx through CLAP's event path, including per-port routing and
-per-port controller mapping; the original CLAP engine remains the real-time processor. The wrapper pre-reserves
-its MIDI/event staging buffers for normal block traffic, preserves all timestamped CC automation points in each
-block, and introduces no second synthesis or worker thread.
+the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards timestamped MIDI and SysEx through the embedded CLAP event path, including per-port
+routing and per-port controller mapping; the same CLAP engine remains the real-time processor. The wrapper
+pre-reserves its MIDI/event staging buffers for normal block traffic, preserves all timestamped CC automation
+points in each block, and introduces no second synthesis or worker thread.
 
 ## Disks
 
@@ -67,7 +68,8 @@ without its disks.  A disk or CD whose file is gone leaves its drive empty, with
 The window is the player's: the front panel and the editor's pages, worked the same way (`keybindings.md`). It opens
 at once and shows how far the machine has come while it loads. The Standalone and plugin editors open at a fixed
 1280×540 logical-pixel size; the complete UI scrolls vertically when its panel and page content exceed the viewport.
-The themed root scrollbar follows the editor's palette. The VST3 wrapper opens the same CLAP editor, not a second UI.  The MACHINE page has the instrument's settings in
+The themed root scrollbar follows the editor's palette. The VST3 wrapper opens the same editor from the embedded
+CLAP implementation, not a second UI.  The MACHINE page has the instrument's settings in
 place of the player's profiles, with IMPORT PROFILE and EXPORT PROFILE to take a player's profile in or give one out;
 the instrument's memory and cards are kept in the project, not in files.  There is no playlist and no audio page.
 On Linux it is an X11 window, embedded in the host's; a Wayland host puts it through XWayland like any other
@@ -75,14 +77,18 @@ plugin's.
 
 ## VST3 packaging and performance
 
-VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), with the maintained
+VST3 is a thick, self-contained adapter over the same CLAP implementation, using the pinned
+`free-audio/clap-wrapper` release. The CMake build links the shared `scemu_clap_impl` static implementation
+into both the standalone CLAP module and the VST3 module, then compiles the wrapper's
+`STATICALLY_LINKED_CLAP_ENTRY=1` path so its factory binds directly to the embedded `clap_entry`. It never
+searches for or loads an external `scemu.clap`. The maintained
 `patches/clap-wrapper-vst3-midi-bus.patch` and checked CMake applier
-`cmake/apply_clap_wrapper_midi_patch.cmake` applied at configure time. The patch preserves the physical MIDI bus
-index for note, tuning-expression, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. There is one synthesis,
-resampling, state, MIDI, and GUI implementation. Its plug-in factory exposes every CLAP model descriptor as an
-individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add an extra audio
-processing thread or copy the emulation engine. Keep the CLAP module installed beside the VST3 installation in
-the host's normal CLAP search path so the wrapper can locate it.
+`cmake/apply_clap_wrapper_midi_patch.cmake` preserve the physical MIDI bus index for note,
+tuning-expression, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. One synthesis,
+resampling, state, MIDI and GUI implementation is shared by both formats. Every CLAP model descriptor is
+registered as an individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add
+an extra audio processing thread or duplicate the emulation engine. The standalone CLAP module remains available
+for hosts that support CLAP, but is not a VST3 runtime dependency.
 
 `SCEMU_BUILD_PLUGIN=OFF` disables both formats. Set `SCEMU_BUILD_VST3=OFF` to build CLAP only. The hosted Windows
 UCRT64 job builds both formats; the plugin's embedded GUI uses the fixed 1280×540 layout.
