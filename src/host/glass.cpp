@@ -178,17 +178,13 @@ static bool canvas_open(canvas_t *c, const glass_def_t *g, int pitch)
 }
 
 /* the cursor's underline remains visible; blinking alternates the selected glyph with a full-cell block */
-static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool l4052_font, bool under, bool blink_block, uint8_t *rows, int lines)
+static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under, bool blink_block, uint8_t *rows, int lines)
 {
 	if (code < 16)
 		memcpy(rows, lcd->cgram + (code & 7) * 8, 8);
 	else
 	{
-		/* The XV-3080's L4052B1J000 font chart leaves upper nibbles 0x8 and 0x9 blank. */
-		if (l4052_font && code >= 0x80 && code < 0xa0)
-			memset(rows, 0, 7);
-		else
-			memcpy(rows, lcd_font_glyph(code), 7);
+		memcpy(rows, lcd_font_glyph(code), 7);
 		rows[7] = lcd_font_eighth_row(code);
 	}
 	for (int y = lines; y < 8; y++)
@@ -202,7 +198,6 @@ static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool l4052
 
 static void draw_character(canvas_t *c, const glass_def_t *g, int pitch, const scemu_lcd_t *lcd, bool blink)
 {
-	const bool l4052_font = !strcmp(g->model, "xv3080");
 	const int cursor_row = lcd->cursor < 80 ? lcd->cursor / 40 : -1;
 	const int cursor_col = lcd->cursor < 80 ? (lcd->cursor % 40 - lcd->display_shift + 40) % 40 : -1;
 	for (int row = 0; row < 2; row++)
@@ -211,7 +206,7 @@ static void draw_character(canvas_t *c, const glass_def_t *g, int pitch, const s
 			const uint8_t code = lcd->ddram[row * 40 + (col + lcd->display_shift) % 40];
 			const bool here = row == cursor_row && col == cursor_col;
 			uint8_t rows[8];
-			cell_rows(lcd, code, l4052_font, here && lcd->cursor_on, here && lcd->blink_on && blink, rows, 8);
+			cell_rows(lcd, code, here && lcd->cursor_on, here && lcd->blink_on && blink, rows, 8);
 			for (int y = 0; y < 8; y++)
 				for (int x = 0; x < 5; x++)
 				{
@@ -277,7 +272,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 0; cell < (line ? 18 : 19); cell++)
 		{
-			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 7);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 7);
 			float x, y;
 			sc_cell_origin(line, cell, pitch, &x, &y);
 			for (int r = 0; r < 7; r++)
@@ -290,7 +285,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 20; cell < 24; cell++)
 		{
-			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 8);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 8);
 			for (int r = 0; r < 8; r++)
 				for (int col = 0; col < 5; col++)
 				{
@@ -335,7 +330,7 @@ bool scemu_glass_state(scemu_t *m, const char *model, bool *display_on, bool *ma
 	if (g->kind == GLASS_CANVAS && lcd->display_on)
 	{
 		uint8_t rows[8];
-		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, false, rows, 7)[0] & 0x01) != 0;
+		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, rows, 7)[0] & 0x01) != 0;
 	}
 	return true;
 }
