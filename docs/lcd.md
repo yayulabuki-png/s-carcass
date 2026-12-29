@@ -19,10 +19,12 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
 the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon.
-The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart (PDF page 11). Its
-horizontal upper-nibble columns 0x8 and 0x9 are empty for every lower-nibble row; the renderer applies this
-verified 0x80–0x9F blank range only to XV-3080. The other occupied chart cells have not yet been transcribed,
-so the remaining character patterns still use the shared host fallback table.
+The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart (PDF page 11). All
+192 CGROM address positions (0x20–0x7F and 0xA0–0xFF) have been transcribed into
+`src/host/lcd_font_l4052.h` and are used only by XV-3080. The chart's upper-nibble columns 0x0, 0x1, 0x8
+and 0x9 are blank in CGROM; addresses 0x20, 0xA0 and 0xFE are additional blank glyphs. Codes 0x00–0x0F
+continue to read CGRAM before the ROM table is consulted. Other character-LCD models retain the shared
+`lcd_font.cpp` fallback map.
 
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `0x40–0x67` maps to line 2; address
@@ -42,8 +44,10 @@ reference is used as the DMC manual's reference timing profile; the service note
 HD44780 character blink alternates the selected glyph with a full-cell block every
 379.2 ms at the emulated 270 kHz controller clock; the independent cursor underline remains visible when enabled.
 The host includes the blink phase in redraw invalidation only while a powered character display has blink enabled and a valid DDRAM cursor, avoiding periodic refreshes on graphic/custom-canvas displays and while blinking is inactive.
-Character codes outside CGRAM use the host's 5×7/eighth-row glyph table in
-`src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
+Character codes outside CGRAM use the shared host 5×7/eighth-row table in `src/host/lcd_font.cpp`,
+except for XV-3080, which uses its module-specific 5×7 L4052B1J000 map in
+`src/host/lcd_font_l4052.h`. The L4052 eighth row is blank except for its 0xFF full-cell block; the cursor
+underline is drawn separately. The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
 frames come from the same Epson SED1335 controller model.  Its scan clock advances once per
 emulated sample, using `((9 × [TC/R]) + 1) × [L/F]` oscillator clocks per frame
