@@ -500,7 +500,7 @@ function(scemu_front_ends lib gui)
 			set(SCEMU_CLAP_WRAPPER_MIDI_PATCH
 				"${CMAKE_CURRENT_SOURCE_DIR}/patches/clap-wrapper-vst3-midi-bus.patch")
 			execute_process(
-				COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+				COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 				WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 				RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED
 				OUTPUT_QUIET ERROR_QUIET)
@@ -525,7 +525,7 @@ function(scemu_front_ends lib gui)
 						"${SCEMU_CLAP_WRAPPER_RESET_OUTPUT}${SCEMU_CLAP_WRAPPER_RESET_ERROR}")
 				endif()
 				execute_process(
-					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_CHECK
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
@@ -537,7 +537,7 @@ function(scemu_front_ends lib gui)
 						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
 				endif()
 				execute_process(
-					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_RESULT
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
