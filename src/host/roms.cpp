@@ -324,7 +324,6 @@ typedef struct stand_in
 	const char *even, *odd;                  /* an interleaved program ROM's halves */
 	const char *chip[SCEMU_WAVE_CHIPS];       /* "wave1" and on */
 	const char *version;
-	bool chips;                              /* any chip stood in for */
 } stand_in_t;
 
 static void stand_ins(const scemu_rom_path_t *paths, int count, stand_in_t *s)
@@ -351,10 +350,7 @@ static void stand_ins(const scemu_rom_path_t *paths, int count, stand_in_t *s)
 		else if (!strcmp(role, "version"))
 			s->version = path;
 		else if (sscanf(role, "wave%d", &chip) == 1 && chip >= 1 && chip <= SCEMU_WAVE_CHIPS)
-		{
 			s->chip[chip - 1] = path;
-			s->chips = true;
-		}
 	}
 }
 
@@ -1186,8 +1182,11 @@ static int find_waves(const view_t *v, const model_def_t *d, const stand_in_t *s
 {
 	if (!d->waves[0].count)
 		return 0;
-	if (s->chips)
-		return chips_missing(v, &d->waves[0], s, true) ? -1 : 0;
+	/* Only a stand-in for one of the base chips constrains the choice to that chip set.  An extra chip (e.g. XPGS
+	 * wave5) must not prevent the base from using one of its complete single-file alternatives. */
+	for (int n = 0; n < d->waves[0].count; n++)
+		if (s->chip[n])
+			return chips_missing(v, &d->waves[0], s, true) ? -1 : 0;
 	for (int n = 0; n < WAVE_OPTIONS && d->waves[n].count; n++)
 		if (!chips_missing(v, &d->waves[n], s, false))
 			return n;
@@ -1350,7 +1349,7 @@ static bool check(const view_t *v, const model_def_t *d, const stand_in_t *s, ch
 	}
 	else
 	{
-		for (int n = 0; s->chips && n < d->waves[0].count; n++)
+		for (int n = 0; n < d->waves[0].count; n++)
 			if (s->chip[n])
 				ok &= !stand_in_bad(s->chip[n], set_image(d->waves[0].set, n)->size, set_image(d->waves[0].set, n)->label,
 				                    text, size, &at);
