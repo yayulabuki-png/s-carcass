@@ -39,12 +39,27 @@ or individual-glyph conclusions can be made from that PDF alone.
 
 The XV-3080 renderer therefore continues to use the shared host glyph map, with no L4052-specific code overrides.
 The exact character-ROM contents and whether the installed module revision matches the documented ROM remain
-unverified. A model-specific implementation must wait for the actual character-pattern attachment or a reliable
-hardware capture / ROM reference.
+unverified.
+
+### Sitronix controller-ROM candidates
+
+The separate Sitronix ST7066U controller datasheet publishes three distinct CGROM tables:
+- **ST7066U-0A** — English / Japan.
+- **ST7066U-0B** — English / European.
+- **ST7066U-0E** — English / European.
+
+The L4052B1J000 delivery specification lists **ST7063C, ST7066U** but does not identify the controller suffix
+or CGROM code. The Sitronix tables are therefore useful candidate references only; none can be selected as the
+XV-3080's installed glyph map from the available service documentation. The tables must not be treated as proof
+that a particular L4052 character-code range is blank or has a specific glyph.
+
+A model-specific implementation still requires the actual L4052 character-pattern attachment, confirmation of
+the installed Sitronix ROM code, or a reliable hardware capture.
 
 References:
 - [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
 - [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — identifies 192 5×7 ROM glyphs and refers to a separate character-pattern table; the retrieved PDF does not include that attachment.
+- [Sitronix ST7066U Datasheet](https://www.crystalfontz.com/controllers/Sitronix/ST7066U/438) — lists ROM code variants 0A, 0B and 0E and supplies separate character-pattern tables (pages 13–15).
 
 ## Model-specific verification status
 
