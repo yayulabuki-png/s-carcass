@@ -151,7 +151,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'scemu.vst3')
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'carcass.vst3')
           $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
           $foundNames = @($files | Select-Object -ExpandProperty Name -Unique)
           $missing = @($wanted | Where-Object { $_ -notin $foundNames })
@@ -168,7 +168,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euo pipefail
-          vst3="dist/scemu.vst3"
+          vst3="dist/carcass.vst3"
           test -s "$vst3"
 
           # Ensure clap-wrapper is linked to the CLAP entry embedded in this VST3.
