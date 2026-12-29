@@ -32,7 +32,10 @@ const rstrip = (s) => s.replace(/[ \t\n\v\f\r\x1c-\x1f\x85\xa0]+$/, '');
 const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 const SRX_SOUNDS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 
-const bankOf = (c, tags) => tags.map((t) => c.banks.find((b) => b.tag === t)).find(Boolean);
+// Empty SRX directory tables can still carry a tag; don't let one hide a populated, selectable fallback shape.
+const bankOf = (c, tags) => tags
+	.map((t) => c.banks.find((b) => b.tag === t && b.select != null && b.names && b.names.length))
+	.find(Boolean);
 
 // an SR-JV80 board's patches and rhythm sets as the XVs and the JV-1080 play them: a patch number from the JV-1080's
 // table (type 5) while it has that many, else from the JV-880's (type 2); a rhythm set from the JV-1080's (type 4),
