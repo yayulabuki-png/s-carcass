@@ -21,10 +21,12 @@ CMake dependency graph before widening target dependencies.
 
 - Standalone and plugin editors use the same editor sources and shared host
   behavior. Do not fork or visually approximate one UI for a plugin format.
-- The main editor window is fixed at 1280x540 logical pixels. UI content that
-  exceeds the viewport scrolls vertically; keep the scrollbar integrated with
-  the editor theme. Auxiliary windows and headless render/snapshot paths may
-  retain their own dimensions.
+- The Standalone main editor window is fixed at 1280x540 logical pixels. UI
+  content that exceeds the viewport scrolls vertically; keep the scrollbar
+  integrated with the editor theme. The VST3 editor must remain host-resizable
+  (both width and height) and must not inherit Standalone's fixed-size
+  constraint. Auxiliary windows and headless render/snapshot paths may retain
+  their own dimensions.
 - On Windows, the interactive `scgui` target uses the GUI subsystem and must
   not open a console window. Keep `scemu-cli` as a console application.
 - Keep the existing CLAP processing implementation as the single source of
