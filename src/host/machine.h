@@ -389,10 +389,11 @@ void scmachine_find_boards(sctext_t *t, const char *dir, int depth, bool *first)
 /* a board image of the same kind, header name and number as `want` under a folder, `depth` levels deep, else under
  * ~/.mame/roms: its path */
 bool scmachine_find_board(const char *dir, int depth, const scemu_board_info_t *want, char *out, size_t size);
-/* what the board at editor index `socket` lists (0-3 SR-JV80 A-D; 4-7 model-dependent: JV-2080 SR-JV80 E-H,
- * it, JSON, malloc'd, or NULL where no board of `boards` is in it: { waves: [names], number, short, banks: [{ tag, name,
- * kind: "patch" | "rhythm", select (MSB * 128 + LSB, where the bank has one), names: [...], categories: [...] (where
- * its patches have them) }] }, the waves and each bank's sounds in their order on the board */
+/* what editor index `socket` lists (0-3 SR-JV80 A-D; higher indices are model-dependent: JV-2080 SR-JV80 E-H,
+ * XV SRX E-H; Fantom index 4/5 is XP-B/XP-C SRX), as synthfs reads it: JSON, malloc'd, or NULL where no board of
+ * `boards` is in it: { waves: [names], number, short, banks: [{ tag, name, kind: "patch" | "rhythm",
+ * select (MSB * 128 + LSB, where the bank has one), names: [...], categories: [...] (where its patches have them) }] },
+ * the waves and each bank's sounds in their order on the board */
 char *scmachine_board_contents(const scemu_board_file_t *boards, int count, int socket);
 
 }
