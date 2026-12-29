@@ -36,7 +36,8 @@ static const glass_def_t GLASSES[] = {
 	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, XV_ON, XV_OFF, false, 0, 14.0f / 13.0f, 13.0f / 14.0f },
 	{ "xv5080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jv2080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
-	{ "jv1080", GLASS_CHARACTER, 40, 0, 0, 0.9f, { 0x58, 0xf7, 0x00 }, { 0x06, 0x08, 0x3c }, false, 0 },
+	/* DMC-2079: 0.60×0.65 mm dots on 0.65×0.70 mm pitch (horizontal × vertical). */
+	{ "jv1080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, { 0x58, 0xf7, 0x00 }, { 0x06, 0x08, 0x3c }, false, 0, 14.0f / 13.0f, 13.0f / 14.0f },
 	{ "jv880", GLASS_CHARACTER, 24, 0, 0, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jd990", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "sc55", GLASS_CANVAS, 0, 0, 0, 5.0f / 6, SC_SEG, SC_SEG, true, 0 },
