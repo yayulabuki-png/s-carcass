@@ -76,7 +76,8 @@ plugin's.
 ## VST3 packaging and performance
 
 VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), with the maintained
-`patches/clap-wrapper-vst3-midi-bus.patch` applied at configure time. The patch preserves the physical MIDI bus
+`patches/clap-wrapper-vst3-midi-bus.patch` and checked CMake applier
+`cmake/apply_clap_wrapper_midi_patch.cmake` applied at configure time. The patch preserves the physical MIDI bus
 index for note, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. There is one synthesis,
 resampling, state, MIDI, and GUI implementation. Its plug-in factory exposes every CLAP model descriptor as an
 individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add an extra audio

@@ -58,4 +58,4 @@ instructions AI coding agents must follow before changing build or dependency
 configuration. The source of truth is that policy; update it together with CI
 and this guide whenever cache behavior changes.
 
-The CLAP-to-VST3 wrapper's multi-port MIDI routing correction is maintained in `patches/clap-wrapper-vst3-midi-bus.patch` and applied during CMake configuration. Changes to that patch invalidate the dependency-source cache key and trigger the Windows workflow.
+The CLAP-to-VST3 wrapper's multi-port MIDI routing correction is reviewed in `patches/clap-wrapper-vst3-midi-bus.patch` and applied with exact, checked source replacements by `cmake/apply_clap_wrapper_midi_patch.cmake`. Changes to either file invalidate the dependency-source cache key and trigger the Windows workflow.

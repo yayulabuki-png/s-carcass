@@ -494,60 +494,46 @@ function(scemu_front_ends lib gui)
 				GIT_SHALLOW FALSE)
 			FetchContent_MakeAvailable(scemu_clap_wrapper)
 
-			# Upstream clap-wrapper 0.18.0 creates one VST3 event bus per CLAP MIDI port,
-			# but the process adapter hard-coded port 0 for the actual events. Preserve bus
-			# indices in both directions so multi-port Roland models do not collapse to IN A.
-			set(SCEMU_CLAP_WRAPPER_MIDI_PATCH
-				"${CMAKE_CURRENT_SOURCE_DIR}/patches/clap-wrapper-vst3-midi-bus.patch")
-			execute_process(
-				COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
-				WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
-				RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED
-				OUTPUT_QUIET ERROR_QUIET)
-			if(NOT SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED EQUAL 0)
-				# The dependency-source cache may restore a tree with an older version of
-				# this local patch. Reset only the one maintained upstream source file
-				# before checking and applying the current patch revision.
+			# Keep the VST3 wrapper source at the pinned commit and apply checked source edits.
+			# This avoids zero-context patch failures on Windows and validates each upstream anchor.
+			set(SCEMU_CLAP_WRAPPER_PATCH_FILES
+				src/detail/vst3/process.cpp
+				src/detail/vst3/parameter.h
+				src/detail/vst3/parameter.cpp
+				src/wrapasvst3.h
+				src/wrapasvst3.cpp)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/process.cpp" _scemu_vst3_process)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/parameter.h" _scemu_vst3_parameter_h)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/parameter.cpp" _scemu_vst3_parameter_cpp)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.h" _scemu_vst3_wrapper_h)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.cpp" _scemu_vst3_wrapper_cpp)
+			string(FIND "${_scemu_vst3_process}" "n.midi.port_index = param->bus;" _scemu_process_bus)
+			string(FIND "${_scemu_vst3_process}" "for (decltype(nums) point = 0; point < nums; ++point)" _scemu_process_points)
+			string(FIND "${_scemu_vst3_parameter_h}" "uint8_t bus = 0;" _scemu_parameter_bus)
+			string(FIND "${_scemu_vst3_parameter_cpp}" ", bus(bus)" _scemu_parameter_init)
+			string(FIND "${_scemu_vst3_wrapper_h}" "MAX_MIDI_INPUT_PORTS" _scemu_wrapper_ports)
+			string(FIND "${_scemu_vst3_wrapper_cpp}" "_IMidiMappingIDs[bus][channel][midiControllerNumber]" _scemu_wrapper_mapping)
+			if(_scemu_process_bus EQUAL -1 OR _scemu_process_points EQUAL -1 OR
+			   _scemu_parameter_bus EQUAL -1 OR _scemu_parameter_init EQUAL -1 OR
+			   _scemu_wrapper_ports EQUAL -1 OR _scemu_wrapper_mapping EQUAL -1)
 				execute_process(
-					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false checkout --
-						src/detail/vst3/process.cpp
-						src/detail/vst3/parameter.h
-						src/detail/vst3/parameter.cpp
-						src/wrapasvst3.h
-						src/wrapasvst3.cpp
+					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false checkout -- ${SCEMU_CLAP_WRAPPER_PATCH_FILES}
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_SOURCE_RESET
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_RESET_OUTPUT
 					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_RESET_ERROR)
 				if(NOT SCEMU_CLAP_WRAPPER_SOURCE_RESET EQUAL 0)
 					message(FATAL_ERROR
-						"Could not reset the pinned clap-wrapper adapter sources before patching (Git result: ${SCEMU_CLAP_WRAPPER_SOURCE_RESET}): "
+						"Could not reset pinned clap-wrapper adapter sources (Git result: ${SCEMU_CLAP_WRAPPER_SOURCE_RESET}): "
 						"${SCEMU_CLAP_WRAPPER_RESET_OUTPUT}${SCEMU_CLAP_WRAPPER_RESET_ERROR}")
 				endif()
-				execute_process(
-					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
-					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
-					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_CHECK
-					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
-					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ERROR)
-				if(NOT SCEMU_CLAP_WRAPPER_PATCH_CHECK EQUAL 0)
-					message(FATAL_ERROR
-						"Pinned clap-wrapper source no longer matches the maintained multi-MIDI patch. "
-						"Review patches/clap-wrapper-vst3-midi-bus.patch before updating the wrapper. "
-						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
-				endif()
-				execute_process(
-					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --unidiff-zero "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
-					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
-					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_RESULT
-					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
-					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ERROR)
-				if(NOT SCEMU_CLAP_WRAPPER_PATCH_RESULT EQUAL 0)
-					message(FATAL_ERROR
-						"Could not apply the maintained clap-wrapper multi-MIDI patch: "
-						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
-				endif()
+				include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/apply_clap_wrapper_midi_patch.cmake")
 			endif()
+			unset(_scemu_vst3_process)
+			unset(_scemu_vst3_parameter_h)
+			unset(_scemu_vst3_parameter_cpp)
+			unset(_scemu_vst3_wrapper_h)
+			unset(_scemu_vst3_wrapper_cpp)
 
 			add_library(${lib}_vst3 MODULE)
 			target_add_vst3_wrapper(

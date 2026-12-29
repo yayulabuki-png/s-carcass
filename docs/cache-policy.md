@@ -79,9 +79,11 @@ Before adding a third-party dependency:
 4. Minimize fetched components. For the VST3 wrapper, fetch only the VST3 SDK
    source submodules the wrapper compiles; do not fetch examples, VSTGUI,
    tutorials or documentation unless a feature actually needs them. Keep
-   wrapper-specific fixes as small, reviewed patches under `patches/`; apply
-   them idempotently during CMake configure and fail loudly if the pinned
-   wrapper no longer matches the expected patch context.
+   wrapper-specific fixes as small, reviewed patches under `patches/`. Apply
+   them through an idempotent CMake source-transform helper with exact,
+   uniqueness-checked anchors; reset only the patched upstream files from the
+   pinned Git checkout when a cached source tree has stale edits, and fail
+   loudly if any expected upstream anchor changes.
 5. Put FetchContent/CPM source checkouts under `build/_deps` (or the
    repository's configured dependency cache root).
 6. Add/adjust the hosted dependency-cache key when CMake dependency inputs
@@ -92,13 +94,14 @@ Before adding a third-party dependency:
 
 Do not commit generated dependency trees or compiler caches.
 
-The VST3 adapter patch at `patches/clap-wrapper-vst3-midi-bus.patch` is part of
-this dependency contract: it fixes per-model MIDI input/output bus routing and
-per-bus controller mapping in the pinned clap-wrapper release. CMake resets
-only the maintained wrapper source files before re-applying the patch when a
-cached dependency tree contains an older patch revision. Keep the patch
-idempotent, update the `patches/**` cache-key input whenever it changes, and
-never silently skip a failed patch-context check.
+The VST3 adapter patch at `patches/clap-wrapper-vst3-midi-bus.patch` documents
+per-model MIDI input/output bus routing and per-bus controller mapping in the
+pinned clap-wrapper release. The authoritative applier is
+`cmake/apply_clap_wrapper_midi_patch.cmake`: it applies exact checked source
+replacements after CMake restores only the five touched files from the pinned
+Git checkout. Keep the review patch and applier in sync, keep the operation
+idempotent, update the `patches/**` cache-key input whenever either changes,
+and never silently skip a failed source-anchor check.
 
 ## CI validation and cache measurement
 
