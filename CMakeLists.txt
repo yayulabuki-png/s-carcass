@@ -493,6 +493,42 @@ function(scemu_front_ends lib gui)
 				GIT_SHALLOW FALSE)
 			FetchContent_MakeAvailable(scemu_clap_wrapper)
 
+			# Upstream clap-wrapper 0.18.0 creates one VST3 event bus per CLAP MIDI port,
+			# but the process adapter hard-coded port 0 for the actual events. Preserve bus
+			# indices in both directions so multi-port Roland models do not collapse to IN A.
+			set(SCEMU_CLAP_WRAPPER_MIDI_PATCH
+				"${CMAKE_CURRENT_SOURCE_DIR}/patches/clap-wrapper-vst3-midi-bus.patch")
+			execute_process(
+				COMMAND git apply --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+				WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
+				RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED
+				OUTPUT_QUIET ERROR_QUIET)
+			if(NOT SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED EQUAL 0)
+				execute_process(
+					COMMAND git apply --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
+					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_CHECK
+					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
+					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ERROR)
+				if(NOT SCEMU_CLAP_WRAPPER_PATCH_CHECK EQUAL 0)
+					message(FATAL_ERROR
+						"Pinned clap-wrapper source no longer matches the maintained multi-MIDI patch. "
+						"Review patches/clap-wrapper-vst3-midi-bus.patch before updating the wrapper. "
+						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
+				endif()
+				execute_process(
+					COMMAND git apply "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
+					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_RESULT
+					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
+					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ERROR)
+				if(NOT SCEMU_CLAP_WRAPPER_PATCH_RESULT EQUAL 0)
+					message(FATAL_ERROR
+						"Could not apply the maintained clap-wrapper multi-MIDI patch: "
+						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
+				endif()
+			endif()
+
 			add_library(${lib}_vst3 MODULE)
 			target_add_vst3_wrapper(
 				TARGET ${lib}_vst3
