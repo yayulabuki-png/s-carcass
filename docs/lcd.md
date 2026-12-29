@@ -25,6 +25,8 @@ The character machines are routed through the shared 8-bit, HD44780-compatible `
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
 the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon.
 
+The XV-3080's display path is separate from the XV-5080's: its `periph::Tc160g22af` is configured in LCD-bus mode, and the board adapter forwards gate-array register `0x38` to the character-LCD command port and `0x39` to its data port. The board instantiates `periph::Lcd` and does not instantiate the SED1335 used by the XV-5080. The XV-3080 `Lcd` instance uses the module's documented 270 kHz reference timing profile; its L4052B1J000 glyph table and dot geometry remain host-rendering data, separate from controller command timing.
+
 The JV-1080 service parts list identifies the display unit as `DMC2079 NBU-LY-B-4`. Optrex's DMC-series
 manual lists the DMC-2079 as 40×2, 5×8, 1/16 duty, with 3.2×5.55 mm characters and 0.6×0.65 mm dots;
 it describes an internal CGROM with 160 5×7 and 32 5×10 patterns and states that custom CGROM tables
