@@ -62,7 +62,16 @@ images to CI caches or artifacts.
 - A JavaScript/CSS/editor asset change should regenerate the editor bundle and
   relink the editor consumers, not force unrelated CPU/chip source files to
   recompile.
-- A change limited to docs must not trigger the Windows compile workflow.
+- A change limited to docs must not start the Windows compile job. Push events
+  retain path filters. PR path filters are not sufficient for this purpose
+  because GitHub evaluates them against the full three-dot PR diff; therefore a
+  lightweight Ubuntu detector compares the PR head with the last successful
+  PR build and gates the Windows job on build-input changes.
+- The concurrency group belongs to the Windows build job, not the detector.
+  A docs-only PR update therefore neither starts a compile nor cancels a
+  currently running source build. When no successful build exists, the
+  detector falls back to the base-to-head PR diff and errs on the side of
+  building.
 - CMake, source, submodule, dependency declaration and workflow changes must
   trigger CI.
 - Keep generated bundles dependent on the exact source files and bundle script
