@@ -47,8 +47,8 @@
 #define STATE_MAGIC "SCARCAS1"
 #define TIMER_MS 16
 #define PROFILE_TEXT 65536
-#define WIDTH 1280                 /* the window as it opens, in the page's pixels */
-#define HEIGHT 800
+#define WIDTH 1024                 /* the window as it opens, in the page's pixels */
+#define HEIGHT 640
 
 #ifdef _WIN32
 #include <windows.h>
@@ -2308,7 +2308,7 @@ static bool window_open(instance_t *in)
 	clock_gettime(CLOCK_MONOTONIC, &in->t0);
 	in->was_live = false;
 	in->window = editor_window_create(&ops, "{\"run\":\"1\"}", in->files, in->info->title, (int)(in->width / in->scale + 0.5),
-	                                  (int)(in->height / in->scale + 0.5), in->parent, NULL, err, sizeof(err));
+	                                  (int)(in->height / in->scale + 0.5), in->parent, true, NULL, err, sizeof(err));
 	if (!in->window)
 	{
 		logf_(in, CLAP_LOG_WARNING, "%s: no window: %s", in->info->title, err);
@@ -2442,11 +2442,8 @@ static bool gui_create(const clap_plugin_t *plugin, const char *api, bool is_flo
 	in->parent = 0;
 	if (in->scale <= 0)
 		in->scale = 1;
-	if (!in->width)
-	{
-		in->width = (uint32_t)(WIDTH * in->scale + 0.5);
-		in->height = (uint32_t)(HEIGHT * in->scale + 0.5);
-	}
+	in->width = (uint32_t)(WIDTH * in->scale + 0.5);
+	in->height = (uint32_t)(HEIGHT * in->scale + 0.5);
 	if (!in->started)
 		machine_start(in, false);
 	return true;
@@ -2500,12 +2497,12 @@ static bool gui_get_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t 
 	return true;
 }
 
-static bool gui_can_resize(const clap_plugin_t *plugin) { return true; }
+static bool gui_can_resize(const clap_plugin_t *plugin) { return false; }
 
 static bool gui_get_resize_hints(const clap_plugin_t *plugin, clap_gui_resize_hints_t *hints)
 {
-	hints->can_resize_horizontally = true;
-	hints->can_resize_vertically = true;
+	hints->can_resize_horizontally = false;
+	hints->can_resize_vertically = false;
 	hints->preserve_aspect_ratio = false;
 	hints->aspect_ratio_width = 0;
 	hints->aspect_ratio_height = 0;
@@ -2515,11 +2512,8 @@ static bool gui_get_resize_hints(const clap_plugin_t *plugin, clap_gui_resize_hi
 static bool gui_adjust_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t *height)
 {
 	instance_t *in = (instance_t *)plugin->plugin_data;
-	const uint32_t min_w = (uint32_t)(640 * in->scale), min_h = (uint32_t)(240 * in->scale);
-	if (*width < min_w)
-		*width = min_w;
-	if (*height < min_h)
-		*height = min_h;
+	*width = (uint32_t)(WIDTH * in->scale + 0.5);
+	*height = (uint32_t)(HEIGHT * in->scale + 0.5);
 	return true;
 }
 
@@ -2528,10 +2522,14 @@ static bool gui_set_size(const clap_plugin_t *plugin, uint32_t width, uint32_t h
 	instance_t *in = (instance_t *)plugin->plugin_data;
 	if (!in->gui)
 		return false;
-	in->width = width;
-	in->height = height;
+	const uint32_t fixed_width = (uint32_t)(WIDTH * in->scale + 0.5);
+	const uint32_t fixed_height = (uint32_t)(HEIGHT * in->scale + 0.5);
+	if (width != fixed_width || height != fixed_height)
+		return false;
+	in->width = fixed_width;
+	in->height = fixed_height;
 	if (in->window)
-		editor_window_set_pixels(in->window, (int)width, (int)height);
+		editor_window_set_pixels(in->window, (int)fixed_width, (int)fixed_height);
 	return true;
 }
 
