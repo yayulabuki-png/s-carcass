@@ -614,7 +614,7 @@ their own Windows build before they are recorded as verified.
 - [Run #239](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616)
   · [Run #239 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616/artifacts/18192666979).
 
-## Latest verified Windows x64 build — Run #248
+## Verified Windows x64 build — Run #248 (superseded by Run #255)
 
 - Run #248 built PR head `9fc4974d7d4f9e0fa1901ebabd8af275274e1f9b`,
   including the XV-5080 SRX bank-metadata fallback: prefer XV-5080 record tags
@@ -637,14 +637,45 @@ their own Windows build before they are recorded as verified.
 - [Run #248](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091)
   · [Run #248 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091/artifacts/18194061835).
 
+## Latest verified Windows x64 build — Run #255
 
-## Verified docs-only PR detector runs — #241–#247 and #249
+- Run #255 built PR source head `6fcffdb40155cb37b17afa7178d0440eb60e330c`,
+  including the SRX bank chooser's requirement for a populated name list and
+  an explicit bank-select value before a record shape can be selected. This
+  prevents an empty SRX directory placeholder from masking a populated
+  XV-3080-format fallback bank on the XV-5080. The same source revision also
+  contains the model-specific editor socket-index documentation updates. The
+  Node.js 22 gate parsed all **147 editor JavaScript modules**. The Windows
+  UCRT64 Release build completed all **335 Ninja tasks** for Standalone GUI,
+  CLI, CLAP and self-contained VST3.
+- MSYS2 packages, compiler objects and pinned CMake dependency sources were
+  restored from cache. Windows PE checks confirmed `scgui.exe` subsystem 2
+  (GUI) and `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed
+  its embedded `clap_entry` and only Windows system DLL / API-set imports.
+- Final ccache statistics were **20,437 hits from 21,198 cacheable calls
+  (96.41%; 761 misses; 100% cacheable)**, using 0.3 / 2.0 GiB (15.55%).
+- Artifact: **82,936,966 bytes**, SHA-256
+  `3bd251bb1e18dfcf2f1a22a9b690b3e81d68aa324d51c9bcf708379e25e3e0ca`.
+  It contains exactly `carcass.vst3` (39,909,555 bytes),
+  `scemu-cli.exe` (34,839,627 bytes), `scemu.clap` (36,209,119 bytes),
+  and `scgui.exe` (36,085,466 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #255](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976)
+  · [Run #255 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976/artifacts/18195670388).
+
+Runs #251, #253 and #254 were superseded by newer PR commits and cancelled;
+their detector steps succeeded, and no compiler/test failure was reported.
+Run #255 is the successful build for the updated SRX selection logic.
+
+
+## Verified docs-only PR detector runs — #241–#247, #249–#250, #252 and #256
 
 Each detector parsed all **147 editor JavaScript modules**, restored the prior
 PR input fingerprint, found the tracked build-input tree unchanged, emitted
-`build_required=false`, and skipped the Windows build job. Run #241–#247
-followed the source build in Run #239; Run #249 followed the source build in
-Run #248. They are syntax/detection checks, not additional application builds.
+`build_required=false`, and skipped the Windows build job. Runs #241–#247
+followed Run #239; Runs #249–#250 and #252 followed the subsequent successful
+source builds; Run #256 followed Run #255. They are syntax/detection checks,
+not additional application builds.
 
 - [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426)
   · PR head `26ea97f0e8c1cc05d42872c34ba378eaa376ba7a` (DMC-2079 dot-pitch notes).
@@ -662,6 +693,12 @@ Run #248. They are syntax/detection checks, not additional application builds.
   · PR head `8931fbb9b7e9646ae8d4af58201d02791d3acd9c` (cache-history cleanup).
 - [Run #249](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637641108)
   · PR head `335957158129b4cc8e0dee98203eff25b4237963` (XV-5080 SRX fallback documentation).
+- [Run #250](https://github.com/yayulabuki-png/s-carcass/actions/runs/52638534801)
+  · PR head `3c2513e55e2cb758726d188d34fbe172ccb4ce3e` (cache-policy build record).
+- [Run #252](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639195422)
+  · PR head `4fcf217243e0444353f909c89460548d674a4a04` (socket-index documentation).
+- [Run #256](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639804378)
+  · PR head `6d1fcd6fdc192530f142d97b7e7a80a2d2876ec1` (empty SRX fallback documentation).
 
 Documentation-only PR updates neither restart nor cancel an in-progress
 Windows compile because the detector and Windows build use separate concurrency
