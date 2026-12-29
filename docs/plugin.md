@@ -26,9 +26,15 @@ player and the plugin alike.  An instrument whose set is not there says so in it
 
 - **The unit's outputs** as stereo ports, as many as its rear panel has, and the audio inputs of the SD-90 and the
   samplers as input ports: a sampler samples what the host gives its INPUT.
-- **Its MIDI INs** as note ports taking MIDI (channel messages and sysex alike; CLAP note events become note on and
-  off), and **its MIDI OUT** as a note port out: the answer to a data request, for instance, comes back as events.
-  The input is paced at the cable's speed, as on the unit.
+- **Its MIDI INs** as separate named event buses, one for each model-defined CLAP MIDI input port, preserving the
+  physical port order (A/B/C/D where present). Note on/off and poly-pressure events keep their sample offsets;
+  SysEx DataEvents keep their payload, port and sample offset. The VST3 IMidiMapping exposes CC, program change,
+  channel pressure and pitch bend separately for every input bus and channel, and the adapter routes each mapped
+  parameter back to its corresponding CLAP port instead of collapsing all inputs to port 0. The input is paced at
+  the cable's speed, as on the unit.
+- **Its MIDI OUTs** as separate named event buses too. Note events, channel MIDI messages and SysEx responses are
+  mapped back to the corresponding VST3 output bus with their sample offsets; the response to a data request, for
+  instance, comes back through the matching port.
 - **Parameters**: the volume (0 to 127, 64 the machine's own level, starting at its model's place:
   [the volume](volume.md)); the instrument map on the Sound Canvases (the song's own, or every part forced onto one
   map); active sensing on the MIDI OUT; the computer switch on USB, on the SD-80 and SD-90; the write protect of the
@@ -41,9 +47,9 @@ player and the plugin alike.  An instrument whose set is not there says so in it
 - **Category**: the samplers (the S-7xx) as samplers, the rest as synthesizers.
 
 The host may run at any rate; the plugin converts from the machine's own. The machine loads when the host activates
-the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards the host's MIDI
-and SysEx events through CLAP's event path and translates the machine's MIDI/SysEx output back to VST3 events;
-the original CLAP engine remains the real-time processor.
+the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards timestamped MIDI and SysEx through CLAP's event path, including per-port routing and
+per-port controller mapping; the original CLAP engine remains the real-time processor. The wrapper pre-reserves
+its MIDI/event staging buffers for normal block traffic and introduces no second synthesis or worker thread.
 
 ## Disks
 
@@ -68,7 +74,9 @@ plugin's.
 
 ## VST3 packaging and performance
 
-VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), so there is one synthesis,
+VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), with the maintained
+`patches/clap-wrapper-vst3-midi-bus.patch` applied at configure time. The patch preserves the physical MIDI bus
+index for note, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. There is one synthesis,
 resampling, state, MIDI, and GUI implementation. Its plug-in factory exposes every CLAP model descriptor as an
 individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add an extra audio
 processing thread or copy the emulation engine. Keep the CLAP module installed beside the VST3 installation in

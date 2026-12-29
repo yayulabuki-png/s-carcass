@@ -29,7 +29,11 @@ CMake dependency graph before widening target dependencies.
   synthesis, resampling, machine state, MIDI and SysEx. VST3 is a wrapper over
   the same-name CLAP module; install and package both binaries together.
 - Preserve MIDI event sample offsets, MIDI 1.0 channel messages, SysEx payloads,
-  output MIDI and all model-specific MIDI ports. Avoid allocations, locks,
+  output MIDI and all model-specific MIDI ports. In VST3, each model-defined
+  CLAP note port must map to its corresponding VST3 event bus; preserve bus
+  indices for NoteOn/Off, poly pressure, SysEx, CC, program change and MIDI OUT.
+  Review `patches/clap-wrapper-vst3-midi-bus.patch` whenever updating the pinned
+  wrapper; never reintroduce port-0-only routing. Avoid allocations, locks,
   file I/O and blocking work on the audio processing callback.
 
 ## Verification discipline

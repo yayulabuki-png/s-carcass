@@ -92,6 +92,14 @@ Before adding a third-party dependency:
 
 Do not commit generated dependency trees or compiler caches.
 
+The VST3 adapter patch at `patches/clap-wrapper-vst3-midi-bus.patch` is part of
+this dependency contract: it fixes per-model MIDI input/output bus routing and
+per-bus controller mapping in the pinned clap-wrapper release. CMake resets
+only the maintained wrapper source files before re-applying the patch when a
+cached dependency tree contains an older patch revision. Keep the patch
+idempotent, update the `patches/**` cache-key input whenever it changes, and
+never silently skip a failed patch-context check.
+
 ## CI validation and cache measurement
 
 The hosted Windows job uses MSYS2 UCRT64, MinGW-w64, CMake, Ninja and Release
