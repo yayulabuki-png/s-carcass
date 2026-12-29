@@ -45,7 +45,8 @@ bool roms_status(const char *model, const char *dir, const scemu_rom_path_t *pat
 void *roms_program(const char *model, const char *dir, const scemu_rom_path_t *paths, int count, size_t *size);
 /* the versions of the model's program ROM found, newest first, each once; returns how many fit */
 int roms_versions(const char *model, const char *dir, char (*out)[16], int max);
-/* the set's roles with the name each image has in MAME's set and its size */
+/* the set's ROM roles and sizes: images by MAME's names, plus "wave" where a model accepts its chips
+ * concatenated in board order as one user-supplied file */
 int roms_roles(const char *model, scemu_rom_role_t *out, int max);
 /* the roles whose image is in `dir` under its name in MAME's set, or the whole wave set's file name ("wave"), each as a
  * file standing in for the role; `store` holds the paths; returns how many fit */
