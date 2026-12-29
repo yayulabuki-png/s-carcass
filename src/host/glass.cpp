@@ -20,6 +20,9 @@ typedef struct glass_def
 	uint8_t on[3], off[3];
 	bool clear;
 	float faint;
+	/* Character-cell pitch / dot fill in the vertical axis; zero keeps the horizontal value. */
+	float pitch_y_scale;
+	float dot_y;
 } glass_def_t;
 
 /* the colours are read off the photographs' backlit glasses; the dot is nine tenths of its pitch, a character module's
@@ -28,7 +31,8 @@ typedef struct glass_def
 #define XV_OFF { 0xb8, 0xc6, 0x60 }
 #define SC_SEG { 0x20, 0x10, 0x00 }
 static const glass_def_t GLASSES[] = {
-	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 0.9f, XV_ON, XV_OFF, false, 0 },
+	/* L4052B1J000: dot 0.60×0.65 mm, pitch 0.65×0.70 mm (horizontal × vertical). */
+	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, XV_ON, XV_OFF, false, 0, 14.0f / 13.0f, 13.0f / 14.0f },
 	{ "xv5080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jv2080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jv1080", GLASS_CHARACTER, 40, 0, 0, 0.9f, { 0x58, 0xf7, 0x00 }, { 0x06, 0x08, 0x3c }, false, 0 },
@@ -79,8 +83,13 @@ static const glass_def_t *glass_of(const char *model)
 	return NULL;
 }
 
-/* the size at `pitch` pixels a dot pitch: a character glass its cells six dots apart and its lines nine, without the
- * gap after the last */
+/* The host scale is the horizontal dot pitch. Character modules may specify a different vertical pitch. */
+static float pitch_y_at(const glass_def_t *g, int pitch)
+{
+	return (float)pitch * (g->pitch_y_scale > 0.0f ? g->pitch_y_scale : 1.0f);
+}
+
+/* the size at `pitch` pixels a horizontal dot pitch: a character glass its cells six dots apart and its lines nine */
 static void size_at(const glass_def_t *g, int pitch, int *width, int *height)
 {
 	*width = *height = 0;
@@ -89,7 +98,7 @@ static void size_at(const glass_def_t *g, int pitch, int *width, int *height)
 	if (g->kind == GLASS_CHARACTER)
 	{
 		*width = (g->columns * 6 - 1) * pitch;
-		*height = (2 * 9 - 1) * pitch;
+		*height = (int)ceilf((float)(2 * 9 - 1) * pitch_y_at(g, pitch));
 	}
 	else if (g->kind == GLASS_BITMAP)
 	{
@@ -145,12 +154,15 @@ static void dot(canvas_t *c, float x0, float y0, float x1, float y1, float v)
 	}
 }
 
-/* a dot of a regular matrix, column x and row y, centred in its pitch */
+/* a dot of a regular matrix, column x and row y, centred in its axis-specific pitch */
 static void grid_dot(canvas_t *c, const glass_def_t *g, int pitch, int x, int y, float v)
 {
-	const float side = g->dot * (float)pitch, inset = ((float)pitch - side) / 2;
-	dot(c, (float)(x * pitch) + inset, (float)(y * pitch) + inset, (float)(x * pitch) + inset + side,
-	    (float)(y * pitch) + inset + side, v);
+	const float pitch_x = (float)pitch, pitch_y = pitch_y_at(g, pitch);
+	const float side_x = g->dot * pitch_x;
+	const float side_y = (g->dot_y > 0.0f ? g->dot_y : g->dot) * pitch_y;
+	const float inset_x = (pitch_x - side_x) / 2, inset_y = (pitch_y - side_y) / 2;
+	dot(c, (float)x * pitch_x + inset_x, (float)y * pitch_y + inset_y,
+	    (float)x * pitch_x + inset_x + side_x, (float)y * pitch_y + inset_y + side_y, v);
 }
 
 /* the frame in the glass's colours: an opaque glass mixed from its unlit to its lit colour, a clear one its lit
