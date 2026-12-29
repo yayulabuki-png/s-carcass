@@ -13,7 +13,10 @@ const performanceNumber = ([msb, lsb, pc]) => (pc > 31 ? null : msb === 80 ? pc 
 // the expansion bank's LSB: two banks per socket, the upper half selected by patch number bit 7
 export function expansionBankLsb(ctx, sockets, board, patch) {
 	const cards = (ctx.run && ctx.run.cards) || {};
-	const socket = sockets.indexOf(Object.keys(cards).find((s) => sockets.includes(s) && cardNumber(cards[s]) === board) || '');
+	const name = Object.keys(cards).find((s) => sockets.includes(s) && cardNumber(cards[s]) === board);
+	if (!name)
+		return null;
+	const socket = sockets.indexOf(name);
 	return socket < 0 ? null : 2 * socket + (patch >> 7);
 }
 
