@@ -31,7 +31,7 @@ changed files are rebuilt normally.
 ## Avoiding unnecessary builds
 
 The workflow watches build inputs (`CMakeLists.txt`, `.gitmodules`,
-`cmake/**`, `src/**`, `thirdparty/**`) and the workflow definition.
+`cmake/**`, `patches/**`, `src/**`, `thirdparty/**`) and the workflow definition.
 Documentation-only changes do not start a Windows build. Changes to build
 scripts, source, submodules, or the workflow itself still do.
 

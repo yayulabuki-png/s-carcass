@@ -27,7 +27,7 @@ layers:
 |---|---|---|---|
 | MSYS2 packages | `msys2/setup-msys2` package cache | setup-msys2's package/environment cache | Avoid downloading UCRT64 compiler, CMake, Ninja and ccache packages on each run |
 | Compiler results | `.ccache` | `Windows-ucrt64-ccache-${{ github.sha }}` with the toolchain-specific restore prefix; compiler identity is checked by content | Reuse C/C++ object compilation across commits |
-| CMake dependency sources | `build/_deps` | `Windows-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt') }}` with a matching restore prefix | Reuse FetchContent source checkouts, including the pinned VST3 SDK and CLAP wrapper |
+| CMake dependency sources | `build/_deps` | `Windows-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'patches/**') }}` with a matching restore prefix | Reuse FetchContent source checkouts, including the pinned VST3 SDK and CLAP wrapper |
 
 The compiler cache uses a 2 GiB maximum, compression, repository-relative
 base paths and content-based compiler checks. Both C and C++ compilers must

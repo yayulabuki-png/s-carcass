@@ -49,7 +49,8 @@ player and the plugin alike.  An instrument whose set is not there says so in it
 The host may run at any rate; the plugin converts from the machine's own. The machine loads when the host activates
 the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards timestamped MIDI and SysEx through CLAP's event path, including per-port routing and
 per-port controller mapping; the original CLAP engine remains the real-time processor. The wrapper pre-reserves
-its MIDI/event staging buffers for normal block traffic and introduces no second synthesis or worker thread.
+its MIDI/event staging buffers for normal block traffic, preserves all timestamped CC automation points in each
+block, and introduces no second synthesis or worker thread.
 
 ## Disks
 
