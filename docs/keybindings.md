@@ -233,7 +233,9 @@ shift = shift            # the panel key the bare Shift holds (ctrl = the bare C
 
 Keys go by their names on an unshifted keyboard: `a` to `z`, `0` to `9`, `f1` to `f12`, `up`, `down`, `left`,
 `right`, `enter`, `escape`, `backspace`, `tab`, `space`, `plus`, `minus`, `equals`, `comma`, `period`, `slash`,
-`shift`, `ctrl`.  The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
+`shift`, `ctrl`. When Shift changes a printable key into a symbol, the editor normalizes common shifted symbols back to
+their unshifted key name (for example, Shift+Period is `shift+period`, even though the event reports `>`; Shift+Comma
+is `shift+comma`, even though the event reports `<`).  The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
 push), `value` (the VALUE dial's push: the XVs' sound list), `enter`, `tone-select` and `edit` (the JV-880's).
 
 The names in a model's panel map are the canonical names used when the host reports a key back to the editor, including
