@@ -18,7 +18,7 @@ Three independent cache layers are enabled:
 - **Compiler cache**: `ccache` wraps both C and C++ compiler invocations, with a
   2 GiB limit, compression, repository-relative paths and content-based compiler identity.
 - **CMake dependency cache**: `build/_deps` is cached separately using a key
-  derived from `CMakeLists.txt` and `patches/**`. It retains pinned FetchContent checkouts such as
+  derived from `CMakeLists.txt`, `cmake/**` and `patches/**`. It retains pinned FetchContent checkouts such as
   the VST3 SDK and CLAP wrapper, so a later workflow does not need to clone them again.
   The cache is restored by the Windows runner and UCRT64 toolchain key, with
   a toolchain-specific restore prefix for later commits. Compiler identity is
@@ -58,4 +58,4 @@ instructions AI coding agents must follow before changing build or dependency
 configuration. The source of truth is that policy; update it together with CI
 and this guide whenever cache behavior changes.
 
-The CLAP-to-VST3 wrapper's multi-port MIDI routing correction is reviewed in `patches/clap-wrapper-vst3-midi-bus.patch` and applied with exact, checked source replacements by `cmake/apply_clap_wrapper_midi_patch.cmake`. Changes to either file invalidate the dependency-source cache key and trigger the Windows workflow.
+The CLAP-to-VST3 wrapper's multi-port MIDI routing correction is reviewed in `patches/clap-wrapper-vst3-midi-bus.patch` and applied with exact, checked source replacements by `cmake/apply_clap_wrapper_midi_patch.cmake`. Changes to the review patch or CMake applier invalidate the dependency-source cache key and trigger the Windows workflow.
