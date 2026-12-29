@@ -19,6 +19,7 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state.  HD44780 character blink alternates the selected glyph with a full-cell block every
 379.2 ms at the emulated 270 kHz controller clock; the independent cursor underline remains visible when enabled.
+The host includes the blink phase in redraw invalidation only while a powered character display has blink enabled and a valid DDRAM cursor, avoiding periodic refreshes on graphic/custom-canvas displays and while blinking is inactive.
 Character codes outside CGRAM use the host's 5×7/eighth-row glyph table in
 `src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
@@ -50,6 +51,7 @@ Hardware references:
 - [XV-3080 Owner's Manual](https://static.roland.com/assets/media/pdf/XV-3080_OM.pdf) — 40-character, 2-line backlit LCD.
 - [Roland XV Catalog](https://cdn.roland.com/assets/media/pdf/XVCatalog.pdf) — XV-5080 320×80-dot graphic backlit LCD.
 - [Epson SED1335 Series Technical Manual](https://www.pacificdisplay.com/ics_app%20notes/epson/SED1335e.pdf) — scan timing and cursor/screen-block flash-rate tables.
+- [Hitachi HD44780U Datasheet](https://www.sparkfun.com/datasheets/LCD/HD44780.pdf) — character blink timing (p. 26) and the block-cursor blink illustration (p. 30).
 - [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — IC51 is the 10 MHz SED1335 LCD controller.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
 
