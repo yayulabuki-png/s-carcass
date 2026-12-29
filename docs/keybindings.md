@@ -276,6 +276,7 @@ keyboard map. Its defaults expose only controls present on the JV-2080 panel:
 | `Shift+X` | `EXP` |
 | `Shift+.` | `Category` (patch finder) |
 | `Shift+,` | `Value` (VALUE dial push / Sound List) |
+| `Shift+R` | `RX` |
 | `Shift+A`–`Shift+H` | Part A–H |
 
 The EFX shortcut deliberately targets the JV-2080's canonical panel key name, `efx`, rather than the generic
