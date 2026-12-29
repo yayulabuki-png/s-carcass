@@ -1,46 +1,37 @@
 diff --git a/src/detail/vst3/process.cpp b/src/detail/vst3/process.cpp
 --- a/src/detail/vst3/process.cpp
 +++ b/src/detail/vst3/process.cpp
-@@
-           n.note.channel = vstevent.noteOn.channel;
+@@ -533,3 +533,3 @@
            n.note.note_id = vstevent.noteOn.noteId;
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
            n.note.velocity = vstevent.noteOn.velocity;
-@@
-           n.note.channel = vstevent.noteOff.channel;
+@@ -575,3 +575,3 @@
            n.note.note_id = vstevent.noteOff.noteId;
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
            n.note.velocity = vstevent.noteOff.velocity;
-@@
-           if (vstevent.data.type == Vst::DataEvent::DataTypes::kMidiSysEx)
-           {
+@@ -587,4 +587,4 @@
              n.sysex.buffer = vstevent.data.bytes;
              n.sysex.size = vstevent.data.size;
 -            n.sysex.port_index = 0;
 +            n.sysex.port_index = static_cast<uint16_t>(vstevent.busIndex);
              n.sysex.header.type = CLAP_EVENT_MIDI_SYSEX;
-@@
-           n.param.header.time = vstevent.sampleOffset;
-           n.param.header.size = sizeof(clap_event_midi_t);
+@@ -636,2 +636,2 @@
 -          n.midi.port_index = 0;
 +          n.midi.port_index = static_cast<uint16_t>(vstevent.busIndex);
            n.midi.data[0] = 0xA0 + vstevent.polyPressure.channel;
-@@
+@@ -725,1 +725,1 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@
+@@ -743,1 +743,1 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@
-       Steinberg::Vst::Event oe{};
+@@ -841,2 +841,2 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = mevt->port_index;
        oe.sampleOffset = mevt->header.time;
-@@
-       if (!sevt->buffer || sevt->size == 0 || !_vstdata || !_vstdata->outputEvents) return true;
-       Steinberg::Vst::Event oe{};
+@@ -899,2 +899,2 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = sevt->port_index;
        oe.sampleOffset = sevt->header.time;
