@@ -359,3 +359,27 @@ No ROM images or ROM-derived data are included.
   No ROM binaries or ROM-derived data are included.
 - [Run #196](https://github.com/yayulabuki-png/s-carcass/actions/runs/52554304427)
   · [Run #196 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52554304427/artifacts/18158362319).
+
+## Latest verified Windows x64 build — Run #201
+
+- Run #201 built PR head `6b8ee959f9b39998b63b4f6c77a3a2e2ef3dfa8c`.
+  The Node.js 22 gate parsed all **147 editor JavaScript modules**. The
+  Windows UCRT64 Release build completed all **335 Ninja tasks** for the
+  Standalone GUI, CLI, CLAP plugin and self-contained VST3.
+- Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
+  `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed the
+  embedded `clap_entry` and system-only runtime imports.
+- The compiler, pinned CMake dependency-source and MSYS2 package caches were
+  restored. Final ccache statistics were **16,879 hits from 17,598
+  cacheable calls (95.91%; 719 misses; 100% cacheable)**, using 0.3 / 2.0 GiB
+  (13.45%).
+- Artifact: **82,926,728 bytes**, SHA-256
+  `5d2f3b62f79a9eaf4d263a0679360887cf1e04374f491d6cdccc90dda5cf4762`.
+  The downloaded ZIP passed integrity verification (`testzip() == None`)
+  and its SHA-256 matched the GitHub artifact digest. It contains exactly
+  `carcass.vst3` (39,905,145 bytes), `scemu-cli.exe` (34,835,729 bytes),
+  `scemu.clap` (36,204,709 bytes) and `scgui.exe` (36,081,056 bytes).
+  No ROM binaries or ROM-derived data are included.
+- [Run #201](https://github.com/yayulabuki-png/s-carcass/actions/runs/52596695094)
+  · [Run #201 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52596695094/artifacts/18177790308).
+
