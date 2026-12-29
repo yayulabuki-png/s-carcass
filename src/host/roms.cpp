@@ -1782,22 +1782,11 @@ int roms_roles(const char *model, scemu_rom_role_t *out, int max)
 int roms_in_dir(const char *model, const char *dir, scemu_rom_path_t *out, char (*store)[SCEMU_ROM_PATH_LEN], int max)
 {
 	scemu_rom_role_t roles[5 + SCEMU_WAVE_CHIPS];
-	int n_roles = roms_roles(model, roles, 4 + SCEMU_WAVE_CHIPS);
-	const model_def_t *d = model_def(model);
-	for (int k = 0; d && k < WAVE_OPTIONS && d->waves[k].count; k++)
-		if (d->waves[k].count == 1)
-		{
-			const rom_image_t *img = set_image(d->waves[k].set, 0);
-			if (img && img->name[0])
-			{
-				scemu_rom_role_t lit = { "wave", img->name, img->size };
-				roles[n_roles++] = lit;
-			}
-			break;
-		}
+	const int n_roles = roms_roles(model, roles, 4 + SCEMU_WAVE_CHIPS);
 	int count = 0;
 	for (int n = 0; dir && n < n_roles && count < max; n++)
-		if (snprintf(store[count], SCEMU_ROM_PATH_LEN, "%s/%s", dir, roles[n].name) < SCEMU_ROM_PATH_LEN && file_size(store[count]) >= 0)
+		if (roles[n].name && roles[n].name[0] &&
+			snprintf(store[count], SCEMU_ROM_PATH_LEN, "%s/%s", dir, roles[n].name) < SCEMU_ROM_PATH_LEN && file_size(store[count]) >= 0)
 		{
 			scemu_rom_path_t lit = { roles[n].role, store[count] };
 			out[count++] = lit;
