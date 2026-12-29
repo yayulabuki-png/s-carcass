@@ -1,7 +1,10 @@
 # Build and development cache policy (mandatory)
 
 This document is the source of truth for build caching and dependency reuse in
-this repository. **Before changing CMake, dependencies, compiler flags, build
+this repository. The supported application build target is Windows x64 only;
+Linux and macOS are not product build targets for this fork. A small Ubuntu CI
+detector is intentionally retained only for PR change detection, not for
+compiling or testing the application. **Before changing CMake, dependencies, compiler flags, build
 scripts, CI workflows, or cache keys, read this file first.** AI coding agents
 must follow it in every development session; do not assume cache behavior from
 memory or reintroduce an uncached build path.
@@ -66,18 +69,18 @@ images to CI caches or artifacts.
   retain path filters. PR path filters are not sufficient because GitHub
   evaluates them against the full three-dot PR diff, so a lightweight Ubuntu
   detector uses a PR-local Actions-cache marker to compare the current head
-  against the last successful build. The marker records both head and base
-  SHAs and is saved only after every Windows build/verification/artifact step
-  succeeds; a failed build therefore never advances the baseline.
-- The detector runs on Ubuntu while the Windows job saves the marker.
-  Set `enableCrossOsArchive: true` on both restore and save so Actions uses
-  a compatible cache version across operating systems. This setting applies
-  only to the tiny text marker; the compiler and dependency caches remain
-  Windows/UCRT64-specific.
+  against the last successful Windows build. This detector is a CI helper only:
+  it does not configure, compile or test application code on Linux. The marker
+  records both head and base SHAs and is saved only after every Windows
+  build/verification/artifact step succeeds; a failed build never advances it.
+- The detector runs on Ubuntu while the Windows job saves the marker. Set
+  `enableCrossOsArchive: true` on both restore and save to share that small text
+  marker. This is the sole intentional cross-OS cache; compiler and dependency
+  caches remain strictly Windows/UCRT64-specific.
 - The marker is stored as one newline-terminated ASCII line. Bash reads it
-  with EOF-tolerant handling and strips a trailing carriage return, because
-  PowerShell on Windows writes CRLF while the Ubuntu detector reads LF. This
-  prevents the base SHA comparison from falling back to the entire PR diff.
+  with EOF-tolerant handling and strips a trailing carriage return because
+  PowerShell on Windows writes CRLF. This avoids falling back to the full PR
+  diff when the base SHA is otherwise unchanged.
 - When no marker exists, the detector falls back to the base-to-head PR diff
   and errs on the side of building. If the base SHA changes or the previous
   head is no longer an ancestor, it also falls back to the full PR diff.
