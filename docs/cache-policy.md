@@ -78,7 +78,10 @@ Before adding a third-party dependency:
 3. Pin an immutable revision or release tag.
 4. Minimize fetched components. For the VST3 wrapper, fetch only the VST3 SDK
    source submodules the wrapper compiles; do not fetch examples, VSTGUI,
-   tutorials or documentation unless a feature actually needs them.
+   tutorials or documentation unless a feature actually needs them. Keep
+   wrapper-specific fixes as small, reviewed patches under `patches/`; apply
+   them idempotently during CMake configure and fail loudly if the pinned
+   wrapper no longer matches the expected patch context.
 5. Put FetchContent/CPM source checkouts under `build/_deps` (or the
    repository's configured dependency cache root).
 6. Add/adjust the hosted dependency-cache key when CMake dependency inputs
@@ -123,6 +126,8 @@ At the start of any task affecting the build or dependencies:
 6. Report any uncached dependency, cold build, or unavailable runtime check
    explicitly.
 
-If this policy changes, update the CI configuration and the build guide in the
-same change. This policy takes precedence over ad-hoc cache advice in old
+When changing a third-party patch, update its cache key, re-check it against
+its pinned upstream source, and verify both clean and cache-restored configure
+paths. If this policy changes, update the CI configuration and the build guide
+in the same change. This policy takes precedence over ad-hoc cache advice in old
 commit messages.
