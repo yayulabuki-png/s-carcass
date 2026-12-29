@@ -1,136 +1,84 @@
 diff --git a/src/detail/vst3/process.cpp b/src/detail/vst3/process.cpp
 --- a/src/detail/vst3/process.cpp
 +++ b/src/detail/vst3/process.cpp
-@@ -533,3 +533,3 @@
-           n.note.note_id = vstevent.noteOn.noteId;
+@@ -331 +331 @@
+-            n.midi.port_index = 0;
++            n.midi.port_index = param->bus;
+@@ -534 +534 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
-           n.note.velocity = vstevent.noteOn.velocity;
-@@ -575,3 +575,3 @@
-           n.note.note_id = vstevent.noteOff.noteId;
+@@ -576 +576 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
-           n.note.velocity = vstevent.noteOff.velocity;
-@@ -587,4 +587,4 @@
-             n.sysex.buffer = vstevent.data.bytes;
-             n.sysex.size = vstevent.data.size;
+@@ -589 +589 @@
 -            n.sysex.port_index = 0;
 +            n.sysex.port_index = static_cast<uint16_t>(vstevent.busIndex);
-             n.sysex.header.type = CLAP_EVENT_MIDI_SYSEX;
-@@ -636,2 +636,2 @@
+@@ -636 +636 @@
 -          n.midi.port_index = 0;
 +          n.midi.port_index = static_cast<uint16_t>(vstevent.busIndex);
-           n.midi.data[0] = 0xA0 + vstevent.polyPressure.channel;
-@@ -725,1 +725,1 @@
+@@ -725 +725 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@ -743,1 +743,1 @@
+@@ -743 +743 @@
 -      oe.busIndex = 0;  // FIXME - multi-out midi still needs work
 +      oe.busIndex = nevt->port_index;
-@@ -841,2 +841,2 @@
+@@ -841 +841 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = mevt->port_index;
-       oe.sampleOffset = mevt->header.time;
-@@ -899,2 +899,2 @@
+@@ -899 +899 @@
 -      oe.busIndex = 0;
 +      oe.busIndex = sevt->port_index;
-       oe.sampleOffset = sevt->header.time;
 
 diff --git a/src/detail/vst3/parameter.h b/src/detail/vst3/parameter.h
 --- a/src/detail/vst3/parameter.h
 +++ b/src/detail/vst3/parameter.h
-@@ -119,6 +119,7 @@
-   // or it was MIDI
-   bool isMidi = false;
-   bool isPreset = false;
+@@ -122,0 +123 @@
 +  uint8_t bus = 0;
-   uint8_t channel = 0;
-   uint8_t controller = 0;
- };
 
 diff --git a/src/detail/vst3/parameter.cpp b/src/detail/vst3/parameter.cpp
 --- a/src/detail/vst3/parameter.cpp
 +++ b/src/detail/vst3/parameter.cpp
-@@ -28,11 +28,12 @@
+@@ -28 +28 @@
 -Vst3Parameter::Vst3Parameter(const Steinberg::Vst::ParameterInfo &vst3info, uint8_t /*bus*/,
 +Vst3Parameter::Vst3Parameter(const Steinberg::Vst::ParameterInfo &vst3info, uint8_t bus,
-                              uint8_t channel, uint8_t cc)
-   : Steinberg::Vst::Parameter(vst3info)
-   , id(vst3info.id)
-   , cookie(nullptr)
-   , min_value(0)
-   , max_value(127)
-   , isMidi(true)
+@@ -35,0 +36 @@
 +  , bus(bus)
-   , channel(channel)
-   , controller(cc)
- {
-   if (cc == Vst::ControllerNumbers::kPitchBend)
-
-diff --git a/src/detail/vst3/process.cpp b/src/detail/vst3/process.cpp
---- a/src/detail/vst3/process.cpp
-+++ b/src/detail/vst3/process.cpp
-@@ -329,4 +329,4 @@
-             n.param.header.time = offset;
-             n.param.header.size = sizeof(clap_event_midi_t);
--            n.midi.port_index = 0;
-+            n.midi.port_index = param->bus;
- 
-             switch (param->controller)
 
 diff --git a/src/wrapasvst3.h b/src/wrapasvst3.h
 --- a/src/wrapasvst3.h
 +++ b/src/wrapasvst3.h
-@@ -559,7 +559,9 @@
-   // for IMidiMapping
-   bool _useIMidiMapping = false;
+@@ -562,2 +562,4 @@
 -  Vst::ParamID _IMidiMappingIDs[16][Vst::ControllerNumbers::kCountCtrlNumber] =
 -      {};  // 16 MappingIDs for 16 Channels
 +  static constexpr uint32_t MAX_MIDI_INPUT_PORTS = 16;
 +  uint8_t _numMidiInputPorts = 0;
 +  Vst::ParamID _IMidiMappingIDs[MAX_MIDI_INPUT_PORTS][16][Vst::ControllerNumbers::kCountCtrlNumber] =
 +      {};  // per-port, per-channel controller mapping
-   bool _IMidiMappingEasy = true;
-   uint8_t _numMidiChannels = 16;
-   uint32_t _largestBlocksize = 0;
 
 diff --git a/src/wrapasvst3.cpp b/src/wrapasvst3.cpp
 --- a/src/wrapasvst3.cpp
 +++ b/src/wrapasvst3.cpp
-@@ -875,11 +875,12 @@
-                                                            Vst::CtrlNumber midiControllerNumber,
-                                                            Vst::ParamID &id /*out*/)
- {
+@@ -878 +878 @@
 -  // for my first Event bus and for MIDI channel 0 and for MIDI CC Volume only
++  // Each MIDI input bus maps to its corresponding CLAP note port.
+@@ -879 +879 @@
 -  if (busIndex == 0)  // && channel == 0) // && midiControllerNumber == Vst::kCtrlVolume)
 +  if (busIndex >= 0 && busIndex < _numMidiInputPorts && channel >= 0 && channel < 16)
-   {
-     if (midiControllerNumber < Vst::kCountCtrlNumber)  // with program change
-     {
+@@ -883 +883 @@
 -      id = _IMidiMappingIDs[channel][midiControllerNumber];
 +      id = _IMidiMappingIDs[busIndex][channel][midiControllerNumber];
-       return kResultTrue;
-     }
-   }
-@@ -980,11 +980,13 @@
-   if (type == Vst::MediaTypes::kEvent && dir == Vst::BusDirections::kInput)
-   {
+@@ -982 +982 @@
 -    if (busIndex == 0)
 +    if (busIndex >= 0 && busIndex < _numMidiInputPorts &&
 +        channel >= 0 && channel < _numMidiChannels)
-     {
+@@ -984 +985,2 @@
 -      if ((channel >= 0) && (channel < (Steinberg::int32)_MIDIUnits.size()))
 +      const auto unitIndex = static_cast<size_t>(busIndex) * _numMidiChannels + channel;
 +      if (unitIndex < _MIDIUnits.size())
-       {
+@@ -986 +988 @@
 -        unitId = _MIDIUnits[channel];
 +        unitId = _MIDIUnits[unitIndex];
-         return kResultTrue;
-       }
-@@ -1257,6 +1259,18 @@
- void ClapAsVst3::setupWrapperSpecifics(const clap_plugin_t *plugin)
- {
-   _useIMidiMapping = checkMIDIDialectSupport();
+@@ -1259,0 +1260,11 @@
 +  _numMidiInputPorts = 0;
 +  if (auto noteports = _plugin->_ext._noteports; noteports)
 +  {
@@ -144,49 +92,26 @@ diff --git a/src/wrapasvst3.cpp b/src/wrapasvst3.cpp
 +        ++_numMidiInputPorts;
 +    }
 +  }
- 
-   _vst3specifics = (clap_plugin_as_vst3_t *)plugin->get_extension(plugin, CLAP_PLUGIN_AS_VST3);
-@@ -1417,14 +1431,15 @@
-     Vst::ParamID x = 0xb00000;
-     _IMidiMappingEasy = true;
-     _MIDIUnits.clear();
- 
+@@ -1420,2 +1432,4 @@
 -    for (uint8_t channel = 0; channel < _numMidiChannels; channel++)
+-    {
 +    for (uint8_t bus = 0; bus < _numMidiInputPorts; ++bus)
-     {
-+    for (uint8_t channel = 0; channel < _numMidiChannels; channel++)
 +    {
-       // the unit for that channel
-       Vst::UnitInfo midiUnitInfo;
- 
-       midiUnitInfo.id = (decltype(midiUnitInfo.id))units.size();
-       midiUnitInfo.parentUnitId = 0;  // parented in the root unit
-       midiUnitInfo.programListId = Vst::kNoProgramListId;
- 
++      for (uint8_t channel = 0; channel < _numMidiChannels; channel++)
++      {
+@@ -1429 +1443 @@
 -      auto name = fmt::format("MIDI Channel {}", channel + 1);
 +      auto name = fmt::format("MIDI Input {} / Channel {}", bus + 1, channel + 1);
- 
-       stringconv::convert(name, midiUnitInfo.name);
- 
-@@ -1440,10 +1455,10 @@
-           x++;
-         }
+@@ -1442 +1456 @@
 -        auto p = Vst3Parameter::create(0, channel, i, x);
 +        auto p = Vst3Parameter::create(bus, channel, i, x);
-         p->setUnitID(midiUnitInfo.id);
-         parameters.addParameter(p);
+@@ -1445 +1459 @@
 -        _IMidiMappingIDs[channel][i] = x++;
 +        _IMidiMappingIDs[bus][channel][i] = x++;
-@@ -1454,7 +1469,7 @@
-           x++;
-         }
+@@ -1457 +1471 @@
 -        auto p = Vst3Parameter::create(0, channel, Vst::ControllerNumbers::kCtrlProgramChange, x);
 +        auto p = Vst3Parameter::create(bus, channel, Vst::ControllerNumbers::kCtrlProgramChange, x);
-@@ -1480,6 +1495,7 @@
-         x++;
-       }
+@@ -1483,2 +1497,3 @@
      }
 +    }
    }
- 
-   // setting up noteexpression
