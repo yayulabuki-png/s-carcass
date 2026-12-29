@@ -33,7 +33,7 @@ The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and
 its ST7066U Clear/Home time is 1.52 ms, so it retains the shared 270 kHz default. JV-880 and Sound Canvas
 instances also retain the default until an exact module-specific timing source establishes otherwise.
 The DMC-2079 controller clock itself is not specified by the JV-1080 service parts list, so its 250 kHz table
-reference is used as the conservative documented timing profile.
+reference is used as the DMC manual's reference timing profile; the service notes do not identify the module's internal oscillator frequency.
 
 HD44780 character blink alternates the selected glyph with a full-cell block every
 379.2 ms at the emulated 270 kHz controller clock; the independent cursor underline remains visible when enabled.
