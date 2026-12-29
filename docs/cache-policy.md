@@ -103,7 +103,10 @@ pinned clap-wrapper release. The VST3 build must select the wrapper's
 `STATICALLY_LINKED_CLAP_ENTRY=1` mode and add the `scemu_clap_impl` object
 target directly to the VST3 module. This thick-wrapper path embeds the CLAP
 entry and engine code in the single `.vst3` file; an external `scemu.clap`
-must never be needed at runtime. The authoritative applier is
+must never be needed at runtime. On Windows, prefer static zlib through
+`ZLIB_USE_STATIC_LIBS` and link MinGW runtime/thread dependencies statically
+for the VST3 target. Validate its PE import table to ensure no application-
+specific or MinGW runtime DLLs remain. The authoritative applier is
 `cmake/apply_clap_wrapper_midi_patch.cmake`: it applies exact checked source
 replacements after CMake restores only the five touched files from the pinned
 Git checkout. Keep the review patch and applier in sync, keep the operation
