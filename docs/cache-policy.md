@@ -569,31 +569,6 @@ their own Windows build before they are recorded as verified.
 ## Latest verified Windows x64 build — Run #235
 
 - Run #235 built PR head `0bd3007c57c4b5bca9917511422bac2213cb8d1c`,
-  including reset of the non-serialized SED1335 CPU/sample interpolation
-  fields after state restore. The Node.js 22 gate parsed all **147 editor
-  JavaScript modules**. The Windows UCRT64 Release build completed all
-  **335 Ninja tasks** for the Standalone GUI, CLI, CLAP plugin and
-  self-contained VST3.
-- The MSYS2 package, compiler and pinned CMake dependency-source caches were
-  restored before configuration. Windows PE checks confirmed
-  `scgui.exe` subsystem 2 (GUI) and `scemu-cli.exe` subsystem 3 (console).
-  The VST3 check confirmed the embedded `clap_entry` and system-only runtime
-  imports.
-- Final ccache statistics were **19,550 hits from 20,298 cacheable calls
-  (96.31%; 748 misses; 100% cacheable)**, using 0.3 / 2.0 GiB (14.17%).
-- Artifact: **82,935,377 bytes**, SHA-256
-  `4c025eb94f0123c2ba1d9a3a9bc43023381f2840bdddb75f22f943b4994f8fd7`.
-  The downloaded ZIP passed integrity verification (`testzip() == None`)
-  and its SHA-256 matched GitHub's artifact digest. It contains exactly
-  `carcass.vst3` (39,908,531 bytes), `scemu-cli.exe` (34,839,115 bytes),
-  `scemu.clap` (36,208,095 bytes), and `scgui.exe` (36,084,954 bytes).
-  No ROM binaries or ROM-derived data are included.
-- [Run #235](https://github.com/yayulabuki-png/s-carcass/actions/runs/52631761877)
-  · [Run #235 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52631761877/artifacts/18192127343).
-
-## Latest verified Windows x64 build — Run #235
-
-- Run #235 built PR head `0bd3007c57c4b5bca9917511422bac2213cb8d1c`,
   including reset of non-serialized SED1335 CPU/sample interpolation state
   after restoring a saved machine state. The Node.js 22 gate parsed all
   **147 editor JavaScript modules**. The Windows UCRT64 Release build
@@ -650,4 +625,10 @@ their own Windows build before they are recorded as verified.
   The Windows build job was skipped. This confirms that a docs-only follow-up
   does not restart or cancel the last successful Windows source build.
 - [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426).
+
+- Run #242 repeated the check after the subsequent LCD evidence/documentation
+  update at PR head `4b2db8e0e518d8e04b80e57ecd4d2d05b249888f`. It again parsed
+  all **147 editor JavaScript modules**, restored the previous input fingerprint,
+  emitted `build_required=false`, and skipped the Windows build job.
+- [Run #242](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635657344).
 
