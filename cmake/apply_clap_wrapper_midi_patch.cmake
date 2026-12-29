@@ -149,6 +149,9 @@ scemu_replace_once(_process [=[
 scemu_replace_all(_process "n.note.port_index = 0;"
   "n.note.port_index = static_cast<int16_t>(vstevent.busIndex);"
   "map VST3 note input buses")
+scemu_replace_once(_process "n.noteexpression.port_index = 0;"
+  "n.noteexpression.port_index = static_cast<int16_t>(vstevent.busIndex);"
+  "map VST3 tuning-expression input bus")
 scemu_replace_all(_process "n.sysex.port_index = 0;"
   "n.sysex.port_index = static_cast<uint16_t>(vstevent.busIndex);"
   "map VST3 SysEx input buses")
