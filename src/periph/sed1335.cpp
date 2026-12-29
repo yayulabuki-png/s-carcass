@@ -533,7 +533,7 @@ void Sed1335::sync_cpu_cycles(uint64_t cpu_cycles)
 		return;
 	const uint64_t elapsed = std::min<uint64_t>(cpu_cycles - scan_cpu_base, scan_cpu_budget);
 	const uint64_t consumed = sed_scan_amount(this, cpu_cycles);
-	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1);
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
 	scan_accumulator = (scan_accumulator + consumed) % (line_clocks << 32);
 	scan_step -= consumed;
 	scan_cpu_base += elapsed;
@@ -556,12 +556,12 @@ uint8_t Sed1335::status_at(uint64_t cpu_cycles) const
 {
 	if (!display_on || sleeping)
 		return 0x40;
-	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1);
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
 	const uint64_t display_clocks = 9ull * ((uint64_t)cr + 1);
 	if (display_clocks >= line_clocks)
 		return 0x00;
 	const uint64_t phase = (scan_accumulator + sed_scan_amount(this, cpu_cycles)) % (line_clocks << 32);
-	return phase >= (display_clocks << 32) ? 0x40 : 0x00;
+	return phase >= ((display_clocks + 1) << 32) ? 0x40 : 0x00;
 }
 
 void Sed1335::frame(uint32_t sample_rate)
@@ -570,7 +570,7 @@ void Sed1335::frame(uint32_t sample_rate)
 		return;
 
 	/* Commit the part of this sample not already synchronized by an LCD write. */
-	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1);
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
 	const uint64_t line_period = line_clocks << 32;
 	const uint64_t step = scan_active ? scan_step : (SED1335_OSCILLATOR_HZ << 32) / sample_rate;
 	scan_accumulator = (scan_accumulator + step) % line_period;
@@ -589,7 +589,7 @@ void Sed1335::frame(uint32_t sample_rate)
 
 	/* One SED1335 display frame is (9 * [TC/R] + 1) * [L/F] oscillator clocks.
 	 * The accumulator keeps the controller clock independent of the audio sample rate. */
-	const uint64_t clocks_per_frame = (9ull * ((uint64_t)tcr + 1)) * ((uint64_t)lf + 1);
+	const uint64_t clocks_per_frame = (9ull * ((uint64_t)tcr + 1) + 1) * ((uint64_t)lf + 1);
 	const uint64_t threshold = clocks_per_frame * sample_rate;
 	const uint64_t accumulated = flash_accumulator + SED1335_OSCILLATOR_HZ;
 	const uint64_t frames = accumulated / threshold;
