@@ -27,9 +27,13 @@ CMake dependency graph before widening target dependencies.
   retain their own dimensions.
 - On Windows, the interactive `scgui` target uses the GUI subsystem and must
   not open a console window. Keep `scemu-cli` as a console application.
-- Keep the existing CLAP processing engine as the single source of truth for
-  synthesis, resampling, machine state, MIDI and SysEx. VST3 is a wrapper over
-  the same-name CLAP module; install and package both binaries together.
+- Keep the existing CLAP processing implementation as the single source of
+  truth for synthesis, resampling, machine state, MIDI and SysEx. Build it as
+  the shared `scemu_clap_impl` static target and link it into the standalone
+  CLAP module and the self-contained VST3 module. VST3 must use the pinned
+  clap-wrapper's `STATICALLY_LINKED_CLAP_ENTRY=1` path and must never search
+  for, load, or require a separately installed `scemu.clap`. The standalone
+  CLAP binary remains optional for users of CLAP hosts.
 - Preserve MIDI event sample offsets, MIDI 1.0 channel messages, SysEx payloads,
   output MIDI and all model-specific MIDI ports. In VST3, each model-defined
   CLAP note port must map to its corresponding VST3 event bus; preserve bus
