@@ -23,7 +23,7 @@
  *     rom_xv5080 = "~/dumps/xv5080"     #   or one model's own set,
  *     boards = "~/expansion"            #   and where board images are looked for (else roms)
  *     file_sc88_program = "~/v1.03.bin" # one file of a model's set from a path of its own, file_MODEL_ROLE: the roles
- *                                       #   cpu, program, wave1 and on, and tone (scemu_rom_roles)
+ *                                       #   cpu, program, even, odd, wave1 and on, wave (whole set), and tone (scemu_rom_roles)
  *     samples = "~/samples/roland"      # a sample library's folder, one line each: floppy, CD and disk images and WAV
  *                                       #   files, found there for the samplers and the XV-5080 (up to 16)
  *     sysex = "~/sysex"                 # a folder of system exclusive files, one line each: the sound library's files,
