@@ -42,6 +42,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .pr-build-baseline
+          # The detector runs on Ubuntu while the build job runs on Windows.
+          enableCrossOsArchive: true
           key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
           restore-keys: |
             pr-build-baseline-${{ github.event.pull_request.number }}-
@@ -285,4 +287,6 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .pr-build-baseline
+          # Match the Ubuntu detector's cross-OS cache version.
+          enableCrossOsArchive: true
           key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
