@@ -278,7 +278,7 @@ No ROM images or ROM-derived data are included.
   · [Run #148 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52516620407/artifacts/18141009570).
 
 
-## Latest verified Windows x64 build — Run #153
+## Verified Windows x64 build — Run #153 (superseded by Run #159)
 - Run #153 built the JV-1080/XV-3080 HD44780 character-LCD blink timing and redraw-invalidation changes at PR head
   `3c073b0614dd2a57052a4eabd8a6043ebd364fdf`. All **335 Ninja tasks** completed.
   Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
@@ -295,3 +295,22 @@ No ROM images or ROM-derived data are included.
   are included.
 - [Run #153](https://github.com/yayulabuki-png/s-carcass/actions/runs/52519554363)
   · [Run #153 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52519554363/artifacts/18143657316).
+
+
+## Latest verified Windows x64 build — Run #159
+- Run #159 built the per-module character LCD Clear/Home timing change at PR head
+  `efe58c7a5a7267ed6da78f53fd4a505d285a7ef0`. All **335 Ninja tasks** completed.
+  Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
+  `scemu-cli.exe` subsystem 3 (console); the self-contained VST3 check
+  confirmed its embedded `clap_entry` and system-only imports.
+- The compiler cache, pinned CMake dependency cache and MSYS2 package cache
+  were restored. ccache finished at **13,890 hits from 14,598 cacheable calls
+  (95.15%; 708 misses; 100% cacheable)**, using 0.2 / 2.0 GiB (10.71%).
+- Artifact: **82,915,762 bytes**, SHA-256
+  `c39c118fdf4ad14b7bb224408874293ab18d2b194db042dc7085ad377c1043a6`.
+  It contains exactly `carcass.vst3` (39,901,285 bytes),
+  `scemu-cli.exe` (34,831,869 bytes), `scemu.clap` (36,200,337 bytes)
+  and `scgui.exe` (36,077,708 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #159](https://github.com/yayulabuki-png/s-carcass/actions/runs/52523214962)
+  · [Run #159 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52523214962/artifacts/18144867859).
