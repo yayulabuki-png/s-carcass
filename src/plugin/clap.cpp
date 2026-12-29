@@ -2530,10 +2530,12 @@ static bool gui_adjust_size(const clap_plugin_t *plugin, uint32_t *width, uint32
 		*width = in->width;
 	if (!*height)
 		*height = in->height;
-	if (*width < 640)
-		*width = 640;
-	if (*height < 120)
-		*height = 120;
+	const uint32_t min_width = (uint32_t)(640 * in->scale + 0.5);
+	const uint32_t min_height = (uint32_t)(120 * in->scale + 0.5);
+	if (*width < min_width)
+		*width = min_width;
+	if (*height < min_height)
+		*height = min_height;
 	return true;
 }
 
@@ -2551,7 +2553,8 @@ static bool gui_set_size(const clap_plugin_t *plugin, uint32_t width, uint32_t h
 		width = fixed_width;
 		height = fixed_height;
 	}
-	else if (width < 640 || height < 120)
+	else if (width < (uint32_t)(640 * in->scale + 0.5) ||
+	         height < (uint32_t)(120 * in->scale + 0.5))
 		return false;
 	in->width = width;
 	in->height = height;
