@@ -517,6 +517,16 @@ static uint64_t sed_scan_amount(const Sed1335 *s, uint64_t cpu_cycles)
 	return whole + fraction;
 }
 
+void Sed1335::after_state_load()
+{
+	scan_step = 0;
+	scan_cpu_base = 0;
+	scan_cpu_budget = 0;
+	scan_cycles_whole = 0;
+	scan_cycles_fraction_q32 = 0;
+	scan_active = false;
+}
+
 void Sed1335::sync_cpu_cycles(uint64_t cpu_cycles)
 {
 	if (!scan_step || !scan_cpu_budget || cpu_cycles <= scan_cpu_base)

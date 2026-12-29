@@ -33,6 +33,8 @@ public:
 	/* CPU-cycle position in the current sample for precise display-status polling. */
 	void begin_sample(uint32_t sample_rate, uint64_t cpu_cycle_base, uint32_t cpu_cycle_budget);
 	void sync_cpu_cycles(uint64_t cpu_cycles);
+	/* Drop non-serialized CPU/sample interpolation state after loading a machine state. */
+	void after_state_load();
 	/* Advance the LCD scan/flash clock by one emulated audio sample. */
 	void frame(uint32_t sample_rate);
 	/* What the glass shows: width x height dots, one byte a dot, 255 a dark dot and 0 a clear one, rows width bytes

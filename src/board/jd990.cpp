@@ -656,6 +656,7 @@ bool Jd990::nvram_set(const void *buffer, size_t size)
 bool Jd990::state_restored(void *user)
 {
 	Jd990 *b = static_cast<Jd990 *>(user);
+	b->sed.after_state_load();
 	b->cpu.set_irq(H8500_IRQ0, b->ep.irq);
 	b->lcd_seen_ = b->sed.generation;
 	return true;
