@@ -29,6 +29,8 @@ public:
 	void data_write(uint8_t data);
 	uint8_t data_read();
 	uint8_t status() const;
+	/* Advance the LCD scan/flash clock by one emulated audio sample. */
+	void frame(uint32_t sample_rate);
 	/* What the glass shows: width x height dots, one byte a dot, 255 a dark dot and 0 a clear one, rows width bytes
 	 * apart.  Anything the chip does not scan reads zero. */
 	void render(uint8_t *dots, unsigned width, unsigned height) const;
@@ -59,6 +61,9 @@ public:
 	uint8_t mx, dm, ov;
 
 	uint32_t generation;
+	uint32_t flash_generation;
+	uint32_t flash_phase;
+	uint64_t flash_accumulator;
 	uint16_t mask;
 };
 
