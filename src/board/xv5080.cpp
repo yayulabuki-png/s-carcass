@@ -792,6 +792,7 @@ void Xv5080::run_frame()
 
 	ga.frame(&cpu, rate);
 	chip[0].run_frame();
+	sed.frame(rate);
 
 	if (sed.generation != sed_seen_)
 	{
@@ -1018,7 +1019,7 @@ core::Size Xv5080::bitmap_size() const
 
 uint32_t Xv5080::bitmap_generation() const
 {
-	return sed.generation;
+	return sed.generation + sed.flash_generation;
 }
 scemu_display_kind_t Xv5080::display_kind() const
 {
