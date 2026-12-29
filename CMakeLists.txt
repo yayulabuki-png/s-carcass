@@ -462,6 +462,7 @@ function(scemu_front_ends lib gui)
 		# the CLAP MIDI/SysEx, audio, state, processing and GUI paths translated by clap-wrapper.
 		if(SCEMU_BUILD_VST3)
 			include(FetchContent)
+			find_package(Git REQUIRED)
 			set(FETCHCONTENT_BASE_DIR "${CMAKE_BINARY_DIR}/_deps" CACHE PATH "" FORCE)
 			set(CPM_SOURCE_CACHE "${CMAKE_BINARY_DIR}/_deps/cpm" CACHE PATH "" FORCE)
 			set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON CACHE BOOL "" FORCE)
@@ -499,7 +500,7 @@ function(scemu_front_ends lib gui)
 			set(SCEMU_CLAP_WRAPPER_MIDI_PATCH
 				"${CMAKE_CURRENT_SOURCE_DIR}/patches/clap-wrapper-vst3-midi-bus.patch")
 			execute_process(
-				COMMAND git apply --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+				COMMAND "${GIT_EXECUTABLE}" apply --reverse --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 				WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 				RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_ALREADY_APPLIED
 				OUTPUT_QUIET ERROR_QUIET)
@@ -508,7 +509,7 @@ function(scemu_front_ends lib gui)
 				# this local patch. Reset only the one maintained upstream source file
 				# before checking and applying the current patch revision.
 				execute_process(
-					COMMAND git checkout --
+					COMMAND "${GIT_EXECUTABLE}" checkout --
 						src/detail/vst3/process.cpp
 						src/detail/vst3/parameter.h
 						src/detail/vst3/parameter.cpp
@@ -520,11 +521,11 @@ function(scemu_front_ends lib gui)
 					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_RESET_ERROR)
 				if(NOT SCEMU_CLAP_WRAPPER_SOURCE_RESET EQUAL 0)
 					message(FATAL_ERROR
-						"Could not reset the pinned clap-wrapper process source before patching: "
+						"Could not reset the pinned clap-wrapper adapter sources before patching (Git result: ${SCEMU_CLAP_WRAPPER_SOURCE_RESET}): "
 						"${SCEMU_CLAP_WRAPPER_RESET_OUTPUT}${SCEMU_CLAP_WRAPPER_RESET_ERROR}")
 				endif()
 				execute_process(
-					COMMAND git apply --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					COMMAND "${GIT_EXECUTABLE}" apply --check "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_CHECK
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
@@ -536,7 +537,7 @@ function(scemu_front_ends lib gui)
 						"${SCEMU_CLAP_WRAPPER_PATCH_OUTPUT}${SCEMU_CLAP_WRAPPER_PATCH_ERROR}")
 				endif()
 				execute_process(
-					COMMAND git apply "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
+					COMMAND "${GIT_EXECUTABLE}" apply "${SCEMU_CLAP_WRAPPER_MIDI_PATCH}"
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_RESULT
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_PATCH_OUTPUT
