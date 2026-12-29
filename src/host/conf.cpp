@@ -1244,6 +1244,25 @@ static bool profile_parse(scgui_profile_t *p, const char *path, const char *text
 		complain(err, err_size, "%s: the %s is not one of " PRODUCT_GUI "'s machines yet\n", path, scemu_model_info(p->model)->title);
 		return false;
 	}
+	/* A profile's board key keeps its requested kind as well as its array place: in particular, the JV-2080's
+	 * SR-JV80 E-H must not be confused with the SRX E-H that other models fit there. */
+	const scemu_model_info_t *model_info = scemu_model_info(p->model);
+	for (int n = 0; n < SCGUI_BOARDS; n++)
+		if (p->board[n][0])
+		{
+			const scemu_slot_kind_t kind = p->board_kind[n];
+			const bool srjv80 = kind == SCEMU_SLOT_SRJV80;
+			const int slot = srjv80 ? n : n - SCEMU_SRJV80_SLOTS;
+			const int available = srjv80 ? model_info->sockets.srjv80 :
+			                      kind == SCEMU_SLOT_SRX ? model_info->sockets.srx : 0;
+			if (slot < 0 || slot >= available || (srjv80 && n != slot) ||
+			    (kind == SCEMU_SLOT_SRX && n != SCEMU_SRJV80_SLOTS + slot))
+			{
+				complain(err, err_size, "%s: the %s has no %s socket %c\n", path, model_info->title,
+				         srjv80 ? "SR-JV80" : "SRX", 'A' + n);
+				p->board[n][0] = 0;
+			}
+		}
 	/* the files' roles, now that the model is known */
 	for (int f = 0; f < p->file_count;)
 		if (role_known(p->model, p->file[f].role))
@@ -1331,7 +1350,7 @@ void scgui_profile_text(const scgui_profile_t *p, char *out, size_t size)
 		{
 			char spec[1100];
 			const scemu_model_info_t *info = scemu_model_info(p->model);
-			snprintf(spec, sizeof(spec), "%s:%c=%s", i < (info ? info->sockets.srjv80 : SCEMU_SRJV80_SLOTS) ? "srjv80" : "srx", 'A' + i,
+			snprintf(spec, sizeof(spec), "%s:%c=%s", p->board_kind[i] == SCEMU_SLOT_SRX ? "srx" : "srjv80", 'A' + i,
 			         p->board[i]);
 			n += quoted(out + n, size - n, "board", spec);
 		}
