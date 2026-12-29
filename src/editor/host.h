@@ -68,8 +68,8 @@ typedef struct editor_host_ops
 	 * *width and *height; false where it has none.  *generation holds the frame the caller has (0 none) and is given
 	 * the one drawn: where it is still the caller's, nothing is drawn */
 	bool (*video)(void *user, int output, uint32_t *generation, uint8_t *rgba, size_t size, int *width, int *height);
-	/* what the board at editor index `socket` lists (0-3 SR-JV80 A-D; 4-7 model-dependent: JV-2080 SR-JV80 E-H,
-	 * malloc'd; NULL without one */
+	/* what editor index `socket` lists (0-3 SR-JV80 A-D; higher indices are model-dependent: JV-2080 SR-JV80 E-H,
+	 * XV SRX E-H; Fantom index 4/5 is XP-B/XP-C SRX); malloc'd JSON, NULL without one */
 	char *(*board)(void *user, int socket);
 	/* the machine's memory by name (host/regions.h): `count` bytes of its region `name` from `offset` on into `buffer`;
 	 * how many were read, and in *held the region as the machine holds it, its size 0 where it has no such region */
