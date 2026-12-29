@@ -1,5 +1,10 @@
 # scemu advanced usage
 
+## Supported platform
+
+This fork builds and validates the desktop player, CLI and plugins for **Windows x64 only**. Linux and macOS are not application build targets. The Ubuntu job in GitHub Actions is only a small pull-request change detector; all application compilation and artifact production happen on Windows.
+
+
 ## Build options
 
 Options:
