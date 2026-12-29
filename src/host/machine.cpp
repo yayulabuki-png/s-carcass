@@ -2431,6 +2431,68 @@ static char *cd_request(scmachine_t *mc, const char *request)
 	return sctext_answer(ok ? NULL : err);
 }
 
+/* "cartridge-in": the MO-7 and SyQuest drives and their cartridges, what a cartridge inserts or ejects at once. */
+static char *cartridge_in_answer(scmachine_t *mc)
+{
+	if (!scmachine_ready(mc))
+		return sctext_answer("the machine is not running");
+	sctext_t t = { 0 };
+	sctext_put(&t, "{\"drives\":[");
+	int n = 0;
+	pthread_mutex_lock(&mc->lock);
+	for (int id = 0; id < SCEMU_SCSI_IDS; id++)
+	{
+		const scemu_medium_kind_t kind = scemu_medium(mc->m, id);
+		if (kind != SCEMU_MEDIUM_MO && kind != SCEMU_MEDIUM_SYQUEST)
+			continue;
+		sctext_put(&t, "%s{\"id\":%d,\"kind\":\"%s\",\"path\":", n++ ? "," : "", id,
+		           kind == SCEMU_MEDIUM_MO ? "mo" : "syquest");
+		sctext_str(&t, mc->media_in[id]);
+		sctext_put(&t, "}");
+	}
+	pthread_mutex_unlock(&mc->lock);
+	sctext_put(&t, "]}");
+	return t.s;
+}
+
+/* "cartridge ID PATH": replace the cartridge in an MO-7 or SyQuest drive; no PATH ejects it but leaves the drive. */
+static char *cartridge_request(scmachine_t *mc, const char *request)
+{
+	if (!scmachine_ready(mc))
+		return sctext_answer("the machine is not running");
+	char word[16] = "";
+	int id = -1, at = 0;
+	if (sscanf(request, "%15s %d %n", word, &id, &at) < 2 || id < 0 || id >= SCEMU_SCSI_IDS)
+		return sctext_answer("no SCSI ID");
+	const char *path = request + at;
+	pthread_mutex_lock(&mc->lock);
+	const scemu_medium_kind_t kind = scemu_medium(mc->m, id);
+	pthread_mutex_unlock(&mc->lock);
+	if (kind != SCEMU_MEDIUM_MO && kind != SCEMU_MEDIUM_SYQUEST)
+		return sctext_answer("no MO-7 or SyQuest removable drive at that SCSI ID");
+	char err[1100] = "";
+	scemu_disk_t *disk = NULL;
+	if (*path && !(disk = scemu_disk_open(path, kind, true, err, sizeof(err))))
+		return sctext_answer(err);
+	pthread_mutex_lock(&mc->lock);
+	const bool same_drive = scemu_medium(mc->m, id) == kind;
+	const bool ok = same_drive && scemu_set_medium(mc->m, id, kind, disk);
+	if (ok)
+	{
+		scemu_disk_close(mc->disks[id]);
+		mc->disks[id] = disk;
+		snprintf(mc->media_in[id], sizeof(mc->media_in[0]), "%s", disk ? path : "");
+	}
+	else if (!same_drive)
+		snprintf(err, sizeof(err), "%s", "the removable drive changed while its cartridge was opening");
+	else
+		snprintf(err, sizeof(err), "%s", scemu_error(mc->m));
+	pthread_mutex_unlock(&mc->lock);
+	if (!ok)
+		scemu_disk_close(disk);
+	return sctext_answer(ok ? NULL : err);
+}
+
 /* a transport's keys on a drive of the machine's or on the host's own player */
 static void cdp_pause(scmachine_t *mc, int drive, bool paused)
 {
@@ -3290,6 +3352,10 @@ char *scmachine_request(scmachine_t *mc, const char *request)
 		return cd_request(mc, request);
 	if (!strcmp(word, "cd-in"))
 		return cd_in_answer(mc);
+	if (!strcmp(word, "cartridge"))
+		return cartridge_request(mc, request);
+	if (!strcmp(word, "cartridge-in"))
+		return cartridge_in_answer(mc);
 	if (!strcmp(word, "cd-player"))
 		return cd_player_request(mc, request);
 	if (!strcmp(word, "player-to"))

@@ -745,15 +745,15 @@ function used(path) {
 // ({ kind: 'pcm' }), kept as a disc is.
 // True where it went in or out.
 function insertMedium(ctx, bay, path) {
-	const word = bay.kind === 'cd' ? `cd ${bay.id}` : bay.kind === 'fd' ? 'floppy' : bay.kind === 'player' ? `cd-player ${path ? 'insert' : 'eject'}` : bay.kind === 'pcm' ? 'pcm' : 'card';
+	const word = bay.kind === 'cd' ? `cd ${bay.id}` : bay.kind === 'mo' || bay.kind === 'syquest' ? `cartridge ${bay.id}` : bay.kind === 'fd' ? 'floppy' : bay.kind === 'player' ? `cd-player ${path ? 'insert' : 'eject'}` : bay.kind === 'pcm' ? 'pcm' : 'card';
 	return act(ctx.render, path ? `${word} ${path}` : word, () => {
 		if (bay.kind !== 'fd' && bay.kind !== 'player') {
-			const d = M.draft, spec = bay.kind === 'cd' ? specOf({ kind: 'cd', path: path || '' }) : path || '';
+			const d = M.draft, scsi = ['cd', 'mo', 'syquest'].includes(bay.kind), spec = scsi ? specOf({ kind: bay.kind, path: path || '' }) : path || '';
 			refresh();
 			M.draft = d;
 			// where the host kept it (scgui does, a plugin does not)
 			const kept = saved();
-			if (bay.kind === 'cd' && (kept.scsi || [])[bay.id] === spec)
+			if (scsi && (kept.scsi || [])[bay.id] === spec)
 				d.scsi[bay.id] = spec;
 			else if (bay.kind === 'card' && kept.data_card === spec)
 				d.data_card = spec;
@@ -762,7 +762,9 @@ function insertMedium(ctx, bay, path) {
 		}
 		used(path);
 		ctx.status(bay.kind === 'cd' ? (path ? `In the CD-ROM drive at SCSI ${bay.id}: ${path}.` : `The disc is out of the CD-ROM drive at SCSI ${bay.id}.`)
-			: bay.kind === 'player' ? (path ? `In the CD player: ${path}.` : 'The disc is out of the CD player.')
+			: bay.kind === 'mo' ? (path ? `In the MO-7 drive at SCSI ${bay.id}: ${path}.` : `The cartridge is out of the MO-7 drive at SCSI ${bay.id}.`)
+				: bay.kind === 'syquest' ? (path ? `In the SyQuest drive at SCSI ${bay.id}: ${path}.` : `The cartridge is out of the SyQuest drive at SCSI ${bay.id}.`)
+					: bay.kind === 'player' ? (path ? `In the CD player: ${path}.` : 'The disc is out of the CD player.')
 			: bay.kind === 'fd' ? (path ? `In the drive: ${path}.` : 'The disk is out of the drive.')
 				: bay.kind === 'pcm' ? (path ? `In the PCM card slot: ${path}.` : 'The PCM card is out of its slot.')
 					: path ? `In the card slot: ${path}.` : 'The card is out of the slot.');
@@ -801,11 +803,20 @@ function storage(ctx) {
 	const sizes = simmOf(d.model).sizes;
 	// the discs in the CD-ROM drives of the running machine, changed while it runs
 	const live = M.info.running ? ask('cd-in') : null, drives = (live && live.drives) || [];
+	const removableScsi = !!describe(d.model).removableScsi;
+	const cartridgeLive = M.info.running && removableScsi ? ((ask('cartridge-in') || {}).drives || []) : [];
 	const insert = async (id, now) => {
 		const path = await platform.browse({ kind: 'open', title: 'A CD-ROM image', start: dirOf(now) || dirOf(M.info.profile.path),
 			filters: [['CD-ROM images', 'iso,cdr,cue']] });
 		if (path)
 			insertMedium(ctx, { kind: 'cd', id }, path);
+	};
+	const insertCartridge = async (id, kind, now) => {
+		const title = kind === 'mo' ? 'An MO-7 cartridge image' : 'A SyQuest cartridge image';
+		const path = await platform.browse({ kind: 'open', title, start: dirOf(now) || dirOf(M.info.profile.path),
+			filters: [['512-byte disk images', 'img,ima,hda,hdd,hds,hdf,hdv,dsk,raw,vhd,mo,out']] });
+		if (path)
+			insertMedium(ctx, { kind, id }, path);
 	};
 	// a disk image another profile names (the library's), asked about before it is connected
 	const sharedDisk = (path) => {
@@ -825,7 +836,7 @@ function storage(ctx) {
 		h('select', { onchange: (e) => edit(null, () => { d.simm[i] = Number(e.value); }) },
 			sizes.map((mb) => h('option', { value: mb, selected: (d.simm[i] || 0) === mb }, mb ? `${mb} MB` : '—'))));
 	const unit = (id) => {
-		const u = unitOf(d.scsi[id]), drive = drives.find((x) => x.id === id);
+		const u = unitOf(d.scsi[id]), drive = drives.find((x) => x.id === id), cartridge = cartridgeLive.find((x) => x.id === id);
 		const set = (k, path) => edit(path === undefined ? null : `scsi ${id}`, () => { d.scsi[id] = specOf({ kind: k, path: path === undefined ? u.path : path }); });
 		return [
 			h('div', { class: 'sock' },
@@ -834,19 +845,26 @@ function storage(ctx) {
 				h('select', { onchange: (e) => set(e.value) },
 					h('option', { value: '', selected: !u.kind }, '—'),
 					h('option', { value: 'cd', selected: u.kind === 'cd' }, 'CD-ROM drive'),
-					h('option', { value: 'hd', selected: u.kind === 'hd' }, 'Hard disk'))),
+					h('option', { value: 'hd', selected: u.kind === 'hd' }, 'Hard disk'),
+				removableScsi ? h('option', { value: 'mo', selected: u.kind === 'mo' }, 'MO-7 magneto-optical drive') : null,
+				removableScsi ? h('option', { value: 'syquest', selected: u.kind === 'syquest' }, 'SyQuest cartridge drive') : null))),
 			u.kind ? h('div', { class: 'sock' }, h('span'), h('span'),
 				pathRow(h('input', { type: 'text', value: u.path, spellcheck: 'false',
-					placeholder: u.kind === 'cd' ? 'An .iso image or a .cue sheet; none for an empty drive' : 'A raw disk image',
+					placeholder: u.kind === 'cd' ? 'An .iso image or a .cue sheet; none for an empty drive' : ['mo', 'syquest'].includes(u.kind) ? 'A 512-byte cartridge image; empty for no cartridge' : 'A raw disk image',
 					oninput: (e) => set(u.kind, e.value) }),
-				{ kind: 'open', title: u.kind === 'cd' ? 'A CD-ROM image' : 'A hard disk image', base: dirOf(M.info.profile.path),
-					start: dirOf(M.info.profile.path), filters: u.kind === 'cd' ? [['CD-ROM images', 'iso,cdr,cue']] : [], render: ctx.render },
+				{ kind: 'open', title: u.kind === 'cd' ? 'A CD-ROM image' : ['mo', 'syquest'].includes(u.kind) ? 'A removable disk image' : 'A hard disk image', base: dirOf(M.info.profile.path),
+					start: dirOf(M.info.profile.path), filters: u.kind === 'cd' ? [['CD-ROM images', 'iso,cdr,cue']] : ['mo', 'syquest'].includes(u.kind) ? [['512-byte disk images', 'img,ima,hda,hdd,hds,hdf,hdv,dsk,raw,vhd,mo,out']] : [], render: ctx.render },
 				u.path, u.kind === 'hd' ? hdChosen(id, d.scsi[id]) : (path) => { d.scsi[id] = specOf({ kind: u.kind, path }); })) : null,
 			drive && u.kind === 'cd' ? h('div', { class: 'sock' }, h('span'), h('span'),
 				h('div', { class: 'grid' },
 					h('span', { class: 'hint', style: { overflowWrap: 'anywhere' }, title: drive.path || '' }, `In the drive: ${drive.path ? fileOf(drive.path) : 'none'}`),
 					platform.browse ? h('button', { title: 'Put a disc in the drive now; the machine sees it as a disc changed by hand', onclick: () => insert(id, drive.path) }, 'INSERT…') : null,
 					h('button', { disabled: !drive.path, title: 'Take the disc out of the drive now', onclick: () => ejectMedium(ctx, { kind: 'cd', id }) }, 'EJECT'))) : null,
+			cartridge && cartridge.kind === u.kind && ['mo', 'syquest'].includes(u.kind) ? h('div', { class: 'sock' }, h('span'), h('span'),
+				h('div', { class: 'grid' },
+					h('span', { class: 'hint', style: { overflowWrap: 'anywhere' }, title: cartridge.path || '' }, `In the drive: ${cartridge.path ? fileOf(cartridge.path) : 'no cartridge'}`),
+					platform.browse ? h('button', { title: 'Insert a cartridge now; the firmware sees the media change', onclick: () => insertCartridge(id, u.kind, cartridge.path) }, 'INSERT…') : null,
+					h('button', { disabled: !cartridge.path, title: 'Eject the cartridge now, leaving the removable drive connected', onclick: () => ejectMedium(ctx, { kind: u.kind, id }) }, 'EJECT'))) : null,
 			u.kind === 'hd' && platform.browse ? h('div', { class: 'sock' }, h('span'), h('span'),
 				h('div', { class: 'grid' }, h('button', { class: 'cool', title: 'A new disk image, blank or formatted, connected here', onclick: () => newDisk(ctx, id) }, 'NEW IMAGE…'),
 					!u.path ? h('span', { class: 'hint' }, 'No image: the unit is left out until it has one.') : null)) : null,
@@ -862,7 +880,7 @@ function storage(ctx) {
 				onchange: (e) => edit(null, () => { d.cd_speed = Number(e.value); }) },
 			h('option', { value: 0, selected: !d.cd_speed }, `Default (${hw.cd_speed}×)`),
 			speeds.map((x) => h('option', { value: x, selected: d.cd_speed === x }, `${x}×`)))),
-		h('div', { class: 'hint' }, `${simmOf(d.model).hint || 'The SIMMs hold the samples the DISK menu loads.'} CD-ROMs are .iso images or .cue sheets (audio discs among them), hard disks raw images. INSERT and EJECT change a running drive’s disc, not the startup one.`));
+		h('div', { class: 'hint' }, `${simmOf(d.model).hint || 'The SIMMs hold the samples the DISK menu loads.'} CD-ROMs are .iso images or .cue sheets (audio discs among them), hard disks and removable cartridges use 512-byte-block images. S-7xx MO-7 and SyQuest cartridges can be inserted and ejected while running; other SCSI changes take effect on restart.`));
 }
 
 // A sampler's system disk, booted from at once (machine.systemDisk), its option board (the host's hardware) and what
