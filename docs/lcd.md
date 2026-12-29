@@ -104,6 +104,7 @@ Hardware references:
 - [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — XV-3080 module dimensions, 16×16 character-pattern attachment (PDF page 11), 0.60×0.65 mm dots / 0.65×0.70 mm pitch, Sitronix driver options, and 270 kHz initialization reference.
 - [Sitronix ST7066U Datasheet](https://crystage.com/pdf2/Sitronix/ST7066U.pdf) — 1.52 ms Clear/Home instruction timing at 270 kHz.
 - [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — the parts list identifies the RCM6048T-A display module and IC51 as the 10 MHz SED1335 LCD controller.
+- [JD-990 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JD-990_SERVICE_NOTES.pdf) — IC8 SED1335 and the 10 MHz display-clock distribution.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
 
 ## Sound Canvas displays
