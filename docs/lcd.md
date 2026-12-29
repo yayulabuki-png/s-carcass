@@ -78,6 +78,8 @@ so a blinking screen does not continually reset the machine's boot/idle stabilit
 render-invalidation counter is host-side only; the flash phase and fractional scan-clock
 accumulator are optional state hints, so older save states load with the animation restarted.
 
+The shared controller implementation currently uses a 10 MHz oscillator. The XV-5080 service schematic explicitly pairs IC51 (SED1335) with X4 (10.000 MHz), and the JD-990 block diagram routes a 10 MHz clock to IC8, which its parts list identifies as SED1335. The JV-2080 service notes identify IC4 as SED1335 and show both a 20 MHz source and 10 MHz-related circuitry, but the available extracted schematic description does not explicitly connect the latter to IC4. The 10 MHz assignment for JV-2080 is therefore retained as the shared implementation value, but its board-level clock path remains unconfirmed and should not be treated as independently verified.
+
 The Sound Canvas custom glass uses fixed physical fields, but the source characters and bar segments still come from
 its HD44780-compatible controller's visible 40-column DDRAM window.  The host applies the controller's display shift
 when resolving each physical cell, including the L/R mark cell; scrolling therefore moves the segment content without
