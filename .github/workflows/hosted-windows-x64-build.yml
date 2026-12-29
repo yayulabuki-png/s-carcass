@@ -64,6 +64,235 @@ jobs:
 
           if [[ -s .pr-build-baseline ]]; then
             read -r baseline_head baseline_base < .pr-build-baseline || :
+            # PowerShell writes CRLF on Windows; remove the trailing CR before comparing SHAs.
+            baseline_base="${baseline_base%
+          else
+            baseline_head=""
+            baseline_base=""
+          fi
+
+          if [[ -n "$baseline_head" && "$baseline_base" == "$BASE_SHA" ]] \
+             && git cat-file -e "${baseline_head}^{commit}" 2>/dev/null \
+             && git merge-base --is-ancestor "$baseline_head" HEAD; then
+            diff_range="$baseline_head..HEAD"
+          else
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$BASE_SHA"
+            fi
+            diff_range="$BASE_SHA...HEAD"
+          fi
+
+          changed_files="$(git diff --name-only "$diff_range")"
+          echo "Comparing PR build inputs against: $diff_range"
+          printf '%s\n' "$changed_files"
+
+          if grep -Eq '^(CMakeLists\.txt|\.gitmodules|cmake/|patches/|src/|thirdparty/|\.github/workflows/)' <<< "$changed_files"; then
+            echo "Build inputs changed; the Windows job will run."
+            echo "build_required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No build inputs changed since the last successful build; skipping Windows compile."
+            echo "build_required=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.build_required == 'true'
+    concurrency:
+      group: windows-x64-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    name: Build Windows x64 (UCRT64, cached)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_COMPRESS: 'true'
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Check out this revision
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Restore compiler cache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-ccache-
+
+      - name: Restore pinned CMake dependency sources
+        uses: actions/cache@v6
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'patches/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-cmake-deps-
+
+      - name: Set up MSYS2 and restore package cache
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+
+      - name: Show toolchain and cache
+        shell: msys2 {0}
+        run: |
+          cmake --version
+          gcc --version
+          g++ --version
+          ccache --version
+          ccache --show-stats
+
+      - name: Configure Release
+        shell: msys2 {0}
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSCEMU_BUILD_TOOLS=ON
+          -DSCEMU_BUILD_PLUGIN=ON
+          -DSCEMU_BUILD_VST3=ON
+          -DBUILD_TESTING=OFF
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build all default targets
+        shell: msys2 {0}
+        run: cmake --build build --parallel
+
+      - name: Verify Windows executable subsystems
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-PeSubsystem([string]$Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            if ($bytes.Length -lt 0x40 -or [BitConverter]::ToUInt16($bytes, 0) -ne 0x5A4D) {
+              throw "$Path is not a valid Windows PE executable (missing MZ header)"
+            }
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($peOffset -lt 0x40 -or $peOffset + 24 + 70 -gt $bytes.Length) {
+              throw "$Path has an invalid or truncated PE header"
+            }
+            if ([System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4) -ne "PE`0`0") {
+              throw "$Path is missing the PE signature"
+            }
+            $optionalHeader = $peOffset + 24
+            $magic = [BitConverter]::ToUInt16($bytes, $optionalHeader)
+            if ($magic -ne 0x10B -and $magic -ne 0x20B) {
+              throw "$Path has an unsupported PE optional-header format: 0x$($magic.ToString('X'))"
+            }
+            return [BitConverter]::ToUInt16($bytes, $optionalHeader + 68)
+          }
+          $guiPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scgui.exe' | Select-Object -First 1).FullName
+          $cliPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scemu-cli.exe' | Select-Object -First 1).FullName
+          if (-not $guiPath -or -not $cliPath) {
+            throw 'Could not find both scgui.exe and scemu-cli.exe to verify their PE subsystems'
+          }
+          $guiSubsystem = Get-PeSubsystem $guiPath
+          $cliSubsystem = Get-PeSubsystem $cliPath
+          Write-Host "scgui.exe PE subsystem: $guiSubsystem (expected 2 = Windows GUI)"
+          Write-Host "scemu-cli.exe PE subsystem: $cliSubsystem (expected 3 = Windows CUI)"
+          if ($guiSubsystem -ne 2) {
+            throw "scgui.exe must use the Windows GUI subsystem (2); found $guiSubsystem"
+          }
+          if ($cliSubsystem -ne 3) {
+            throw "scemu-cli.exe must remain a Windows console application (3); found $cliSubsystem"
+          }
+
+      - name: Show compiler cache result
+        if: always()
+        shell: msys2 {0}
+        run: ccache --show-stats || true
+
+      - name: Collect binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'carcass.vst3')
+          $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
+          $foundNames = @($files | Select-Object -ExpandProperty Name -Unique)
+          $missing = @($wanted | Where-Object { $_ -notin $foundNames })
+          if ($missing.Count -gt 0) {
+            throw "Build completed but required binaries are missing: $($missing -join ', ')"
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($file in $files) {
+            Copy-Item $file.FullName -Destination dist
+          }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Verify self-contained VST3 runtime
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          vst3="dist/carcass.vst3"
+          test -s "$vst3"
+
+          # Ensure clap-wrapper is linked to the CLAP entry embedded in this VST3.
+          if ! nm -a "$vst3" | awk '$NF == "clap_entry" { found=1 } END { exit !found }'; then
+            echo "VST3 does not contain the embedded clap_entry symbol"
+            exit 1
+          fi
+          if ! objdump -p "$vst3" | awk '/clap_entry/ { found=1 } END { exit !found }'; then
+            echo "VST3 export table does not expose clap_entry"
+            exit 1
+          fi
+
+          # The single-file VST3 may import Windows system DLLs/API sets only.
+          # In particular, no CLAP, zlib or MinGW runtime DLL may be required.
+          mapfile -t imports < <(objdump -p "$vst3" | awk '/DLL Name:/ { print tolower($3) }')
+          if (("${#imports[@]}" == 0)); then
+            echo "VST3 import table is empty; unable to verify runtime dependencies"
+            exit 1
+          fi
+          for dll in "${imports[@]}"; do
+            case "$dll" in
+              api-ms-win-*.dll|kernel32.dll|user32.dll|gdi32.dll|ole32.dll|shell32.dll|shlwapi.dll|dwmapi.dll|opengl32.dll)
+                ;;
+              *)
+                echo "Unexpected non-system VST3 runtime dependency: $dll"
+                exit 1
+                ;;
+            esac
+          done
+          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\n'
+          printf '  %s\n' "${imports[@]}"
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Record successful PR build baseline
+        if: success() && github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Content -Encoding ascii -Path .pr-build-baseline -Value "$env:PR_HEAD_SHA $env:PR_BASE_SHA"
+
+      - name: Save successful PR build baseline
+        if: success() && github.event_name == 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: .pr-build-baseline
+          # Match the Ubuntu detector's cross-OS cache version.
+          enableCrossOsArchive: true
+          key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+\r'}"
           else
             baseline_head=""
             baseline_base=""
