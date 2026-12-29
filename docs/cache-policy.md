@@ -132,23 +132,28 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build is **Run #103** (PR head
-`5a3001dade0090191c989d6b772898feb0742767`). All three cache layers
-(compiler results, pinned CMake dependency sources and MSYS2 packages) were
-restored before the Release configure. The successful job built the
-Standalone GUI, CLI, CLAP plugin and self-contained single-file VST3 module,
-checked Windows PE subsystem IDs and verified that the VST3 contains its
-runtime without a companion CLAP module. The compiler cache reported **8,537 hits from 8,898 cacheable calls
-(95.94%; 361 misses; 100% cacheable)** after the build, with a cache size of
-0.2 / 2.0 GiB (8.19%). The job restored all three layers: the compiler cache
-via its restore key, the pinned CMake dependency-source cache by its primary
-key, and the MSYS2 package cache via its restore key. The downloaded four-file
-artifact was verified at 82,911,899 bytes with SHA-256
-`504cba84910d111514d9f7b714b8cbc5fd10c89c1e53113a3238a4a2117cd5f0`.
-[Run #103](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042)
-· [Run #103 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042/artifacts/18125819245).
+The latest verified Windows x64 build is **Run #110** (PR head
+`ee6148a5764aef2b6ad4be20c02247aa15217991`). All three build caches were
+restored before the Release configure: compiler results and MSYS2 packages
+through their restore keys, and the pinned CMake dependency sources through
+the primary key. The successful job built the Standalone GUI, CLI, CLAP
+plugin and self-contained single-file VST3 module, checked Windows PE
+subsystem IDs, and verified that the VST3 contains its runtime without a
+companion CLAP module. The compiler cache reported **9,136 hits from 9,498
+cacheable calls (96.19%; 362 misses; 100% cacheable)** after the build, with
+a cache size of 0.2 / 2.0 GiB (8.88%). The four-file artifact was verified at
+82,911,831 bytes with SHA-256
+`0b78cbf5f0a6b70f3c493a97d1878f2a6d62ddafde6728b9c8fdaf7f686a4498`.
+It contains `carcass.vst3`, `scemu.clap`, `scemu-cli.exe` and
+`scgui.exe`.
+[Run #110](https://github.com/yayulabuki-png/s-carcass/actions/runs/52483730483)
+· [Run #110 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52483730483/artifacts/18129116355).
 
-These are measured Run #103 results, not a promised future cache hit rate.
+Run #110 also saved the successful PR build baseline marker
+(`ee6148a5764aef2b6ad4be20c02247aa15217991` against base
+`bb178d1540d83e473df739a113c79d17699a7aaa`). A later docs-only PR update
+can therefore be tested against this baseline without recompiling. These are
+measured Run #110 results, not a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
