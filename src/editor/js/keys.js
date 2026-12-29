@@ -79,11 +79,14 @@ const SHIFTED_KEY_NAMES = {
 	'_': 'minus', '+': 'equals', '<': 'comma', '>': 'period', '?': 'slash',
 };
 
+const eventKeyName = (e) => KEY_CODE_NAMES[e.code] ||
+	(e.shiftKey ? SHIFTED_KEY_NAMES[e.key] : null) || keyName(e.key || '');
+
 const modHeld = (m, e) => (m === 'ctrl' ? e.ctrlKey : m === 'alt' ? e.altKey : e.shiftKey);
 
 // an event's chord, leaving out the modifiers in `without`
 function eventChord(e, without = []) {
-	const key = KEY_CODE_NAMES[e.code] || (e.shiftKey ? SHIFTED_KEY_NAMES[e.key] : null) || keyName(e.key);
+	const key = eventKeyName(e);
 	const mods = MODS.filter((m) => m !== key && modHeld(m, e) && !without.includes(m));
 	return mods.concat(key).join('+');
 }
@@ -184,7 +187,7 @@ export function setLine(text, section, chord, value) {
 
 // a key event's chord as the file writes it, or null for a bare Alt or a key with no name
 export function captureChord(e) {
-	const key = keyName(e.key || '');
+	const key = eventKeyName(e);
 	if (!key || key === 'alt' || key === 'meta' || key === 'dead' || key === 'unidentified')
 		return null;
 	return eventChord(e);
@@ -257,7 +260,7 @@ export function makeKeys(model, file, { press, release, dial, hold }) {
 	return {
 		// a key down: whether it was the panel's
 		down(e) {
-			const name = keyName(e.key);
+			const name = eventKeyName(e);
 			if (bare.has(name)) {
 				const s = bare.get(name);
 				if (!s.held)
@@ -293,7 +296,7 @@ export function makeKeys(model, file, { press, release, dial, hold }) {
 			return true;
 		},
 		up(e) {
-			const name = keyName(e.key);
+			const name = eventKeyName(e);
 			const s = bare.get(name);
 			if (s && s.held) {
 				const h = s.held;

@@ -236,9 +236,10 @@ Keys go by their names on an unshifted keyboard: `a` to `z`, `0` to `9`, `f1` to
 `shift`, `ctrl`. When Shift changes a printable key into a symbol, the editor normalizes common shifted symbols back to
 their unshifted key name (for example, Shift+Period is `shift+period`, even though the event reports `>`; Shift+Comma
 is `shift+comma`, even though the event reports `<`). Where available, the editor uses the physical
-`KeyboardEvent.code` (such as `KeyR`, `Period`, `Comma`, or `Digit1`) first, so letter and punctuation chords
-remain stable when a Korean IME or another input language changes the value of `KeyboardEvent.key`; shifted-symbol
-names remain the fallback for events without a physical code.
+`KeyboardEvent.code` (such as `KeyR`, `Period`, `Comma`, or `Digit1`) first for chord resolution and key
+press/release tracking. This keeps letter and punctuation bindings stable when a Korean IME or another input
+language changes the value of `KeyboardEvent.key`; shifted-symbol names remain the fallback for events without a
+physical code.
 The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
 push), `value` (the VALUE dial's push: the XVs' sound list), `enter`, `tone-select` and `edit` (the JV-880's).
 
