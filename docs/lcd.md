@@ -16,6 +16,12 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 | XV-3080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit 40-character, 2-line display. |
 | XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD. |
 
+The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
+describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
+the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon. The
+character-generator bitmap is likewise kept as a host glyph map, not represented as a verified dump of a specific
+model's CGROM.
+
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `0x40–0x67` maps to line 2; address
 increment crosses `0x27` to `0x40` and wraps from `0x67` to `0x00`. A display shift moves both lines horizontally
