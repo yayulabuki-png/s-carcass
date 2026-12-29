@@ -769,6 +769,5 @@ void Sed1335::state(StateRegistry *reg)
 	reg->var(state_hint(35), flash_phase);
 	reg->var(state_hint(36), flash_accumulator);
 	reg->var(state_hint(37), scan_accumulator);
-	reg->var(state_hint(37), scan_accumulator);
 }
 }
