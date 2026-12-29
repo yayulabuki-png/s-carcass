@@ -16,7 +16,7 @@ matching still require model-specific reference captures or hardware comparison.
 | `0x00–0x0f` | Uses one of eight user-defined CGRAM glyphs.  The low three bits select the CGRAM slot, so `0x00–0x07` and `0x08–0x0f` mirror the same eight slots. |
 | `0x10–0x1f` | Special symbols in the current host glyph map: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. Their exact per-module CGROM mapping is not verified. |
 | `0x20–0x7f` | ASCII punctuation, digits and letters, plus the right- and left-arrow glyphs at `0x7e` and `0x7f`. |
-| `0x80–0x9f` | Selected Japanese kanji and other module symbols. |
+| `0x80–0x9f` | Selected Japanese kanji in the shared fallback map; the XV-3080 L4052B1J000 chart marks this full range blank, so its renderer displays blanks here. |
 | `0xa0` | Blank glyph. |
 | `0xa1–0xdf` | Half-width Katakana in the Shift-JIS code positions. |
 | `0xe0–0xff` | Greek, mathematical, and selected Latin symbols; `0xff` is the full-cell block. |
@@ -32,10 +32,16 @@ manufacturer delivery specification includes a 16×16 display-font chart indexed
 bits of the character code. This is a model-specific reference for the XV-3080, rather than a generic HD44780
 font assumption.
 
-The chart has been located but has **not yet been transcribed into a verified bitmap table**. The runtime still
-uses the shared host glyph map below; no per-code replacement is inferred from a low-resolution chart image.
-A proper transcription must check the cell orientation, five active columns, row order, code-point indexing,
-and any reserved / blank cells against the complete specification before becoming a model-specific renderer.
+The chart's axes are explicit: the horizontal columns are the upper four code bits (b7–b4), and the vertical
+rows are the lower four bits (b3–b0). In that address layout, the complete columns for upper nibbles **0x8 and 0x9**
+are blank across all sixteen lower-nibble rows. The XV-3080 renderer now honours this verified part of the chart by
+blanking codes **0x80–0x9F** only for the L4052 display. The shared fallback glyph table remains unchanged for other
+models.
+
+The remaining chart has **not yet been transcribed into a verified bitmap table**. The other code ranges still use the
+shared host glyph map; a complete model-specific implementation must transcribe and verify all occupied cells,
+including their five active columns, row order, code-point indexing, and reserved / blank positions, before replacing
+the remaining fallback glyphs.
 
 References:
 - [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
