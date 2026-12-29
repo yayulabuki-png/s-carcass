@@ -42,8 +42,8 @@ Right:       Right
 -:           Dec
 
 The shared keys press a model's own panel key where it has one, and nothing where it has none: the JV-880 has no
-GM mode and one PATCH/PERFORM key (Ctrl+P), and the JV-1080's GM mode is SHIFT+PERFORM.  The JV-880, SD-80 and
-SC-880 have no INC and DEC: + and - turn their VALUE dial.
+GM mode and one PATCH/PERFORM key (Ctrl+P), while the JV-1080 and JV-2080 enter GM mode with SHIFT+PERFORM
+(Ctrl+G).  The JV-880, SD-80 and SC-880 have no INC and DEC: + and - turn their VALUE dial.
 
 ### JV-880
 
@@ -96,6 +96,37 @@ Shift+U:     Select User bank (USER/CARD)
 Shift+K:     Select Card bank (USER/CARD, then Bank C or D)
 Shift+P:     Select Preset bank
 Shift+X:     Select Exp bank
+
+### JV-2080
+
+F1 to F6:    The six soft keys (their function follows the screen)
+
+Backspace:   Exit
+
+Shift:       Shift
+Ctrl+F:      EFX
+Escape:      System (Ctrl+S performs Write in the editor)
+Ctrl+U:      Utility
+Ctrl+D:      Toggle the displayed parts (1-4/5-8)
+Ctrl+G:      GM mode (Shift+Perform)
+
+Shift+Z:     Undo
+Shift+U:     Select User bank
+Shift+K:     Select Card bank
+Shift+P:     Select Preset bank
+Shift+X:     Select Exp bank
+Shift+Period: Category (Patch Finder's category key)
+Shift+Comma:  Sound List (VALUE dial push)
+Shift+R:     RX
+
+Shift+A:     Part 1
+Shift+B:     Part 2
+Shift+C:     Part 3
+Shift+D:     Part 4
+Shift+E:     Part 5
+Shift+F:     Part 6
+Shift+G:     Part 7
+Shift+H:     Part 8
 
 ### XV-3080
 
@@ -163,14 +194,14 @@ Shift+K:     Select Card bank
 Shift+P:     Select Preset bank
 Shift+X:     Select Exp bank
 
-Shift+1:     Tone Switch 1
-Shift+2:     Tone Switch 2
-Shift+3:     Tone Switch 3
-Shift+4:     Tone Switch 4
-Shift+5:     Tone Select 1
-Shift+6:     Tone Select 2
-Shift+7:     Tone Select 3
-Shift+8:     Tone Select 4
+Shift+1:     Part 9
+Shift+2:     Part 10
+Shift+3:     Part 11
+Shift+4:     Part 12
+Shift+5:     Part 13
+Shift+6:     Part 14
+Shift+7:     Part 15
+Shift+8:     Part 16
 
 Shift+A:     Bank A
 Shift+B:     Bank B
