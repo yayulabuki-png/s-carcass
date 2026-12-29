@@ -508,7 +508,12 @@ function(scemu_front_ends lib gui)
 				# this local patch. Reset only the one maintained upstream source file
 				# before checking and applying the current patch revision.
 				execute_process(
-					COMMAND git checkout -- src/detail/vst3/process.cpp
+					COMMAND git checkout --
+						src/detail/vst3/process.cpp
+						src/detail/vst3/parameter.h
+						src/detail/vst3/parameter.cpp
+						src/wrapasvst3.h
+						src/wrapasvst3.cpp
 					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
 					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_SOURCE_RESET
 					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_RESET_OUTPUT
