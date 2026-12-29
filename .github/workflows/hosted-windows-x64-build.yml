@@ -184,11 +184,11 @@ jobs:
           # Only Windows OS/API-set imports are allowed. Reject companion CLAP, zlib,
           # MinGW runtime and any other non-system DLL dependency.
           mapfile -t imports < <(objdump -p "$vst3" | awk '/DLL Name:/ { print tolower($3) }')
-          if (("\${#imports[@]}" == 0)); then
+          if (("${#imports[@]}" == 0)); then
             echo "VST3 import table is empty; unable to verify runtime dependencies"
             exit 1
           fi
-          for dll in "\${imports[@]}"; do
+          for dll in "${imports[@]}"; do
             case "$dll" in
               api-ms-win-*.dll|kernel32.dll|user32.dll|gdi32.dll|ole32.dll|shell32.dll|shlwapi.dll|dwmapi.dll|opengl32.dll)
                 ;;
@@ -198,13 +198,13 @@ jobs:
                 ;;
             esac
           done
-          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\n'
-          printf '  %s\n' "\${imports[@]}"
+          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\\n'
+          printf '  %s\\n' "${imports[@]}"
 
       - name: Upload build outputs
         uses: actions/upload-artifact@v4
         with:
-          name: s-carcass-windows-x64-\${{ github.run_number }}-\${{ github.sha }}
+          name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
