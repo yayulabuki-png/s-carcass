@@ -454,13 +454,24 @@ function(scemu_front_ends lib gui)
 	endif()
 
 	if(SCEMU_BUILD_PLUGIN AND TARGET editor_window)
-		add_library(${lib}_clap MODULE src/plugin/clap.cpp)
+		# Compile the CLAP implementation once as position-independent code. Both plugin formats
+		# consume this exact object code: CLAP as its own module, and VST3 as an embedded entry point.
+		# Keeping the implementation separate also prevents a change to the VST3 wrapper from
+		# recompiling the emulator, editor or CLAP implementation.
+		add_library(${lib}_clap_impl STATIC src/plugin/clap.cpp)
+		set_target_properties(${lib}_clap_impl PROPERTIES POSITION_INDEPENDENT_CODE ON)
+		target_include_directories(${lib}_clap_impl PRIVATE thirdparty/clap/include)
+		target_link_libraries(${lib}_clap_impl PRIVATE ${lib}_host editor_window)
+		if(NOT MSVC)
+			target_compile_options(${lib}_clap_impl PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter)
+		endif()
+
+		# The standalone CLAP format remains independently available for CLAP hosts.
+		add_library(${lib}_clap MODULE)
 		set_target_properties(${lib}_clap PROPERTIES OUTPUT_NAME ${lib} PREFIX "" SUFFIX ".clap"
 			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-		target_include_directories(${lib}_clap PRIVATE thirdparty/clap/include)
-		target_link_libraries(${lib}_clap PRIVATE ${lib}_host editor_window)
+		target_link_libraries(${lib}_clap PRIVATE ${lib}_clap_impl)
 		if(NOT MSVC)
-			target_compile_options(${lib}_clap PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter)
 			target_link_options(${lib}_clap PRIVATE -static-libstdc++ -static-libgcc)
 		endif()
 		if(CMAKE_SYSTEM_NAME STREQUAL "Linux")   # only clap_entry leaves the shared object
@@ -468,8 +479,10 @@ function(scemu_front_ends lib gui)
 				-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/clap_exports.map)
 		endif()
 
-		# The VST3 wrapper hosts the very same CLAP module: one VST3 class per model descriptor, with
-		# the CLAP MIDI/SysEx, audio, state, processing and GUI paths translated by clap-wrapper.
+		# VST3 uses clap-wrapper's thick/self-contained mode: clap_entry and the complete CLAP
+		# implementation are linked into scemu.vst3. It does not search for or load scemu.clap.
+		# The same CLAP implementation still supplies audio, state, MIDI/SysEx, model enumeration
+		# and the shared editor UI, so there is no second engine or forked UI.
 		if(SCEMU_BUILD_VST3)
 			include(FetchContent)
 			find_package(Git REQUIRED)
@@ -551,6 +564,17 @@ function(scemu_front_ends lib gui)
 				TARGET ${lib}_vst3
 				OUTPUT_NAME "${lib}"
 				SUPPORTS_ALL_NOTE_EXPRESSIONS OFF)
+
+			# The wrapper's Library constructor must bind directly to the CLAP entry
+			# compiled into this VST3 module. This is the supported thick/static-entry path
+			# in the pinned clap-wrapper revision; it bypasses all external .clap lookup.
+			if(NOT TARGET clap-wrapper-shared-detail OR NOT TARGET ${lib}_vst3-clap-wrapper-vst3-lib)
+				message(FATAL_ERROR "The pinned clap-wrapper did not create its expected VST3 support targets")
+			endif()
+			target_compile_definitions(clap-wrapper-shared-detail PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
+			target_compile_definitions(${lib}_vst3-clap-wrapper-vst3-lib PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
+			target_link_libraries(${lib}_vst3 PRIVATE ${lib}_clap_impl)
+
 			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect scemu.vst3.
 			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
 			if(NOT MSVC)
