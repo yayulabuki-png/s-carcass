@@ -1256,7 +1256,7 @@ const fileRows = (ctx, files, own, base, dir, key, set) => files.map((f) => {
 	return h('div', { class: 'ctl romfile' },
 		h('label', {}, roleName(f.role), h('span', { class: 'hint' }, ` · ${detail}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
 		pathRow(h('input', { type: 'text', value: own[f.role] || '', placeholder, spellcheck: 'false',
-			title: wholeWave ? 'One file containing the complete wave set; the required format is model-specific (see the ROM guide)' : `A file of its own for the ${roleName(f.role)}, whatever its name`,
+			title: wholeWave ? 'One file containing the complete wave set; it replaces the base chip files, while any separate extra wave ROM remains required (see the ROM guide)' : `A file of its own for the ${roleName(f.role)}, whatever its name`,
 			oninput: (e) => edit(`${key} ${f.role}`, () => set(f.role, e.value)) }),
 		{ kind: 'open', title: roleName(f.role), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v)));
 });
