@@ -764,6 +764,7 @@ bool Jv2080::state_restored(void *user)
 {
 	Jv2080 *b = static_cast<Jv2080 *>(user);
 	b->cpu.jit_flush();
+	b->sed.flash_generation++;
 	b->sed_seen_ = b->sed.generation;
 	return true;
 }
