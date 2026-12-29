@@ -24,6 +24,14 @@ claiming a module-specific physical dot geometry.
 The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
 the JV-1080 service parts list identifies its DMC2079 display unit, but does not identify the controller silicon.
+
+The JV-1080 service parts list identifies the display unit as `DMC2079 NBU-LY-B-4`. Optrex's DMC-series
+manual lists the DMC-2079 as 40×2, 5×8, 1/16 duty, with 3.2×5.55 mm characters and 0.6×0.65 mm dots;
+it describes an internal CGROM with 160 5×7 and 32 5×10 patterns and states that custom CGROM tables
+were also available. The manual's listed DMC-2079 suffixes include `LY1`, `NB-LY-B` and `NY-LY-B`,
+which do not fully identify the Roland `NBU-LY-B-4` suffix. The standard font chart is therefore a reference,
+not yet proof of the exact ROM fitted to the JV-1080.
+
 The XV-3080's L4052B1J000 delivery specification includes a 16×16 code-to-glyph chart (PDF page 11). All
 192 CGROM address positions (0x20–0x7F and 0xA0–0xFF) have been transcribed into
 `src/host/lcd_font_l4052.h` and are used only by XV-3080. The chart's upper-nibble columns 0x0, 0x1, 0x8

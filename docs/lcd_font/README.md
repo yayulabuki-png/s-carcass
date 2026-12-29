@@ -9,9 +9,12 @@ fallback's selected descenders and full-cell block supplied by `lcd_font_eighth_
 its eighth row remains blank except for the 0xFF full-cell block, and the controller's underline cursor is applied
 independently. CGRAM characters 0x00–0x0F continue to come directly from the emulated LCD's eight RAM glyph slots.
 
-The shared fallback is not a raw CGROM dump for every Roland model. The L4052 table, by contrast, is transcribed
-from the XV-3080 module's own manufacturer chart. Exact glass brightness, dot rendering, and hardware-photo matching
-remain separate visual-validation tasks.
+The shared fallback is not a raw CGROM dump for every Roland model. For the JV-1080, Optrex publishes a
+standard DMC-series CGROM chart (160 5×7 and 32 5×10 patterns), but also documents custom CGROM availability;
+the exact DMC2079 NBU-LY-B-4 ROM variant has not been established from the service parts list. Do not treat
+the standard chart as a verified fitted-ROM dump until the exact variant is confirmed.
+The L4052 table, by contrast, is transcribed from the XV-3080 module's own manufacturer chart. Exact glass
+brightness, dot rendering, and hardware-photo matching remain separate visual-validation tasks.
 
 ## Character-code ranges
 
