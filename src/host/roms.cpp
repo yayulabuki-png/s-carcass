@@ -1529,34 +1529,37 @@ static bool load(roms_found_t *out, const view_t *v, const model_def_t *d, const
 			r->wave_rom = wave;
 			r->wave_rom_size = size;
 		}
-		return true;
 	}
-	const int wave_option = find_waves(v, d, s);
-	if (wave_option < 0)
+	else
 	{
-		if (err && err_size)
-			snprintf(err, err_size, "cannot find a supported wave ROM set");
-		return false;
-	}
-	const wave_option_t *w = &d->waves[wave_option];
-	for (int n = 0; n < w->count; n++)
-	{
-		const char *stand_in = w == &d->waves[0] ? s->chip[n] : NULL;
-		const int index = stand_in ? -1 : find_chip(v, w->set, n);
-		const uint32_t size = set_image(w->set, n)->size;
-		if (!(r->wave_chip[n] = take(out, v, stand_in, index, size, set_image(w->set, n)->label, err, err_size)))
+		const int wave_option = find_waves(v, d, s);
+		if (wave_option < 0)
+		{
+			if (err && err_size)
+				snprintf(err, err_size, "cannot find a supported wave ROM set");
 			return false;
-		r->wave_chip_size[n] = size;
-		r->wave_chip_count = n + 1;
+		}
+		const wave_option_t *w = &d->waves[wave_option];
+		for (int n = 0; n < w->count; n++)
+		{
+			const char *stand_in = w == &d->waves[0] ? s->chip[n] : NULL;
+			const int index = stand_in ? -1 : find_chip(v, w->set, n);
+			const uint32_t size = set_image(w->set, n)->size;
+			if (!(r->wave_chip[n] = take(out, v, stand_in, index, size, set_image(w->set, n)->label, err, err_size)))
+				return false;
+			r->wave_chip_size[n] = size;
+			r->wave_chip_count = n + 1;
+		}
+		if (w->count == 1)
+		{
+			r->wave_rom = r->wave_chip[0];
+			r->wave_rom_size = r->wave_chip_size[0];
+			r->wave_chip[0] = NULL;
+			r->wave_chip_size[0] = 0;
+			r->wave_chip_count = 0;
+		}
 	}
-	if (w->count == 1)
-	{
-		r->wave_rom = r->wave_chip[0];
-		r->wave_rom_size = r->wave_chip_size[0];
-		r->wave_chip[0] = NULL;
-		r->wave_chip_size[0] = 0;
-		r->wave_chip_count = 0;
-	}
+	/* An extra ROM, such as the XPGS wave, accompanies either the normal chips or a whole-set stand-in. */
 	if (d->extra_wave != SET_NONE)
 	{
 		const int n = r->wave_chip_count;
