@@ -17,9 +17,9 @@ namespace scemu::editor
 typedef struct editor_window editor_window_t;
 
 /* options and files as editor_host_create's; the size in the page's pixels; `parent` a native window to sit in, or 0
- * for a window of its own; `entry` the module to start (NULL: the editor's own, js/scemu_window.js) */
+ * for a window of its own; `fixed_size` prevents user resizing; `entry` the module to start (NULL: the editor's own, js/scemu_window.js) */
 editor_window_t *editor_window_create(const editor_host_ops_t *ops, const char *options, const char *const *files,
-                                      const char *title, int width, int height, uintptr_t parent, const char *entry,
+                                      const char *title, int width, int height, uintptr_t parent, bool fixed_size, const char *entry,
                                       char *err, size_t err_size);
 /* its host, for a test that drives it */
 editor_host_t *editor_window_host(editor_window_t *w);
