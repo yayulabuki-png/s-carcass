@@ -16,7 +16,7 @@ matching still require model-specific reference captures or hardware comparison.
 | `0x00–0x0f` | Uses one of eight user-defined CGRAM glyphs.  The low three bits select the CGRAM slot, so `0x00–0x07` and `0x08–0x0f` mirror the same eight slots. |
 | `0x10–0x1f` | Special symbols in the current host glyph map: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. Their exact per-module CGROM mapping is not verified. |
 | `0x20–0x7f` | ASCII punctuation, digits and letters, plus the right- and left-arrow glyphs at `0x7e` and `0x7f`. |
-| `0x80–0x9f` | Selected Japanese kanji in the shared fallback map; the XV-3080 L4052B1J000 chart marks this full range blank, so its renderer displays blanks here. |
+| `0x80–0x9f` | Selected Japanese kanji in the shared host fallback map; the exact L4052B1J000 character-ROM mapping is not verified. |
 | `0xa0` | Blank glyph. |
 | `0xa1–0xdf` | Half-width Katakana in the Shift-JIS code positions. |
 | `0xe0–0xff` | Greek, mathematical, and selected Latin symbols; `0xff` is the full-cell block. |
@@ -27,25 +27,24 @@ bottom row.  This lets the display renderer represent a 5×8 character cell with
 
 ## XV-3080 module-specific reference
 
-The XV-3080 service parts list identifies its fitted display as **L4052B1J000 with harness**. The module's
-manufacturer delivery specification includes a 16×16 display-font chart indexed by the upper and lower four
-bits of the character code. This is a model-specific reference for the XV-3080, rather than a generic HD44780
-font assumption.
+The XV-3080 service parts list identifies its fitted display as **L4052B1J000 with harness**. The publicly
+accessible [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf)
+states that the module has a 5×7 character-generator ROM with 192 glyphs and refers to an attached
+character-code / character-pattern table ("添付表参照").
 
-The chart's axes are explicit: the horizontal columns are the upper four code bits (b7–b4), and the vertical
-rows are the lower four bits (b3–b0). In that address layout, the complete columns for upper nibbles **0x8 and 0x9**
-are blank across all sixteen lower-nibble rows. The XV-3080 renderer now honours this verified part of the chart by
-blanking codes **0x80–0x9F** only for the L4052 display. The shared fallback glyph table remains unchanged for other
-models.
+However, the PDF currently available at that URL has 13 pages and does **not** contain the referenced glyph
+table. It contains the module specifications, electrical information, reset sequence, and mechanical drawings.
+The separate attachment containing the 192-glyph chart has not yet been located. Consequently, no code-range
+or individual-glyph conclusions can be made from that PDF alone.
 
-The remaining chart has **not yet been transcribed into a verified bitmap table**. The other code ranges still use the
-shared host glyph map; a complete model-specific implementation must transcribe and verify all occupied cells,
-including their five active columns, row order, code-point indexing, and reserved / blank positions, before replacing
-the remaining fallback glyphs.
+The XV-3080 renderer therefore continues to use the shared host glyph map, with no L4052-specific code overrides.
+The exact character-ROM contents and whether the installed module revision matches the documented ROM remain
+unverified. A model-specific implementation must wait for the actual character-pattern attachment or a reliable
+hardware capture / ROM reference.
 
 References:
 - [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
-- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — appendix, display font chart (16×16 code map).
+- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — identifies 192 5×7 ROM glyphs and refers to a separate character-pattern table; the retrieved PDF does not include that attachment.
 
 ## Model-specific verification status
 
