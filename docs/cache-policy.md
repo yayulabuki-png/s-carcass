@@ -56,9 +56,9 @@ images to CI caches or artifacts.
 
 - Keep the emulation core, host, editor, standalone frontend and plugin
   frontend in separate targets where the dependency graph permits it. Keep the
-  CLAP implementation in its own position-independent static target so CLAP
-  and the self-contained VST3 can link the same implementation without building
-  duplicate engine/editor objects.
+  CLAP implementation in its own position-independent object-library target
+  so CLAP and the self-contained VST3 can include the same compiled object
+  without building duplicate engine/editor objects.
 - A JavaScript/CSS/editor asset change should regenerate the editor bundle and
   relink the editor consumers, not force unrelated CPU/chip source files to
   recompile.
@@ -100,10 +100,10 @@ Do not commit generated dependency trees or compiler caches.
 The VST3 adapter patch at `patches/clap-wrapper-vst3-midi-bus.patch` documents
 per-model MIDI input/output bus routing and per-bus controller mapping in the
 pinned clap-wrapper release. The VST3 build must select the wrapper's
-`STATICALLY_LINKED_CLAP_ENTRY=1` mode and link the `scemu_clap_impl` static
-target into the VST3 module. This thick-wrapper path embeds the CLAP entry and
-engine code in the single `.vst3` file; an external `scemu.clap` must never be
-needed at runtime. The authoritative applier is
+`STATICALLY_LINKED_CLAP_ENTRY=1` mode and add the `scemu_clap_impl` object
+target directly to the VST3 module. This thick-wrapper path embeds the CLAP
+entry and engine code in the single `.vst3` file; an external `scemu.clap`
+must never be needed at runtime. The authoritative applier is
 `cmake/apply_clap_wrapper_midi_patch.cmake`: it applies exact checked source
 replacements after CMake restores only the five touched files from the pinned
 Git checkout. Keep the review patch and applier in sync, keep the operation
