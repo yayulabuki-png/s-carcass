@@ -45,9 +45,9 @@ static bool set_board_file(scemu_t *m, scemu_slot_kind_t kind, int slot, const c
 	size_t size;
 	void *image = scemu_file_load(path, &size);
 	const bool ok = image && scemu_set_board(m, kind, slot, image, size);
-	free(image);
 	if (!ok)
 		snprintf(err, err_size, "%s: %s", path, image ? scemu_error(m) : "cannot read");
+	free(image);
 	return ok;
 }
 
