@@ -16,7 +16,7 @@ matching still require model-specific reference captures or hardware comparison.
 | `0x00–0x0f` | Uses one of eight user-defined CGRAM glyphs.  The low three bits select the CGRAM slot, so `0x00–0x07` and `0x08–0x0f` mirror the same eight slots. |
 | `0x10–0x1f` | Special symbols in the current host glyph map: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. Their exact per-module CGROM mapping is not verified. |
 | `0x20–0x7f` | ASCII punctuation, digits and letters, plus the right- and left-arrow glyphs at `0x7e` and `0x7f`. |
-| `0x80–0x9f` | Selected Japanese kanji in the shared host fallback map; the exact L4052B1J000 character-ROM mapping is not verified. |
+| `0x80–0x9f` | Selected Japanese kanji in the shared host fallback map; the XV-3080 L4052B1J000 chart marks this entire code range blank, and the XV-3080 renderer now honors that range. |
 | `0xa0` | Blank glyph. |
 | `0xa1–0xdf` | Half-width Katakana in the Shift-JIS code positions. |
 | `0xe0–0xff` | Greek, mathematical, and selected Latin symbols; `0xff` is the full-cell block. |
@@ -34,10 +34,15 @@ It is a 16×16 character-code / glyph-pattern chart. The horizontal axis is the 
 axis is the lower four bits. Each address cell contains the module's printed dot pattern or an explicitly blank
 grid. The specification states that the module has 192 5×7 CGROM glyphs and eight programmable CGRAM glyphs.
 
-The chart has now been located and visually verified, but its 256 cells have **not yet been transcribed into a
-verified bitmap table**. The runtime therefore still uses the shared host glyph map. No particular range, including
-0x80–0x9F, should be labelled blank or replaced until the individual chart cells have been transcribed and checked
-against their address axes and 5×7 dot rows.
+The chart has now been located and its address axes have been read directly: upper four bits run horizontally
+and lower four bits vertically. The two complete columns for upper nibbles **0x8 and 0x9** contain only unlit
+grid cells in all sixteen lower-nibble rows. The XV-3080 renderer therefore treats **0x80–0x9F as blank**, while
+retaining the shared fallback glyphs for other models. Cursor underline and blink overlays remain independent of
+the character bitmap.
+
+The remaining occupied chart cells have **not yet been transcribed into a full verified bitmap table**. All other
+L4052 addresses still use the shared host glyph map pending a complete cell-by-cell transcription and cross-check
+against the chart's 5×7 dot rows.
 
 ### Verified L4052 physical geometry
 
@@ -53,14 +58,15 @@ and vertical dot fill ratios. Other model renderers retain their existing geomet
 ### Sitronix controller-ROM candidates
 
 The L4052B1J000 specification lists the controller-driver options **ST7063C, ST7066U**, without identifying
-which controller suffix / CGROM variant is fitted. A separate Sitronix ST7066U datasheet publishes three
-controller CGROM variants:
+which controller suffix / CGROM variant is fitted. The module-specific attached 16×16 character-pattern chart is
+the source for the verified L4052 code map; a separate Sitronix ST7066U datasheet publishes three controller CGROM variants:
 - **ST7066U-0A** — English / Japan.
 - **ST7066U-0B** — English / European.
 - **ST7066U-0E** — English / European.
 
 These controller tables are useful cross-check references, but they do not replace the L4052 module-specific
-attached chart and do not establish which suffix was installed in the XV-3080. The exact bitmap table still needs
+attached chart and do not establish which suffix was installed in the XV-3080. The verified 0x80–0x9F blank range
+comes from the L4052 chart, not from guessing the controller suffix. The remaining bitmap table still needs
 cell-by-cell transcription; the hardware suffix remains a separate identification question.
 
 References:
