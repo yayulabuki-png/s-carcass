@@ -172,7 +172,43 @@ jobs:
           test -s "$vst3"
 
           # The wrapper must bind to the CLAP entry compiled inside this VST3 module.
-          if ! nm -a "$vst3" | grep -Eq ' [A-Za-z] clap_entry$'; then
+          if ! nm -a "$vst3" | grep -E ' [A-Za-z] clap_entry
+            echo "VST3 does not contain the embedded clap_entry symbol"
+            exit 1
+          fi
+          if ! objdump -p "$vst3" | grep -F 'clap_entry' >/dev/null; then
+            echo "VST3 export table does not expose clap_entry"
+            exit 1
+          fi
+
+          # Only Windows OS/API-set imports are allowed. Reject companion CLAP, zlib,
+          # MinGW runtime and any other non-system DLL dependency.
+          mapfile -t imports < <(objdump -p "$vst3" | awk '/DLL Name:/ { print tolower($3) }')
+          if (("${#imports[@]}" == 0)); then
+            echo "VST3 import table is empty; unable to verify runtime dependencies"
+            exit 1
+          fi
+          for dll in "${imports[@]}"; do
+            case "$dll" in
+              api-ms-win-*.dll|kernel32.dll|user32.dll|gdi32.dll|ole32.dll|shell32.dll|shlwapi.dll|dwmapi.dll|opengl32.dll)
+                ;;
+              *)
+                echo "Unexpected non-system VST3 runtime dependency: $dll"
+                exit 1
+                ;;
+            esac
+          done
+          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\n'
+          printf '  %s\n' "${imports[@]}"
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+ >/dev/null; then
             echo "VST3 does not contain the embedded clap_entry symbol"
             exit 1
           fi
