@@ -27,6 +27,9 @@ permissions:
 jobs:
   detect:
     name: Detect Windows build inputs
+    concurrency:
+      group: windows-x64-detect-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
       build_required: ${{ steps.changes.outputs.build_required }}
@@ -54,23 +57,22 @@ jobs:
           done < <(find src/editor/js -type f -name '*.js' -print0 | sort -z)
           echo "Checked $count JavaScript modules."
 
-      - name: Restore last successful PR build marker
+      - name: Restore last detected PR build-input fingerprint
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v6
         with:
-          path: .pr-build-baseline
-          # The detector runs on Ubuntu while the build job runs on Windows.
-          enableCrossOsArchive: true
-          key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+          path: .pr-build-request
+          key: pr-build-request-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
           restore-keys: |
-            pr-build-baseline-${{ github.event.pull_request.number }}-
+            pr-build-request-${{ github.event.pull_request.number }}-
 
-      - name: Compare changed files with the last successful PR build
+      - name: Compare current PR build-input fingerprint
         id: changes
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           # Push events are already path-filtered to build inputs above.
@@ -79,37 +81,59 @@ jobs:
             exit 0
           fi
 
-          if [[ -s .pr-build-baseline ]]; then
-            read -r baseline_head baseline_base < .pr-build-baseline || :
-            # PowerShell writes CRLF on Windows; remove the trailing CR before comparing SHAs.
-            baseline_base="${baseline_base%$(printf '\015')}"
+          # Hash the exact tracked build-input tree. This lets a docs-only PR
+          # update compare equal to a source build that is still in progress.
+          input_tree="$(git ls-tree -r --full-tree "$HEAD_SHA" -- CMakeLists.txt .gitmodules cmake/ patches/ src/ thirdparty/ .github/workflows/)"
+          input_hash="$(printf '%s\n' "$input_tree" | sha256sum | awk '{print $1}')"
+
+          if [[ -s .pr-build-request ]]; then
+            read -r baseline_hash baseline_base baseline_head < .pr-build-request || :
+            # Keep compatibility with CRLF if a marker was written by PowerShell.
+            baseline_base="${baseline_base%$(printf '\\015')}"
           else
-            baseline_head=""
+            baseline_hash=""
             baseline_base=""
+            baseline_head=""
           fi
 
-          if [[ -n "$baseline_head" && "$baseline_base" == "$BASE_SHA" ]] \
-             && git cat-file -e "${baseline_head}^{commit}" 2>/dev/null \
-             && git merge-base --is-ancestor "$baseline_head" HEAD; then
-            diff_range="$baseline_head..HEAD"
+          build_required=false
+          if [[ -n "$baseline_hash" ]]; then
+            if [[ "$baseline_base" != "$BASE_SHA" || "$baseline_hash" != "$input_hash" ]]; then
+              echo "The PR build-input tree or base commit changed; the Windows job will run."
+              build_required=true
+            else
+              echo "Build inputs are unchanged since the latest PR build request; skipping the Windows compile."
+            fi
           else
+            # On the first PR run, compare against the base so a docs-only PR
+            # does not need a Windows runner.
             if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
               git fetch --no-tags origin "$BASE_SHA"
             fi
-            diff_range="$BASE_SHA...HEAD"
+            changed_files="$(git diff --name-only "${BASE_SHA}...$HEAD_SHA")"
+            echo "Comparing first PR build inputs against: ${BASE_SHA}...$HEAD_SHA"
+            printf '%s\n' "$changed_files"
+            if grep -Eq '^(CMakeLists\\.txt|\\.gitmodules|cmake/|patches/|src/|thirdparty/|\\.github/workflows/)' <<< "$changed_files"; then
+              echo "Build inputs changed; the Windows job will run."
+              build_required=true
+            else
+              echo "No build inputs changed; skipping the Windows compile."
+            fi
           fi
 
-          changed_files="$(git diff --name-only "$diff_range")"
-          echo "Comparing PR build inputs against: $diff_range"
-          printf '%s\n' "$changed_files"
+          echo "build_required=$build_required" >> "$GITHUB_OUTPUT"
+          # This records the most recently detected source tree, not a successful
+          # build. The detector is serialized above so a docs-only follow-up can
+          # see a code build request even while its Windows job is still running.
+          printf '%s %s %s\\n' "$input_hash" "$BASE_SHA" "$HEAD_SHA" > .pr-build-request
 
-          if grep -Eq '^(CMakeLists\.txt|\.gitmodules|cmake/|patches/|src/|thirdparty/|\.github/workflows/)' <<< "$changed_files"; then
-            echo "Build inputs changed; the Windows job will run."
-            echo "build_required=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No build inputs changed since the last successful build; skipping Windows compile."
-            echo "build_required=false" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Save current PR build-input fingerprint
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: .pr-build-request
+          key: pr-build-request-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+
 
   build:
     needs: detect
@@ -291,21 +315,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Record successful PR build baseline
-        if: success() && github.event_name == 'pull_request'
-        shell: pwsh
-        env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Set-Content -Encoding ascii -Path .pr-build-baseline -Value "$env:PR_HEAD_SHA $env:PR_BASE_SHA"
-
-      - name: Save successful PR build baseline
-        if: success() && github.event_name == 'pull_request'
-        uses: actions/cache/save@v6
-        with:
-          path: .pr-build-baseline
-          # Match the Ubuntu detector's cross-OS cache version.
-          enableCrossOsArchive: true
-          key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
