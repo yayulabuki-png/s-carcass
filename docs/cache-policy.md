@@ -144,30 +144,29 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build is **Run #126** (PR head
-`489f65c9b71139cc263820c07695740a97d63583`). All three build caches were
-restored before the Release configure: the compiler cache and MSYS2 package
-cache through their restore keys, and the pinned CMake dependency sources
-through the primary key. The successful job completed all 335 Ninja build
+The latest verified Windows x64 build is **Run #129** (PR head
+`1449563f8113535ade6adc38a03cb1a9edb55f90`). All three build caches were
+restored before the Release configure: ccache and the pinned CMake dependency
+source tree through their toolchain restore keys, and the MSYS2 package cache
+through its package cache. The successful job completed all 335 Ninja build
 steps for the Standalone GUI, CLI, CLAP plugin and self-contained single-file
 VST3 module, checked the Windows PE subsystem IDs (`scgui.exe` = GUI 2;
 `scemu-cli.exe` = console 3), and verified the VST3's embedded
 `clap_entry` and system-only runtime imports. The compiler cache reported
-**10,922 hits from 11,298 cacheable calls (96.67%; 376 misses; 100%
+**11,222 hits from 11,598 cacheable calls (96.76%; 376 misses; 100%
 cacheable)** after the build, with a cache size of 0.2 / 2.0 GiB (9.58%).
-The four-file artifact was verified at 82,912,526 bytes with SHA-256
-`7df976f06298be950c3b40aecc62fabcdbb9125bb7409ff6e1dfb8359ee2f022`.
-After download, ZIP integrity and its four files were checked:
-`carcass.vst3` (39,905,438 bytes), `scemu.clap` (36,203,376 bytes),
-`scemu-cli.exe` (34,836,049 bytes) and `scgui.exe` (36,082,265 bytes).
-[Run #126](https://github.com/yayulabuki-png/s-carcass/actions/runs/52493228675)
-· [Run #126 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52493228675/artifacts/18132843399).
+The four-file artifact is 82,912,525 bytes and GitHub reports SHA-256
+`49147a0a536c35830061c9f4faa156cb0f4b0a04835d8f9eb9b1039524bb7706`.
+[Run #129](https://github.com/yayulabuki-png/s-carcass/actions/runs/52497066456)
+· [Run #129 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52497066456/artifacts/18134681515).
 
-Run #126 restored the prior compiler, dependency-source and MSYS2 package
-caches, then saved the compiler cache and successful PR build marker only
-after the Windows build, PE/VST3 checks and artifact upload all passed. The
-measured figures describe this completed build; they are not a promised
-future cache hit rate.
+Run #129 validates the Windows x64-only CMake guard, native Windows PUGL and
+file-dialog configuration, the four application/plugin outputs, PE subsystem
+checks and self-contained VST3 imports. It restored the prior compiler,
+dependency-source and MSYS2 package caches, then saved the updated caches and
+successful PR build marker only after all build, verification and artifact
+steps passed. The measured cache figures describe this completed build; they
+are not a promised future hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
