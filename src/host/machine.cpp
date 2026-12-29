@@ -1969,8 +1969,8 @@ bool scmachine_number(scmachine_t *mc, const char *name, int *value)
 	return has;
 }
 
-/* the unit's display for the editor's glass (host/glass.h), its selected character alternating blank/display every
- * 379.2 ms at the emulated 270 kHz controller clock; drawn again only where the display or drawing has changed */
+/* the unit's display for the editor's glass (host/glass.h), its selected character alternating full-block/display
+ * every 379.2 ms at the emulated 270 kHz controller clock; drawn again only where the display or drawing has changed */
 bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, uint8_t *rgba, int *width, int *height)
 {
 	struct timespec now;
