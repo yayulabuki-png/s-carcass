@@ -497,8 +497,8 @@ void Sed1335::frame(uint32_t sample_rate)
 	if (fc < 2 && !blocks_flash)
 		return;
 
-	/* One SED1335 display frame is 9 * [TC/R] * [L/F] oscillator clocks.  The
-	 * accumulator keeps the controller clock independent of the audio sample rate. */
+	/* One SED1335 display frame is (9 * [TC/R] + 1) * [L/F] oscillator clocks.
+	 * The accumulator keeps the controller clock independent of the audio sample rate. */
 	const uint64_t clocks_per_frame = (9ull * ((uint64_t)tcr + 1) + 1) * ((uint64_t)lf + 1);
 	const uint64_t threshold = clocks_per_frame * sample_rate;
 	const uint64_t accumulated = flash_accumulator + SED1335_OSCILLATOR_HZ;
