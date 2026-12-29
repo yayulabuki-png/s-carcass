@@ -279,6 +279,7 @@ void Sed1335::reset()
 	flash_generation++;
 	flash_phase = 0;
 	flash_accumulator = 0;
+	scan_accumulator = 0;
 	generation++;
 }
 
@@ -304,6 +305,7 @@ void Sed1335::write_command(uint8_t data)
 		sleeping = false;
 		flash_accumulator = 0;
 		flash_phase = 0;
+		scan_accumulator = 0;
 		generation++;
 		break;
 	case COMMAND_SLEEP_IN:
@@ -358,8 +360,8 @@ void Sed1335::data_write(uint8_t data)
 			wf = data >> 7;
 			break;
 		case 2: fy = (data & 15) + 1; break;
-		case 3: cr = data; break;
-		case 4: tcr = data; flash_accumulator = 0; break;
+		case 3: cr = data; scan_accumulator = 0; break;
+		case 4: tcr = data; flash_accumulator = 0; scan_accumulator = 0; break;
 		case 5: lf = data; flash_accumulator = 0; break;
 		case 6: ap = (ap & 0xff00) | data; break;
 		case 7: ap = (ap & 0x00ff) | (data << 8); break;
@@ -484,15 +486,27 @@ uint8_t Sed1335::data_read()
 
 uint8_t Sed1335::status() const
 {
-	(void)this;
-	return 0x40;
+	if (!display_on || sleeping)
+		return 0x40;
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
+	const uint64_t display_clocks = 9ull * ((uint64_t)cr + 1);
+	return display_clocks < line_clocks && scan_accumulator >= (display_clocks << 32) ? 0x40 : 0x00;
 }
 
 void Sed1335::frame(uint32_t sample_rate)
 {
-	if (!sample_rate || !display_on || sleeping)
+	if (!sample_rate || sleeping)
 		return;
 
+	/* D6 is HIGH during the horizontal retrace at the end of each line. Keep
+	 * its 10 MHz scan phase in Q32 oscillator clocks, independent of audio rate. */
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
+	const uint64_t line_period = line_clocks << 32;
+	const uint64_t scan_step = (SED1335_OSCILLATOR_HZ << 32) / sample_rate;
+	scan_accumulator = (scan_accumulator + scan_step) % line_period;
+
+	if (!display_on)
+		return;
 	const bool blocks_flash = (fp & 3u) >= 2u || ((fp >> 2) & 3u) >= 2u || ((fp >> 4) & 3u) >= 2u;
 	if (fc < 2 && !blocks_flash)
 		return;
@@ -706,5 +720,6 @@ void Sed1335::state(StateRegistry *reg)
 	reg->retired(34);
 	reg->var(state_hint(35), flash_phase);
 	reg->var(state_hint(36), flash_accumulator);
+	reg->var(state_hint(37), scan_accumulator);
 }
 }

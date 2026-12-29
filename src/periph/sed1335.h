@@ -64,6 +64,7 @@ public:
 	uint32_t flash_generation;
 	uint32_t flash_phase;
 	uint64_t flash_accumulator;
+	uint64_t scan_accumulator;
 	uint16_t mask;
 };
 

@@ -57,7 +57,10 @@ underline is drawn separately. The bitmap renderer instead consumes the machine'
 frames come from the same Epson SED1335 controller model.  Its external character-generator ROM and
 character-generator RAM use an 8-byte character stride for `M2=0` and a 16-byte stride for `M2=1`;
 the matching row mask selects 8 or 16 scan rows.  CGRAM2 also applies the controller's `M1` bit-6
-correction.  Its scan clock advances once per emulated sample, using
+correction.  The D6 status flag is low while the controller scans visible character clocks
+and high during horizontal retrace at each line's end. Its phase is advanced at the emulated
+sample cadence, so status changes are quantized to sample boundaries rather than individual CPU
+bus cycles. Its scan clock advances once per emulated sample, using
 `((9 × [TC/R]) + 1) × [L/F]` oscillator clocks per frame (`[TC/R] = TC/R + 1`,
 `[L/F] = L/F + 1`).  Cursor flashing follows the controller's `/32` and `/64` modes with an
 approximately 70% on duty cycle; screen blocks follow `/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
