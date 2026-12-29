@@ -21,6 +21,7 @@ on:
       - 'CMakeLists.txt'
       - '.gitmodules'
       - 'cmake/**'
+      - 'patches/**'
       - 'src/**'
       - 'thirdparty/**'
       - '.github/workflows/**'
