@@ -1,5 +1,39 @@
 # Drawing the display
 
+The editor draws the display the emulated unit actually exposes, rather than substituting a static screen image.  The
+host separates three kinds of display: a character glass backed by DDRAM/CGRAM, a pixel-addressed bitmap, and the
+Sound Canvas glass whose character cells and level-bar segments are wired to particular positions on a custom panel.
+
+## Model display hardware
+
+The following dimensions are the hardware's logical display dimensions, not the size of the editor's panel artwork.
+The model table in `src/host/glass.cpp` selects the corresponding renderer.
+
+| Model | Hardware display | Renderer | Notes |
+|---|---|---|---|
+| JV-1080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit character LCD; service notes identify the LCD unit as DMC2079 NBU-LY-B-4. |
+| JV-2080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD; service notes identify the LCD unit as RCM6027T-1A. |
+| XV-3080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit 40-character, 2-line display. |
+| XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD. |
+
+The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
+and cursor/blink state.  Character codes outside CGRAM use the host's 5×7/eighth-row glyph table in
+`src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
+`scemu_bitmap()`; it does not convert the graphic display into text.
+
+The panel strip's `glassH` setting controls the compact panel drawing's layout only.  It does not change the
+hardware resolution or the bitmap's aspect ratio.  The full-panel glass is placed over the panel artwork, while the
+compact view presents the same machine display at a size appropriate to the strip.
+
+Hardware references:
+
+- [JV-1080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-1080_SERVICE_NOTES.pdf) — display unit and 40×2 character LCD specification.
+- [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) and [Roland's JV-2080 product page](https://www.roland.com/global/products/jv-2080/) — RCM6027T-1A and 320×80 graphic LCD.
+- [XV-3080 Owner's Manual](https://static.roland.com/assets/media/pdf/XV-3080_OM.pdf) — 40-character, 2-line backlit LCD.
+- [Roland XV Catalog](https://cdn.roland.com/assets/media/pdf/XVCatalog.pdf) — XV-5080 320×80-dot graphic backlit LCD.
+
+## Sound Canvas displays
+
 The SC-88 family's and the SC-55mkII's display is a custom glass (Roland's RCM2024T) driven by an
 HD44780-compatible controller in 2-line × 40-character mode.  `scemu_lcd()` hands the host the
 controller's memory: `ddram[0..39]` is line 0, `ddram[40..79]` is line 1, `cgram` holds the eight
@@ -10,7 +44,7 @@ the controller's display flag and `changed` is set whenever any of it was writte
 Only some cells are wired to segments on the glass.  A cell is a 5×7 character (row 7 of a pattern is
 never visible) unless noted.
 
-## Line 0
+### Line 0
 
 | cells | segments |
 |---|---|
@@ -20,7 +54,7 @@ never visible) unless noted.
 | 20-23 | the upper halves of the 16 level bars (see below) |
 | 24-39 | not wired |
 
-## Line 1
+### Line 1
 
 | cells | segments |
 |---|---|
@@ -35,21 +69,21 @@ never visible) unless noted.
 | 20-23 | the lower halves of the 16 level bars |
 | 24-39 | not wired |
 
-## The level bars
+### The level bars
 
 Sixteen bars of sixteen segments each, one per part.  Cells 20-23 of each line are drawn with their
-CGRAM patterns; column x of cell 20 + k is bar 5k + x (bars 0-15, so cell 23 uses columns 0 only),
-and pattern row y is segment y of the upper half (line 0) or 8 + y of the lower half (line 1), counted
-from the top.  The firmware fills the patterns so a bar's lit segments run from the bottom.
+CGRAM patterns; column x of cell 20 + k is bar 5k + x (bars 0-15, so cell 23 uses columns 0 only), and
+pattern row y is segment y of the upper half (line 0) or 8 + y of the lower half (line 1), counted from the top.
+The firmware fills the patterns so a bar's lit segments run from the bottom.
 
-## Characters
+### Characters
 
 Codes 0-7 are the CGRAM patterns; everything else is a character of the module's own generator, which
 is not a Hitachi one.  The firmwares write ASCII, and two codes beside it: `0x11` is `±`, the first
 character of the SC-88 family's KEY SHIFT field while the shift is zero, and `0x1a` is the `Ⅱ` the
 SC-55mkII writes in `SC-55 mkⅡ` all through its boot.
 
-## Geometry
+### Geometry
 
 Positions in the driver's 720 × 272 rendering of the glass, for a host that wants the same look:
 
