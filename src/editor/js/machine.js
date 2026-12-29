@@ -1246,17 +1246,17 @@ function problem(ctx) {
 // model's set found or what it lacks, its profiles and a new one
 // a set's file by its role, as the page names it
 const roleName = (role) => (role === 'cpu' ? 'CPU’s ROM' : role === 'program' ? 'Program ROM' : role === 'tone' ? 'Tone flash'
-	: role === 'wave' ? 'Joined wave ROMs' : role.replace(/^wave(\d+)$/, 'Wave ROM $1'));
+	: role === 'wave' ? 'Whole wave ROM set' : role.replace(/^wave(\d+)$/, 'Wave ROM $1'));
 // a set's files, a path of their own each standing in for the one in the set (`own` the paths as edited, `base` the
 // folder relative paths are in, `dir` where the set is)
 const fileRows = (ctx, files, own, base, dir, key, set) => files.map((f) => {
-	const joined = f.role === 'wave';
-	const detail = joined ? 'all chips concatenated in board order' : f.name;
-	const placeholder = joined ? 'optional: one file with all wave chips concatenated' : `else ${dir}/${f.name}`;
+	const wholeWave = f.role === 'wave';
+	const detail = wholeWave ? (f.name || 'complete set file; format is model-specific') : f.name;
+	const placeholder = wholeWave ? 'optional: complete wave-set file' : `else ${dir}/${f.name}`;
 	return h('div', { class: 'ctl romfile' },
 		h('label', {}, roleName(f.role), h('span', { class: 'hint' }, ` · ${detail}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
 		pathRow(h('input', { type: 'text', value: own[f.role] || '', placeholder, spellcheck: 'false',
-			title: joined ? 'One file containing every wave chip, concatenated in board order' : `A file of its own for the ${roleName(f.role)}, whatever its name`,
+			title: wholeWave ? 'One file containing the complete wave set; the required format is model-specific (see the ROM guide)' : `A file of its own for the ${roleName(f.role)}, whatever its name`,
 			oninput: (e) => edit(`${key} ${f.role}`, () => set(f.role, e.value)) }),
 		{ kind: 'open', title: roleName(f.role), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v)));
 });
