@@ -74,6 +74,9 @@ images to CI caches or artifacts.
   a compatible cache version across operating systems. This setting applies
   only to the tiny text marker; the compiler and dependency caches remain
   Windows/UCRT64-specific.
+- The marker is stored as one newline-terminated ASCII line. Bash reads it
+  with EOF-tolerant handling so a missing trailing newline cannot fail the
+  detector under `set -e`.
 - When no marker exists, the detector falls back to the base-to-head PR diff
   and errs on the side of building. If the base SHA changes or the previous
   head is no longer an ancestor, it also falls back to the full PR diff.
