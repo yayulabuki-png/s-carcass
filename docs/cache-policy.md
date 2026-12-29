@@ -625,6 +625,16 @@ their own Windows build before they are recorded as verified.
   The Windows build job was skipped. This confirms that a docs-only follow-up
   does not restart or cancel the last successful Windows source build.
 - [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426).
+- Run #243 repeated the same unchanged-fingerprint check at PR head
+  `bb10d05c9b930a85abf3ead2af815aa478a677e5`; all **147 JavaScript modules**
+  parsed successfully, `build_required=false` was emitted, and Windows was
+  skipped.
+- [Run #243](https://github.com/yayulabuki-png/s-carcass/actions/runs/52635790102).
+- Run #244 repeated the detector check after the XV-3080 LCD-path note at PR
+  head `0f34f1749ddb965eff254b4bb81f324b2feb6dbd`. It again parsed all **147
+  JavaScript modules**, restored the previous fingerprint, emitted
+  `build_required=false`, and skipped the Windows job.
+- [Run #244](https://github.com/yayulabuki-png/s-carcass/actions/runs/52636250391).
 
 - Run #242 repeated the check after the subsequent LCD evidence/documentation
   update at PR head `4b2db8e0e518d8e04b80e57ecd4d2d05b249888f`. It again parsed
