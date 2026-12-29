@@ -42,6 +42,20 @@ static constexpr char L4052_FONT_DATA[] =
 static_assert(sizeof(L4052_FONT_DATA) - 1 == 192 * 7,
               "L4052 font table must contain 192 seven-row glyphs");
 
+constexpr bool l4052_font_data_is_valid() noexcept
+{
+    for (std::size_t i = 0; i < sizeof(L4052_FONT_DATA) - 1; i++)
+    {
+        const char value = L4052_FONT_DATA[i];
+        if (!((value >= '0' && value <= '9') || (value >= 'A' && value <= 'V')))
+            return false;
+    }
+    return true;
+}
+
+static_assert(l4052_font_data_is_valid(),
+              "L4052 font data must contain only five-bit base-32 row values");
+
 constexpr uint8_t l4052_decode_row(char value) noexcept
 {
     return value >= '0' && value <= '9'
