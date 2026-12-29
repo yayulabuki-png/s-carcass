@@ -157,6 +157,10 @@ VST3 module, checked the Windows PE subsystem IDs (`scgui.exe` = GUI 2;
 cacheable)** after the build, with a cache size of 0.2 / 2.0 GiB (9.58%).
 The four-file artifact is 82,912,525 bytes and GitHub reports SHA-256
 `49147a0a536c35830061c9f4faa156cb0f4b0a04835d8f9eb9b1039524bb7706`.
+The downloaded ZIP passed its integrity check and contains exactly
+`scgui.exe` (36,082,265 bytes), `scemu-cli.exe` (34,836,049 bytes),
+`scemu.clap` (36,203,376 bytes) and `carcass.vst3` (39,905,438 bytes).
+No ROM images or ROM-derived data are present in this artifact.
 [Run #129](https://github.com/yayulabuki-png/s-carcass/actions/runs/52497066456)
 · [Run #129 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52497066456/artifacts/18134681515).
 
