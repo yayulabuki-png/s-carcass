@@ -110,6 +110,11 @@ static const key_name_t JV2080_KEYS[] = {
 	{ "efx", SCEMU_BUTTON_EFFECTS }, { "category", SCEMU_BUTTON_PATCH_FINDER },
 };
 
+/* The SC-880 prints MFX beside the display; its shared effects button is named differently on other models. */
+static const key_name_t SC880_KEYS[] = {
+	{ "mfx", SCEMU_BUTTON_EFFECTS },
+};
+
 #define COUNT(a) (int)(sizeof(a) / sizeof((a)[0]))
 
 /* each model's own names for its keys, by its series (a series of "SC-" names every Sound Canvas) or by its name; and
@@ -141,8 +146,9 @@ static const key_name_t W01_KEYS[] = {
 
 static const model_keys_t OWN_KEYS[] =
 {
-	KEYS("SD", NULL, SD_KEYS), KEYS("SC-", NULL, SC_KEYS), KEYS(NULL, "jd990", JD_KEYS),
-	KEYS(NULL, "jv2080", JV2080_KEYS), KEYS("M1", NULL, M1_KEYS), KEYS("01/W", NULL, W01_KEYS),
+	KEYS("SD", NULL, SD_KEYS), KEYS(NULL, "sc880", SC880_KEYS), KEYS("SC-", NULL, SC_KEYS),
+	KEYS(NULL, "jd990", JD_KEYS), KEYS(NULL, "jv2080", JV2080_KEYS),
+	KEYS("M1", NULL, M1_KEYS), KEYS("01/W", NULL, W01_KEYS),
 };
 
 static const model_keys_t ALIASES[] =
