@@ -224,6 +224,8 @@ SR-JV80 boards are 2–8 MiB in 512 KiB steps. SRX boards are 32 MiB. These imag
 
 Profile assignments are kind-qualified: `srjv80:E` is the JV-2080's fifth SR-JV80 slot, while `srx:E` is an XV model's first SRX slot. The shared letter does not make these interchangeable. Progress messages derive the displayed letter from the board kind and its slot number, so JV-2080 SR-JV80 slots E–H remain in range.
 
+When a board image's metadata identifies its kind, loading checks that the file is assigned to the matching socket type and that any model-specific card restriction is satisfied. Unrecognized raw images remain accepted for compatibility; the emulated board still validates the socket and image size.
+
 The supplied JV/XV reference archives contain base-machine ROMs only; they do not include fitted SR-JV80 or SRX boards. A board can still be selected separately from the board-image collection or a profile path.
 
 ## JD-990

@@ -39,9 +39,45 @@ static bool filled(const char *path)
 	return path && path[0] && stat(path, &st) == 0 && st.st_size > 0;
 }
 
+/* A recognized image must agree with the slot kind and any model-specific card restriction. Unknown raw
+ * images remain accepted for backwards compatibility; the board's own size and socket checks still apply. */
+static const char *slot_kind_name(scemu_slot_kind_t kind)
+{
+	switch (kind)
+	{
+	case SCEMU_SLOT_SRJV80: return "SR-JV80";
+	case SCEMU_SLOT_SRX: return "SRX";
+	case SCEMU_SLOT_PCM: return "PCM card";
+	}
+	return "board";
+}
+
+static bool board_file_matches(scemu_t *m, scemu_slot_kind_t kind, const char *path, char *err, size_t err_size)
+{
+	scemu_board_info_t info;
+	if (!scemu_board_identify_file(path, &info))
+		return true;
+	if (info.kind != kind)
+	{
+		snprintf(err, err_size, "%s: this is a %s image, not a %s image", path, slot_kind_name(info.kind),
+		         slot_kind_name(kind));
+		return false;
+	}
+	const char *model = scemu_model(m);
+	if (info.label[0] && !scemu_board_fits(model, info.label))
+	{
+		const char *name = info.title[0] ? info.title : info.name[0] ? info.name : info.label;
+		snprintf(err, err_size, "%s: %s is not compatible with the %s", path, name, scemu_model_title(model));
+		return false;
+	}
+	return true;
+}
+
 /* an image from a file into a socket, the PCM card's or a board's */
 static bool set_board_file(scemu_t *m, scemu_slot_kind_t kind, int slot, const char *path, char *err, size_t err_size)
 {
+	if (!board_file_matches(m, kind, path, err, err_size))
+		return false;
 	size_t size;
 	void *image = scemu_file_load(path, &size);
 	const bool ok = image && scemu_set_board(m, kind, slot, image, size);
