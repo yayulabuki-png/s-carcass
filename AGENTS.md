@@ -1,5 +1,10 @@
 # Repository instructions for AI coding agents
 
+## Platform scope
+
+The supported application target is **Windows x64 only**. Do not add Linux, macOS or WebAssembly product build jobs, release artifacts or platform-specific dependencies. The Ubuntu PR change-detector job is an allowed CI helper only; it must never become an application build or test job. Keep all application compilation and deliverables on Windows x64.
+
+
 Before changing code, inspect the relevant existing implementation and keep
 changes scoped to the user's active request. Do not substitute status reports
 for repository changes.
