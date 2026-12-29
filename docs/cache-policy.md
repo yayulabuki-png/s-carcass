@@ -258,3 +258,21 @@ No ROM images or ROM-derived data are included.
   are included.
 - [Run #140](https://github.com/yayulabuki-png/s-carcass/actions/runs/52510344260)
   · [Run #140 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52510344260/artifacts/18140836329).
+
+## Latest verified Windows x64 build — Run #156
+- Run #156 built the SED1335 cursor/screen-block flash timing and save-state compatibility changes at PR head
+  `36cef2c22f71a3e5cdb2f2d0ec6c01a987217998`. All **335 Ninja tasks** completed.
+  Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
+  `scemu-cli.exe` subsystem 3 (console); the VST3 check confirmed its embedded
+  `clap_entry` and system-only imports.
+- The compiler cache, pinned CMake dependency cache and MSYS2 package cache
+  were restored. ccache finished at **13,010 hits from 13,698 cacheable calls
+  (94.98%; 688 misses; 100% cacheable)**, using 0.2 / 2.0 GiB (10.69%).
+- Artifact: **82,914,925 bytes**, SHA-256
+  `120455f92af652d62866488ddcf51ae1593f3996b788c87b8ea5729f7d599dab`.
+  It contains exactly `carcass.vst3` (39,901,284 bytes),
+  `scemu-cli.exe` (34,831,868 bytes), `scemu.clap` (36,200,336 bytes)
+  and `scgui.exe` (36,077,707 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #156](https://github.com/yayulabuki-png/s-carcass/actions/runs/52516620407)
+  · [Run #156 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52516620407/artifacts/18141009570).
