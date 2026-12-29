@@ -198,3 +198,24 @@ inputs, re-check the replacements against the pinned upstream source, and
 verify clean and cache-restored configure paths. If this policy changes, update the CI configuration and the build guide
 in the same change. This policy takes precedence over ad-hoc cache advice in old
 commit messages.
+
+
+The latest verified Windows x64 build is **Run #135** (PR head
+`5da49524873e80ae700d17d6b953352e1b80243c`). The MSYS2 UCRT64 package,
+compiler and pinned CMake dependency caches were restored before configuration.
+All **335 Ninja build steps** completed, including the Standalone GUI, CLI,
+CLAP module and self-contained VST3. The Windows PE checks reported
+`scgui.exe` subsystem 2 (GUI) and `scemu-cli.exe` subsystem 3 (console);
+the VST3 check confirmed its embedded `clap_entry` and system-only imports.
+The compiler cache reported **11,820 hits from 12,198 cacheable calls
+(96.90%; 378 misses; 100% cacheable)** after the build, at 0.2 / 2.0 GiB
+(9.58%).
+
+The four-file ZIP is **82,912,913 bytes** with SHA-256
+`6aeaa1e342e06d7a5446c3ea758f93c868e32ea67d9ff5491512b7f84b8a6e34`.
+Its downloaded copy passed ZIP integrity verification and contains exactly
+`scgui.exe` (36,082,872 bytes), `scemu-cli.exe` (34,836,656 bytes),
+`scemu.clap` (36,203,471 bytes) and `carcass.vst3` (39,906,557 bytes).
+No ROM images or ROM-derived data are included.
+[Run #135](https://github.com/yayulabuki-png/s-carcass/actions/runs/52506329161)
+· [Run #135 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52506329161/artifacts/18138856761).
