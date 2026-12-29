@@ -110,16 +110,17 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build (#46, commit
-`27c38b7f798e132ae7c537036cd1ed0263a430ab`) restored both compiler and
-CMake dependency caches. The compiler cache reported **790 hits from 1,098
-cacheable calls (71.95%)** after the build. The dependency source cache restored
-the previous compatible cache entry via its restore prefix and saved the
-current key after the build. The successful job configured and linked the
-Standalone GUI, CLI, CLAP plugin and single-file VST3 module, then collected
-all four required binaries into its artifact. These are measured results for
-that run, not a promised hit rate or a substitute for the next run's own
-statistics.
+The latest verified Windows x64 build (#49, commit
+`c07fb2c871b148da28f6fcc276b496bc3cc72903`) restored the compiler,
+CMake dependency-source and MSYS2 package caches. After the build, the
+compiler cache reported **1,387 hits from 1,698 cacheable calls (81.68%)**.
+The dependency-source cache restored the prior compatible source tree and
+saved the key for the current CMake/dependency/patch inputs. The successful
+job linked the Standalone GUI, CLI, CLAP plugin and single-file VST3 module,
+then collected all four binaries into its artifact. Direct inspection of
+the produced Windows PE headers confirmed `scgui.exe` uses subsystem 2
+(Windows GUI) while `scemu-cli.exe` uses subsystem 3 (Windows CUI).
+These are measured results for run #49, not a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful

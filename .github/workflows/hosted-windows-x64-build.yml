@@ -103,6 +103,45 @@ jobs:
         shell: msys2 {0}
         run: cmake --build build --parallel
 
+      - name: Verify Windows executable subsystems
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-PeSubsystem([string]$Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            if ($bytes.Length -lt 0x40 -or [BitConverter]::ToUInt16($bytes, 0) -ne 0x5A4D) {
+              throw "$Path is not a valid Windows PE executable (missing MZ header)"
+            }
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($peOffset -lt 0x40 -or $peOffset + 24 + 70 -gt $bytes.Length) {
+              throw "$Path has an invalid or truncated PE header"
+            }
+            if ([System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4) -ne "PE`0`0") {
+              throw "$Path is missing the PE signature"
+            }
+            $optionalHeader = $peOffset + 24
+            $magic = [BitConverter]::ToUInt16($bytes, $optionalHeader)
+            if ($magic -ne 0x10B -and $magic -ne 0x20B) {
+              throw "$Path has an unsupported PE optional-header format: 0x$($magic.ToString('X'))"
+            }
+            return [BitConverter]::ToUInt16($bytes, $optionalHeader + 68)
+          }
+          $guiPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scgui.exe' | Select-Object -First 1).FullName
+          $cliPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scemu-cli.exe' | Select-Object -First 1).FullName
+          if (-not $guiPath -or -not $cliPath) {
+            throw 'Could not find both scgui.exe and scemu-cli.exe to verify their PE subsystems'
+          }
+          $guiSubsystem = Get-PeSubsystem $guiPath
+          $cliSubsystem = Get-PeSubsystem $cliPath
+          Write-Host "scgui.exe PE subsystem: $guiSubsystem (expected 2 = Windows GUI)"
+          Write-Host "scemu-cli.exe PE subsystem: $cliSubsystem (expected 3 = Windows CUI)"
+          if ($guiSubsystem -ne 2) {
+            throw "scgui.exe must use the Windows GUI subsystem (2); found $guiSubsystem"
+          }
+          if ($cliSubsystem -ne 3) {
+            throw "scemu-cli.exe must remain a Windows console application (3); found $cliSubsystem"
+          }
+
       - name: Show compiler cache result
         if: always()
         shell: msys2 {0}
