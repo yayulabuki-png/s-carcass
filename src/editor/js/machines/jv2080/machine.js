@@ -12,6 +12,25 @@ import { jv2080 as strip } from './strip.js';
 const GROUPS = 'ABCDE';
 const SOCKETS = 'abcdefgh';
 
+// The JV-2080 has its own six soft keys and EFX control; do not inherit JV-1080-only
+// shortcuts for F7/F8, ENTER, PALETTE, PARAMETER or SOUND A-D.
+const KEYS = `
+ctrl+g = shift+perform
+f1 = f1
+f2 = f2
+f3 = f3
+f4 = f4
+f5 = f5
+f6 = f6
+backspace = exit
+ctrl+f = efx
+escape = system
+ctrl+u = utility
+ctrl+d = part-range
+shift+p = preset
+shift+x = exp
+`;
+
 export const jv2080 = {
 	...jv1080,
 	id: 'jv2080',
@@ -62,7 +81,7 @@ export async function readJV2080(model, cards, say = () => {}) {
 // the JV-2080: the JV-1080's pages over its own map (more at each block's end: three EFX in a performance, a part's
 // EFX select, a patch's category and clock source), five preset groups and eight sockets (machine.js); its
 // presets' categories in the library's finder
-export const machine = { ...JV1080, id: 'jv2080', title: 'JV-2080', strip, family: jv2080, tables: readJV2080, txEditName: 'Tx Edit Data (SYSTEM)',
+export const machine = { ...JV1080, id: 'jv2080', title: 'JV-2080', keys: KEYS, strip, family: jv2080, tables: readJV2080, txEditName: 'Tx Edit Data (SYSTEM)',
 	kinds: { ...JV1080_KINDS }, systemControls: [1, 2].map((c) => `System control source ${c}`),
 	// a name read takes a patch's whole common: its category is at the end of it
 	nameBytes: { PATCHES: 74, PERFORMANCES: 12, 'RHYTHM SETS': 12 },
