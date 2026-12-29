@@ -2,13 +2,21 @@
 
 `scemu.clap` is the emulator as a CLAP instrument, one per model: every emulated machine appears in the host's
 instrument list as a plugin of its own (`net.superctr.sound-carcass.sc88pro`, `...xv5080` and so on), each running
-its own firmware on its own emulated board, with the player's editor as its window.
+its own firmware on its own emulated board, with the player's editor as its window. The optional `scemu.vst3`
+package exposes those same model descriptors to VST3 hosts by wrapping this CLAP module; it does not fork or
+reimplement the audio engine.
 
 ## Installing
 
 The build makes `scemu.clap` beside the other tools (`-DSCEMU_BUILD_PLUGIN=OFF` leaves it out).  Put it where the
 host looks: `~/.clap/` or `/usr/lib/clap/` on Linux, `%COMMONPROGRAMFILES%\CLAP` on Windows.  A host that runs in a
 sandbox (Flatpak) has to be allowed to see that folder and the ROMs.
+
+When `SCEMU_BUILD_VST3=ON` (the default with the plugin enabled), the build also makes `scemu.vst3`.
+Install it in the host's VST3 directory **and keep the matching `scemu.clap` installed in a standard CLAP
+directory**: the VST3 adapter loads the same-basename CLAP module at runtime. Installing only the VST3 wrapper is
+not sufficient. Every CLAP model descriptor is registered as its own VST3 instrument class in the bundle.
+On Windows, the build emits a single-file `.vst3` module alongside `scemu.clap`.
 
 The ROM sets are found as the player finds them (`roms.md`), from the player's settings (`~/.config/scemu/settings.conf`,
 `%APPDATA%\scemu\settings.conf` on Windows), the `roms` folder beside them and `~/.mame/roms`; the MACHINE page's ROM SETS changes those settings for the
@@ -32,8 +40,10 @@ player and the plugin alike.  An instrument whose set is not there says so in it
   Expansion boards that have moved are found again by their contents.
 - **Category**: the samplers (the S-7xx) as samplers, the rest as synthesizers.
 
-The host may run at any rate; the plugin converts from the machine's own.  The machine loads when the host activates
-the instrument or opens its window, and an offline render waits for it.
+The host may run at any rate; the plugin converts from the machine's own. The machine loads when the host activates
+the instrument or opens its window, and an offline render waits for it. The VST3 adapter forwards the host's MIDI
+and SysEx events through CLAP's event path and translates the machine's MIDI/SysEx output back to VST3 events;
+the original CLAP engine remains the real-time processor.
 
 ## Disks
 
@@ -47,14 +57,22 @@ without its disks.  A disk or CD whose file is gone leaves its drive empty, with
 
 ## The window
 
-The window is the player's: the front panel and the editor's pages, worked the same way (`keybindings.md`).  It opens
-at once and shows how far the machine has come while it loads.  The MACHINE page has the instrument's settings in
+The window is the player's: the front panel and the editor's pages, worked the same way (`keybindings.md`). It opens
+at once and shows how far the machine has come while it loads. The Standalone and plugin editors open at a fixed
+1024×640 logical-pixel size; the complete UI scrolls vertically when its panel and page content exceed the viewport.
+The themed root scrollbar follows the editor's palette. The VST3 wrapper opens the same CLAP editor, not a second UI.  The MACHINE page has the instrument's settings in
 place of the player's profiles, with IMPORT PROFILE and EXPORT PROFILE to take a player's profile in or give one out;
 the instrument's memory and cards are kept in the project, not in files.  There is no playlist and no audio page.
 On Linux it is an X11 window, embedded in the host's; a Wayland host puts it through XWayland like any other
 plugin's.
 
-## Not there yet
+## VST3 packaging and performance
 
-A VST3 build.  The Windows build is made with mingw-w64 and renders under Wine as on Linux; its window has not been
-tried.
+VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), so there is one synthesis,
+resampling, state, MIDI, and GUI implementation. Its plug-in factory exposes every CLAP model descriptor as an
+individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add an extra audio
+processing thread or copy the emulation engine. Keep the CLAP module installed beside the VST3 installation in
+the host's normal CLAP search path so the wrapper can locate it.
+
+`SCEMU_BUILD_PLUGIN=OFF` disables both formats. Set `SCEMU_BUILD_VST3=OFF` to build CLAP only. The hosted Windows
+UCRT64 job builds both formats; the plugin's embedded GUI uses the fixed 1024×640 layout.
