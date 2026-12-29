@@ -27,8 +27,12 @@ ctrl+f = efx
 escape = system
 ctrl+u = utility
 ctrl+d = part-range
+shift+z = undo
+shift+u = user
+shift+k = card
 shift+p = preset
 shift+x = exp
+shift+period = category
 `;
 
 export const jv2080 = {
