@@ -3027,8 +3027,9 @@ static char *state_request(scmachine_t *mc, const char *path, bool save)
 	const char *model = NULL;
 	if (!data || !scemu_state_info(data, size, &model, NULL, NULL))
 	{
+		const char *why = data ? "not a state scemu knows" : "the file could not be read";
 		free(data);
-		return sctext_answer(data ? "not a state scemu knows" : "the file could not be read");
+		return sctext_answer(why);
 	}
 	if (strcmp(model, mc->profile.model))
 	{
