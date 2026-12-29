@@ -79,7 +79,9 @@ export const jv1080 = {
 		// (the performance by the system's number: CARD from 32, the presets from 64, 32 to a bank)
 		if (kind === 'PERFORMANCES') {
 			const n = ctx.store.get(ctx.sys, 'Performance number');
-			const bank = n >= 64 ? list.filter((b) => /^PR-/.test(b.id))[(n - 64) >> 5] : n >= 32 ? list.find((b) => b.id === 'CARD') : null;
+			const bank = n < 32 ? list.find((b) => b.id === 'USER')
+				: n < 64 ? list.find((b) => b.id === 'CARD')
+					: list.filter((b) => /^PR-/.test(b.id))[(n - 64) >> 5];
 			return bank && (n & 31) < bank.count ? { bank, k: n & 31 } : null;
 		}
 		if (kind !== 'PATCHES' && !(kind === 'RHYTHM SETS' && part != null))
