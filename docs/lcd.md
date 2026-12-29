@@ -17,7 +17,7 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 | XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD. |
 
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
-and cursor/blink state.  HD44780 character blink alternates the selected glyph with an all-blank cell every
+and cursor/blink state.  HD44780 character blink alternates the selected glyph with a full-cell block every
 379.2 ms at the emulated 270 kHz controller clock; the independent cursor underline remains visible when enabled.
 Character codes outside CGRAM use the host's 5×7/eighth-row glyph table in
 `src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
