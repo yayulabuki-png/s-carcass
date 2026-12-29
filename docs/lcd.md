@@ -26,6 +26,15 @@ The character renderer reads the two 40-byte DDRAM rows, the eight user-defined 
 and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `0x40–0x67` maps to line 2; address
 increment crosses `0x27` to `0x40` and wraps from `0x67` to `0x00`. A display shift moves both lines horizontally
 without scrolling line 2 into line 1, and the host keeps the cursor tied to its DDRAM address as the visible column shifts.
+
+The shared LCD peripheral accepts per-module instruction timing. The JV-1080's Optrex DMC-2079 is configured
+from the DMC series' specified 250 kHz instruction table: 40 µs for normal instructions and 15.2 ms for Clear/Home.
+The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and specifies a 270 kHz clock;
+its ST7066U Clear/Home time is 1.52 ms, so it retains the shared 270 kHz default. JV-880 and Sound Canvas
+instances also retain the default until an exact module-specific timing source establishes otherwise.
+The DMC-2079 controller clock itself is not specified by the JV-1080 service parts list, so its 250 kHz table
+reference is used as the conservative documented timing profile.
+
 HD44780 character blink alternates the selected glyph with a full-cell block every
 379.2 ms at the emulated 270 kHz controller clock; the independent cursor underline remains visible when enabled.
 The host includes the blink phase in redraw invalidation only while a powered character display has blink enabled and a valid DDRAM cursor, avoiding periodic refreshes on graphic/custom-canvas displays and while blinking is inactive.
