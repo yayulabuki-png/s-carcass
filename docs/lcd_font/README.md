@@ -14,7 +14,7 @@ matching still require model-specific reference captures or hardware comparison.
 | Code range | Renderer behavior |
 |---|---|
 | `0x00–0x0f` | Uses one of eight user-defined CGRAM glyphs.  The low three bits select the CGRAM slot, so `0x00–0x07` and `0x08–0x0f` mirror the same eight slots. |
-| `0x10–0x1f` | Module-specific symbols from the custom low-code table: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. |
+| `0x10–0x1f` | Special symbols in the current host glyph map: bar patterns, arithmetic signs, note symbols, squares, Roman numeral II, gender signs, and arrows. Their exact per-module CGROM mapping is not verified. |
 | `0x20–0x7f` | ASCII punctuation, digits and letters, plus the right- and left-arrow glyphs at `0x7e` and `0x7f`. |
 | `0x80–0x9f` | Selected Japanese kanji and other module symbols. |
 | `0xa0` | Blank glyph. |
