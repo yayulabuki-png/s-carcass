@@ -2,48 +2,48 @@
 # Exact, uniqueness-checked source replacements avoid zero-context patch failures on Windows.
 
 function(scemu_replace_once variable old_text new_text description)
-  set(_source "\${\${variable}}")
-  string(FIND "\${_source}" "\${old_text}" _at)
+  set(_source "${${variable}}")
+  string(FIND "${_source}" "${old_text}" _at)
   if(_at EQUAL -1)
-    string(FIND "\${_source}" "\${new_text}" _already)
+    string(FIND "${_source}" "${new_text}" _already)
     if(NOT _already EQUAL -1)
-      set(\${variable} "\${_source}" PARENT_SCOPE)
+      set(${variable} "${_source}" PARENT_SCOPE)
       return()
     endif()
-    message(FATAL_ERROR "clap-wrapper patch anchor not found: \${description}")
+    message(FATAL_ERROR "clap-wrapper patch anchor not found: ${description}")
   endif()
-  string(LENGTH "\${old_text}" _old_length)
-  math(EXPR _after "\${_at} + \${_old_length}")
-  string(SUBSTRING "\${_source}" 0 \${_at} _before)
-  string(SUBSTRING "\${_source}" \${_after} -1 _after_text)
-  string(FIND "\${_after_text}" "\${old_text}" _duplicate)
+  string(LENGTH "${old_text}" _old_length)
+  math(EXPR _after "${_at} + ${_old_length}")
+  string(SUBSTRING "${_source}" 0 ${_at} _before)
+  string(SUBSTRING "${_source}" ${_after} -1 _after_text)
+  string(FIND "${_after_text}" "${old_text}" _duplicate)
   if(NOT _duplicate EQUAL -1)
-    message(FATAL_ERROR "clap-wrapper patch anchor is ambiguous: \${description}")
+    message(FATAL_ERROR "clap-wrapper patch anchor is ambiguous: ${description}")
   endif()
-  set(_updated "\${_before}\${new_text}\${_after_text}")
-  set(\${variable} "\${_updated}" PARENT_SCOPE)
+  set(_updated "${_before}${new_text}${_after_text}")
+  set(${variable} "${_updated}" PARENT_SCOPE)
 endfunction()
 
 function(scemu_replace_all variable old_text new_text description)
-  set(_source "\${\${variable}}")
-  string(FIND "\${_source}" "\${old_text}" _at)
+  set(_source "${${variable}}")
+  string(FIND "${_source}" "${old_text}" _at)
   if(_at EQUAL -1)
-    string(FIND "\${_source}" "\${new_text}" _already)
+    string(FIND "${_source}" "${new_text}" _already)
     if(NOT _already EQUAL -1)
-      set(\${variable} "\${_source}" PARENT_SCOPE)
+      set(${variable} "${_source}" PARENT_SCOPE)
       return()
     endif()
-    message(FATAL_ERROR "clap-wrapper patch anchor not found: \${description}")
+    message(FATAL_ERROR "clap-wrapper patch anchor not found: ${description}")
   endif()
-  string(REPLACE "\${old_text}" "\${new_text}" _updated "\${_source}")
-  set(\${variable} "\${_updated}" PARENT_SCOPE)
+  string(REPLACE "${old_text}" "${new_text}" _updated "${_source}")
+  set(${variable} "${_updated}" PARENT_SCOPE)
 endfunction()
 
-set(_root "\${scemu_clap_wrapper_SOURCE_DIR}")
+set(_root "${scemu_clap_wrapper_SOURCE_DIR}")
 
 # ---- Timestamped MIDI controller automation and physical port mapping ----
-set(_file "\${_root}/src/detail/vst3/process.cpp")
-file(READ "\${_file}" _process)
+set(_file "${_root}/src/detail/vst3/process.cpp")
+file(READ "${_file}" _process)
 scemu_replace_once(_process [=[
           auto nums = k->getPointCount();
 
@@ -176,11 +176,11 @@ scemu_replace_once(_process [=[
       oe.busIndex = sevt->port_index;
       oe.sampleOffset = sevt->header.time;
 ]=] "map CLAP SysEx output bus")
-file(WRITE "\${_file}" "\${_process}")
+file(WRITE "${_file}" "${_process}")
 
 # ---- Per-bus VST3 MIDI controller parameter identity ----
-set(_file "\${_root}/src/detail/vst3/parameter.h")
-file(READ "\${_file}" _parameter_h)
+set(_file "${_root}/src/detail/vst3/parameter.h")
+file(READ "${_file}" _parameter_h)
 scemu_replace_once(_parameter_h [=[
   bool isMidi = false;
   bool isPreset = false;
@@ -191,10 +191,10 @@ scemu_replace_once(_parameter_h [=[
   uint8_t bus = 0;
   uint8_t channel = 0;
 ]=] "store VST3 MIDI parameter input bus")
-file(WRITE "\${_file}" "\${_parameter_h}")
+file(WRITE "${_file}" "${_parameter_h}")
 
-set(_file "\${_root}/src/detail/vst3/parameter.cpp")
-file(READ "\${_file}" _parameter_cpp)
+set(_file "${_root}/src/detail/vst3/parameter.cpp")
+file(READ "${_file}" _parameter_cpp)
 scemu_replace_once(_parameter_cpp "Vst3Parameter::Vst3Parameter(const Steinberg::Vst::ParameterInfo &vst3info, uint8_t /*bus*/,"
   "Vst3Parameter::Vst3Parameter(const Steinberg::Vst::ParameterInfo &vst3info, uint8_t bus,"
   "accept MIDI bus in VST3 parameter constructor")
@@ -206,11 +206,11 @@ scemu_replace_once(_parameter_cpp [=[
   , bus(bus)
   , channel(channel)
 ]=] "initialize VST3 MIDI parameter bus")
-file(WRITE "\${_file}" "\${_parameter_cpp}")
+file(WRITE "${_file}" "${_parameter_cpp}")
 
 # ---- Per-input-bus controller IDs, units and MIDI mapping ----
-set(_file "\${_root}/src/wrapasvst3.h")
-file(READ "\${_file}" _wrapper_h)
+set(_file "${_root}/src/wrapasvst3.h")
+file(READ "${_file}" _wrapper_h)
 scemu_replace_once(_wrapper_h [=[
   Vst::ParamID _IMidiMappingIDs[16][Vst::ControllerNumbers::kCountCtrlNumber] =
       {};  // 16 MappingIDs for 16 Channels
@@ -220,10 +220,10 @@ scemu_replace_once(_wrapper_h [=[
   Vst::ParamID _IMidiMappingIDs[MAX_MIDI_INPUT_PORTS][16][Vst::ControllerNumbers::kCountCtrlNumber] =
       {};  // per-port, per-channel controller mapping
 ]=] "expand MIDI mapping IDs to all input buses")
-file(WRITE "\${_file}" "\${_wrapper_h}")
+file(WRITE "${_file}" "${_wrapper_h}")
 
-set(_file "\${_root}/src/wrapasvst3.cpp")
-file(READ "\${_file}" _wrapper_cpp)
+set(_file "${_root}/src/wrapasvst3.cpp")
+file(READ "${_file}" _wrapper_cpp)
 scemu_replace_once(_wrapper_cpp [=[
   // for my first Event bus and for MIDI channel 0 and for MIDI CC Volume only
   if (busIndex == 0)  // && channel == 0) // && midiControllerNumber == Vst::kCtrlVolume)
@@ -311,6 +311,6 @@ scemu_replace_once(_wrapper_cpp [=[
 
   // setting up noteexpression
 ]=] "close the per-bus MIDI unit loop")
-file(WRITE "\${_file}" "\${_wrapper_cpp}")
+file(WRITE "${_file}" "${_wrapper_cpp}")
 
 message(STATUS "Applied checked per-port MIDI/SysEx and timestamped controller mapping to clap-wrapper")
