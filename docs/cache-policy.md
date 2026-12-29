@@ -120,19 +120,23 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-The latest verified Windows x64 build is **Run #101** (PR head
-`78df5b0872ca2d5c70385dce517d54e10557f755`). It restored the compiler,
-pinned CMake dependency-source and MSYS2 package caches before a fresh
-Release configure. The compiler cache reported **7,950 hits from 8,298
-cacheable calls (95.81%; 348 misses; 100% cacheable)**. The successful job
-built the Standalone GUI, CLI, CLAP plugin and self-contained single-file
-VST3 module, checked Windows PE subsystem IDs and verified that the VST3
-contains its runtime without a companion CLAP module. The downloaded
-four-file artifact was verified at 82,911,623 bytes with SHA-256
-`9febf724692a6ceeffc9137eb755d2ac43488909f524ddc0685ee49227757aae`.
-[Run #101](https://github.com/yayulabuki-png/s-carcass/actions/runs/52476999325)
-· [Run #101 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52476999325/artifacts/18126466918).
-These are measured results for Run #101, not a promised future cache hit rate.
+The latest verified Windows x64 build is **Run #103** (PR head
+`5a3001dade0090191c989d6b772898feb0742767`). All three cache layers
+(compiler results, pinned CMake dependency sources and MSYS2 packages) were
+restored before the Release configure. The successful job built the
+Standalone GUI, CLI, CLAP plugin and self-contained single-file VST3 module,
+checked Windows PE subsystem IDs and verified that the VST3 contains its
+runtime without a companion CLAP module. The compiler-cache statistics step
+completed successfully, but its log output was not exposed by the connector
+used for this inspection, so no new hit-rate figure is claimed here. The
+downloaded four-file artifact was verified at 82,911,899 bytes with SHA-256
+`504cba84910d111514d9f7b714b8cbc5fd10c89c1e53113a3238a4a2117cd5f0`.
+[Run #103](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042)
+· [Run #103 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042/artifacts/18125819245).
+
+The last fully readable compiler-cache measurement remains **Run #101**:
+7,950 hits from 8,298 cacheable calls (95.81%; 348 misses; 100% cacheable).
+This is historical measured data, not a claimed Run #103 hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
