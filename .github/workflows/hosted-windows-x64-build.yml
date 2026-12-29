@@ -56,9 +56,9 @@ jobs:
             exit 0
           fi
 
-          workflow_api="repos/$GITHUB_REPOSITORY/actions/workflows/hosted-windows-x64-build.yml/runs"
-          baseline="$(gh api "$workflow_api" -f branch="$HEAD_BRANCH" -f per_page=100 \
-            --jq '.workflow_runs | map(select(.event == "pull_request" and .conclusion == "success")) | first | .head_sha // ""')"
+          runs_api="repos/$GITHUB_REPOSITORY/actions/runs"
+          baseline="$(gh api "$runs_api" -f branch="$HEAD_BRANCH" -f per_page=100 \
+            --jq '.workflow_runs | map(select(.path == ".github/workflows/hosted-windows-x64-build.yml" and .event == "pull_request" and .conclusion == "success")) | first | .head_sha // ""')"
 
           if [[ -n "$baseline" ]] && git cat-file -e "${baseline}^{commit}" 2>/dev/null \
              && git merge-base --is-ancestor "$baseline" HEAD; then
