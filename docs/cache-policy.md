@@ -1,0 +1,128 @@
+# Build and development cache policy (mandatory)
+
+This document is the source of truth for build caching and dependency reuse in
+this repository. **Before changing CMake, dependencies, compiler flags, build
+scripts, CI workflows, or cache keys, read this file first.** AI coding agents
+must follow it in every development session; do not assume cache behavior from
+memory or reintroduce an uncached build path.
+
+## Goals
+
+1. Reuse compiler outputs for unchanged translation units.
+2. Reuse downloaded toolchain packages and pinned third-party source trees.
+3. Keep incremental builds incremental: a UI-only source edit must not
+   intentionally invalidate the emulator engine, and a docs-only edit must not
+   start a compile job.
+4. Keep dependency versions and cache invalidation deterministic.
+5. Never trade correctness for a cache hit. A cache is disposable acceleration,
+   not a source of truth.
+
+## What is cached
+
+The hosted Windows x64 workflow
+(`.github/workflows/hosted-windows-x64-build.yml`) maintains three cache
+layers:
+
+| Layer | Location/provider | Key and invalidation | Purpose |
+|---|---|---|---|
+| MSYS2 packages | `msys2/setup-msys2` package cache | setup-msys2's package/environment cache | Avoid downloading UCRT64 compiler, CMake, Ninja and ccache packages on each run |
+| Compiler results | `.ccache` | `Windows-ucrt64-ccache-${{ github.sha }}` with the toolchain-specific restore prefix; compiler identity is checked by content | Reuse C/C++ object compilation across commits |
+| CMake dependency sources | `build/_deps` | `Windows-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt') }}` with a matching restore prefix | Reuse FetchContent source checkouts, including the pinned VST3 SDK and CLAP wrapper |
+
+The compiler cache uses a 2 GiB maximum, compression, repository-relative
+base paths and content-based compiler checks. Both C and C++ compilers must
+continue to use CMake's compiler launchers (`ccache`).
+
+The CMake dependency cache is separate from compiler outputs. If dependency
+declarations, versions, patches or source-layout assumptions change, update
+the CMake file and verify that the cache key invalidates or restores only
+compatible source trees. Prefer immutable commit IDs or fixed release tags.
+Do not follow floating `main` or `master` refs for build-critical dependencies.
+
+## What is deliberately not cached
+
+Do not restore an entire generated `build/` directory as a CI cache. CMake
+build trees contain machine-specific paths, generated build-system metadata,
+toolchain state and compiler configuration. Restore source dependencies and
+compiler results instead, then configure a fresh Ninja build tree. Local
+developers should keep their normal build directory and use Ninja's native
+incremental dependency graph.
+
+Never cache ROM dumps, user profiles, user-generated disk images, plugin state,
+or other personal/large user data. Never add copyrighted firmware or ROM
+images to CI caches or artifacts.
+
+## Incremental-build rules
+
+- Keep the emulation core, host, editor, standalone frontend and plugin
+  frontend in separate targets where the dependency graph permits it.
+- A JavaScript/CSS/editor asset change should regenerate the editor bundle and
+  relink the editor consumers, not force unrelated CPU/chip source files to
+  recompile.
+- A change limited to docs must not trigger the Windows compile workflow.
+- CMake, source, submodule, dependency declaration and workflow changes must
+  trigger CI.
+- Keep generated bundles dependent on the exact source files and bundle script
+  that produce them; do not add broad dependencies that force regeneration.
+- Prefer Ninja and `cmake --build build --parallel` for local incremental
+  iteration. Reconfigure only when build configuration or dependency inputs
+  change.
+
+## Adding or changing a dependency
+
+Before adding a third-party dependency:
+
+1. Check whether an existing submodule or installed target already supplies
+   the required capability.
+2. Check the dependency's license and supported Windows toolchain.
+3. Pin an immutable revision or release tag.
+4. Minimize fetched components. For the VST3 wrapper, fetch only the VST3 SDK
+   source submodules the wrapper compiles; do not fetch examples, VSTGUI,
+   tutorials or documentation unless a feature actually needs them.
+5. Put FetchContent/CPM source checkouts under `build/_deps` (or the
+   repository's configured dependency cache root).
+6. Add/adjust the hosted dependency-cache key when CMake dependency inputs
+   change.
+7. Document any special SDK environment variables and packaging constraints.
+8. Run a clean configure/build once after changing dependency resolution, then
+   verify a second run restores dependencies and reports compiler cache hits.
+
+Do not commit generated dependency trees or compiler caches.
+
+## CI validation and cache measurement
+
+The hosted Windows job uses MSYS2 UCRT64, MinGW-w64, CMake, Ninja and Release
+configuration. It reports `ccache --show-stats` after the build. Evaluate
+actual hits/misses from those logs; the mere presence of an actions/cache step
+is not evidence that the compiler cache is effective.
+
+A prior successful Windows run (#11, before the VST3 addition) restored the
+compiler and package caches and reported 248 hits from 498 cacheable compiler
+calls (49.80%). This is a baseline observation, not a promised hit rate for
+future commits. A newly added VST3 SDK has a cold first compile; the pinned
+dependency source cache should prevent re-fetches on subsequent runs.
+
+The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
+Windows build configuration and avoid adding redundant tests. A successful
+build proves compilation and artifact collection only; it does not prove ROM
+boot, live MIDI interoperability, GUI behavior in every host, audio
+equivalence or hardware-faithful behavior.
+
+## Required instructions for AI coding agents
+
+At the start of any task affecting the build or dependencies:
+
+1. Read `AGENTS.md` and this policy.
+2. Inspect the current workflow and CMake cache variables before editing.
+3. Preserve existing cache layers unless there is measured evidence that a
+   replacement is better.
+4. Keep cache paths, cache keys, pinned versions and invalidation rules in sync
+   across CMake, CI and documentation.
+5. After edits, inspect the workflow logs for cache restore/save and ccache
+   hit/miss statistics. Do not report a cache win without measured evidence.
+6. Report any uncached dependency, cold build, or unavailable runtime check
+   explicitly.
+
+If this policy changes, update the CI configuration and the build guide in the
+same change. This policy takes precedence over ad-hoc cache advice in old
+commit messages.
