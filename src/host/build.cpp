@@ -87,9 +87,9 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		const scemu_board_file_t *f = &b->boards[n];
 		scemu_board_info_t info;
 		const char *base = strrchr(f->path, '/');
-		const char *socket = f->kind == SCEMU_SLOT_SRJV80 ? "ABCD" : "EFGH";
+		const char socket = (char)((f->kind == SCEMU_SLOT_SRX ? 'E' : 'A') + f->slot);
 		say(b, "Loading %s in slot %c (%d of %d)…", scemu_board_identify_file(f->path, &info) && info.label[0] ? info.label
-		    : base ? base + 1 : f->path, socket[f->slot], n + 1, b->board_count);
+		    : base ? base + 1 : f->path, socket, n + 1, b->board_count);
 		if (!set_board_file(m, f->kind, f->slot, f->path, err, err_size))
 			return fail(m, built);
 	}

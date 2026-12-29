@@ -222,6 +222,8 @@ Internal base wave ROMs and expansion-board images are separate inputs. The boar
 
 SR-JV80 boards are 2–8 MiB in 512 KiB steps. SRX boards are 32 MiB. These images are loaded through the board's own wiring/descrambling path and must not be concatenated into the machine's internal base wave ROM file. The JV-1080 and JV-2080 share their four internal base wave chips, but their expansion sockets differ: the JV-1080 has four SR-JV80 sockets, while the JV-2080 has eight.
 
+Profile assignments are kind-qualified: `srjv80:E` is the JV-2080's fifth SR-JV80 slot, while `srx:E` is an XV model's first SRX slot. The shared letter does not make these interchangeable. Progress messages derive the displayed letter from the board kind and its slot number, so JV-2080 SR-JV80 slots E–H remain in range.
+
 The supplied JV/XV reference archives contain base-machine ROMs only; they do not include fitted SR-JV80 or SRX boards. A board can still be selected separately from the board-image collection or a profile path.
 
 ## JD-990
