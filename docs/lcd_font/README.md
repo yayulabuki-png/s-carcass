@@ -85,34 +85,27 @@ References:
 
 ## JV-1080 DMC-2079 module reference
 
-The JV-1080 service parts list identifies the fitted character display as **DMC2079 NBU-LY-B-4**. The Optrex
-DMC-series manual's DMC-2079 entry specifies a 40-character × 2-line, 5×8 display with a 142.5 × 16.5 mm
-viewing area, 3.2 × 5.55 mm character cells, 0.60 × 0.65 mm dots, and a 172.0 × 33.5 × 15.5 mm module
-outline. These are useful physical reference values, but they do not by themselves establish the renderer's
-exact dot pitch or inter-character gap; those should be measured from the module drawing or a square-on capture
-before changing the JV-1080 glass scale.
+The JV-1080 service parts list identifies the fitted display as **DMC2079 NBU-LY-B-4**. The Optrex DMC-series
+manual's DMC-2079 product row specifies a 40×2, 5×8 module, with a 172.0 × 33.5 × 15.5 mm outline,
+142.5 × 16.5 mm viewing area, 3.2 × 5.55 mm character cells, and 0.60 × 0.65 mm active dots. The product
+row lists variants **LY1**, **NB-LY-B**, and **NY-LY-B**. The Roland suffix is similar to one of these names,
+but the manual does not match the full NBU-LY-B-4 service part number to a particular CGROM revision.
 
-The Optrex DMC-series manual's DMC-2079 product row specifies a 40×2, 5×8 module and lists these available
-variant suffixes: **LY1**, **NB-LY-B**, and **NY-LY-B**. The Roland service parts list names the fitted unit
-**DMC2079 NBU-LY-B-4**. The similar suffix is useful identification evidence, but the manual does not tie any of
-those suffixes to a particular character bitmap or identify the exact CGROM contents shipped in this service
-part. The series manual's Table 5.3 is explicitly the *standard* character-font table; the same manual says that
-custom CGROM tables can be supplied. The standard table is therefore a comparison reference, not proof of the
-JV-1080's fitted glyph set.
+The DMC-series controller documentation describes a standard CGROM containing 160 5×7 and 32 5×10
+patterns, and points to Table 5.3 for the standard character font chart. It also explicitly allows custom CGROM
+tables. Since the installed DMC-2079 is a 5×8 module, the 5×10 patterns are not evidence of usable glyphs on this
+unit. More importantly, the published standard chart does not establish whether this JV-1080 service part uses
+that standard table or a custom table.
 
-For the 40×2 DMC-2079 row, the manual gives a 172.0 × 33.5 × 15.5 mm module, a 142.5 × 16.5 mm viewing area,
-3.2 × 5.55 mm character cells, and 0.60 × 0.65 mm dots. It does **not** specify the horizontal/vertical dot pitch
-or the character generator's code-to-bitmap table for the exact NBU-LY-B-4 part. Do not infer dot pitch from the
-L4052B1J000's XV-3080 values, and do not select the generic DMC standard ROM table as the JV-1080's exact ROM
-without a verified module-specific capture or dump.
-
-Accordingly, src/host/lcd_font.cpp remains a clearly labelled host fallback for JV-1080. A future JV-1080-specific
-map should be added only when the exact address chart, matching module suffix, or a lawful known-code display
-capture establishes the bitmap and code ordering.
+The module row does not specify horizontal/vertical dot pitch, nor does the service parts list identify the
+controller's CGROM variant. Do not infer the DMC-2079 pitch from the XV-3080 L4052B1J000 values, and do not
+select the generic DMC standard map as the JV-1080's exact ROM. Accordingly, src/host/lcd_font.cpp remains a
+host fallback for JV-1080. A JV-1080-specific font or geometry change needs a module-specific chart, a confirmed
+controller/CGROM identification, or a lawful display capture with known DDRAM codes.
 
 References:
-- [JV-1080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-1080_SERVICE_NOTES.pdf) — service parts list identifies LCD unit DMC2079 NBU-LY-B-4 (part 00452978).
-- [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — DMC-2079 dimensions and the DMC-series standard/custom CGROM description.
+- [JV-1080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-1080_SERVICE_NOTES.pdf) — service parts list, page 2, LCD unit DMC2079 NBU-LY-B-4 (part 00452978).
+- [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — DMC-2079 product row, page 9; standard/custom CGROM description, pages 22–23; standard font chart, Table 5.3.
 
 ## Model-specific verification status
 
