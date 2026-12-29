@@ -34,6 +34,7 @@ shift+p = preset
 shift+x = exp
 shift+period = category
 shift+comma = value
+shift+r = rx
 shift+a = part-a
 shift+b = part-b
 shift+c = part-c
