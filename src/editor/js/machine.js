@@ -166,8 +166,12 @@ function profileText(p) {
 	if (p.boards_dir)
 		out.push(`boards = ${q(p.boards_dir)}`);
 	p.boards.forEach((b, i) => {
-		if (b)
-			out.push(`board = ${q(`${i < 4 ? 'srjv80' : 'srx'}:${String.fromCharCode(65 + i)}=${b}`)}`);
+		if (b) {
+			const socket = String.fromCharCode(65 + i);
+			const kind = kindOf(p.model, socket);
+			if (kind)
+				out.push(`board = ${q(`${kind}:${socket}=${b}`)}`);
+		}
 	});
 	if (p.pcm_card)
 		out.push(`pcm_card = ${q(p.pcm_card)}`);
