@@ -92,14 +92,23 @@ outline. These are useful physical reference values, but they do not by themselv
 exact dot pitch or inter-character gap; those should be measured from the module drawing or a square-on capture
 before changing the JV-1080 glass scale.
 
-The same DMC-series manual describes the standard character ROM as 160 5×7 patterns plus 32 5×10 patterns,
-and notes that custom CGROM tables are available. It does not provide a complete address-to-bitmap transcription
-for the exact **NBU-LY-B-4** display fitted to the JV-1080. The service parts list identifies the display module,
-not its internal controller suffix or the custom/standard CGROM option. Therefore the shared fallback in
-`src/host/lcd_font.cpp` remains a compatibility approximation for JV-1080; neither the XV-3080 L4052 table
-nor a generic HD44780 A00 map is asserted to be its verified character ROM. An exact JV-1080 table needs a
-module-specific character chart, a lawful close-up capture with known DDRAM codes, or a verified controller-ROM
-identification.
+The Optrex DMC-series manual's DMC-2079 product row specifies a 40×2, 5×8 module and lists these available
+variant suffixes: **LY1**, **NB-LY-B**, and **NY-LY-B**. The Roland service parts list names the fitted unit
+**DMC2079 NBU-LY-B-4**. The similar suffix is useful identification evidence, but the manual does not tie any of
+those suffixes to a particular character bitmap or identify the exact CGROM contents shipped in this service
+part. The series manual's Table 5.3 is explicitly the *standard* character-font table; the same manual says that
+custom CGROM tables can be supplied. The standard table is therefore a comparison reference, not proof of the
+JV-1080's fitted glyph set.
+
+For the 40×2 DMC-2079 row, the manual gives a 172.0 × 33.5 × 15.5 mm module, a 142.5 × 16.5 mm viewing area,
+3.2 × 5.55 mm character cells, and 0.60 × 0.65 mm dots. It does **not** specify the horizontal/vertical dot pitch
+or the character generator's code-to-bitmap table for the exact NBU-LY-B-4 part. Do not infer dot pitch from the
+L4052B1J000's XV-3080 values, and do not select the generic DMC standard ROM table as the JV-1080's exact ROM
+without a verified module-specific capture or dump.
+
+Accordingly, src/host/lcd_font.cpp remains a clearly labelled host fallback for JV-1080. A future JV-1080-specific
+map should be added only when the exact address chart, matching module suffix, or a lawful known-code display
+capture establishes the bitmap and code ordering.
 
 References:
 - [JV-1080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-1080_SERVICE_NOTES.pdf) — service parts list identifies LCD unit DMC2079 NBU-LY-B-4 (part 00452978).
