@@ -89,7 +89,7 @@ jobs:
           if [[ -s .pr-build-request ]]; then
             read -r baseline_hash baseline_base baseline_head < .pr-build-request || :
             # Keep compatibility with CRLF if a marker was written by PowerShell.
-            baseline_base="${baseline_base%$(printf '\\015')}"
+            baseline_base="${baseline_base%$(printf '\015')}"
           else
             baseline_hash=""
             baseline_base=""
@@ -113,7 +113,7 @@ jobs:
             changed_files="$(git diff --name-only "${BASE_SHA}...$HEAD_SHA")"
             echo "Comparing first PR build inputs against: ${BASE_SHA}...$HEAD_SHA"
             printf '%s\n' "$changed_files"
-            if grep -Eq '^(CMakeLists\\.txt|\\.gitmodules|cmake/|patches/|src/|thirdparty/|\\.github/workflows/)' <<< "$changed_files"; then
+            if grep -Eq '^(CMakeLists\.txt|\.gitmodules|cmake/|patches/|src/|thirdparty/|\.github/workflows/)' <<< "$changed_files"; then
               echo "Build inputs changed; the Windows job will run."
               build_required=true
             else
