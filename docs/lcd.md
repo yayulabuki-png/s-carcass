@@ -54,11 +54,13 @@ except for XV-3080, which uses its module-specific 5×7 L4052B1J000 map in
 `src/host/lcd_font_l4052.h`. The L4052 eighth row is blank except for its 0xFF full-cell block; the cursor
 underline is drawn separately. The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
-frames come from the same Epson SED1335 controller model.  Its scan clock advances once per
-emulated sample, using `((9 × [TC/R]) + 1) × [L/F]` oscillator clocks per frame
-(`[TC/R] = TC/R + 1`, `[L/F] = L/F + 1`).  Cursor flashing follows the
-controller's `/32` and `/64` modes with an approximately 70% on duty cycle; screen blocks follow
-`/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
+frames come from the same Epson SED1335 controller model.  Its external character-generator ROM and
+character-generator RAM use an 8-byte character stride for `M2=0` and a 16-byte stride for `M2=1`;
+the matching row mask selects 8 or 16 scan rows.  CGRAM2 also applies the controller's `M1` bit-6
+correction.  Its scan clock advances once per emulated sample, using
+`((9 × [TC/R]) + 1) × [L/F]` oscillator clocks per frame (`[TC/R] = TC/R + 1`,
+`[L/F] = L/F + 1`).  Cursor flashing follows the controller's `/32` and `/64` modes with an
+approximately 70% on duty cycle; screen blocks follow `/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
 so a blinking screen does not continually reset the machine's boot/idle stability timer.  Its
 render-invalidation counter is host-side only; the flash phase and fractional scan-clock
 accumulator are optional state hints, so older save states load with the animation restarted.
