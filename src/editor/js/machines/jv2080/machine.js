@@ -54,7 +54,7 @@ export async function readJV2080(model, cards, say = () => {}) {
 	const out = empty();
 	await own(model, out, say);
 	Object.assign(out.waves, await load('maps/waves/jv1080.json'));
-	await boards(model, cards, out, say, () => 2, (sock) => `EXP-${sock.toUpperCase()}`);
+	await boards(model, cards, out, say, () => 2, (sock) => `EXP-${sock.toUpperCase()}`, () => false);
 	out.curves = await load('maps/curves_jv1080.json');
 	return out;
 }
