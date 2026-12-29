@@ -459,6 +459,7 @@ void Jd990::run_frame()
 	midi_.deliver(frame_, midi_take, this);
 	isp.frame();
 	run_cpu();
+	sed.frame(JD990_SAMPLE_RATE);
 
 	if (sed.generation != lcd_seen_)
 	{

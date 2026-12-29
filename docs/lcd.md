@@ -53,8 +53,8 @@ Character codes outside CGRAM use the shared host 5×7/eighth-row table in `src/
 except for XV-3080, which uses its module-specific 5×7 L4052B1J000 map in
 `src/host/lcd_font_l4052.h`. The L4052 eighth row is blank except for its 0xFF full-cell block; the cursor
 underline is drawn separately. The bitmap renderer instead consumes the machine's pixel frame through
-`scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
-frames come from the same Epson SED1335 controller model.  Its external character-generator ROM and
+`scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080, XV-5080 and JD-990 board models use the shared Epson SED1335 controller implementation;
+the JV-2080 and XV-5080 expose its 320×80 graphic frame through their fitted modules.  Its external character-generator ROM and
 character-generator RAM use an 8-byte character stride for `M2=0` and a 16-byte stride for `M2=1`;
 the matching row mask selects 8 or 16 scan rows.  CGRAM2 also applies the controller's `M1` bit-6
 correction.  The D6 status flag is low while the controller scans visible character clocks
