@@ -1793,7 +1793,7 @@ int roms_roles(const char *model, scemu_rom_role_t *out, int max)
 int roms_in_dir(const char *model, const char *dir, scemu_rom_path_t *out, char (*store)[SCEMU_ROM_PATH_LEN], int max)
 {
 	scemu_rom_role_t roles[5 + SCEMU_WAVE_CHIPS];
-	const int n_roles = roms_roles(model, roles, 4 + SCEMU_WAVE_CHIPS);
+	const int n_roles = roms_roles(model, roles, (int)(sizeof(roles) / sizeof(roles[0])));
 	int count = 0;
 	for (int n = 0; dir && n < n_roles && count < max; n++)
 		if (roles[n].name && roles[n].name[0] &&
