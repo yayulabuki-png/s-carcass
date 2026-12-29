@@ -47,8 +47,8 @@
 #define STATE_MAGIC "SCARCAS1"
 #define TIMER_MS 16
 #define PROFILE_TEXT 65536
-#define WIDTH 1024                 /* the window as it opens, in the page's pixels */
-#define HEIGHT 640
+#define WIDTH 1280                 /* fixed editor viewport, in the page's pixels */
+#define HEIGHT 540
 
 #ifdef _WIN32
 #include <windows.h>

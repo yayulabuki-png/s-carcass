@@ -54,8 +54,8 @@
 #define BLOCK_MAX 2048u
 #define LIST_WIDTH 520             /* the playlist's window as it opens */
 #define LIST_HEIGHT 640
-#define WINDOW_WIDTH 1024
-#define WINDOW_HEIGHT 640
+#define WINDOW_WIDTH 1280
+#define WINDOW_HEIGHT 540
 
 namespace scemu::scgui
 {

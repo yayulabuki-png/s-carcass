@@ -10,7 +10,7 @@
  *     profile = studio                  # the profile started when the command line names none
  *     audio_device = 3                  # PortAudio's index; -1 the default
  *     audio_buffer = 8                  # the sound card's buffer in milliseconds (2 to 32); the machine keeps two ahead
- *     size = 1600x1000                  # the window
+ *     size = 1280x540                   # the fixed editor viewport
  *     panel = full                      # the panel shown: full, sb55 (the full panel with the Sound Brush above
  *                                       #   it, a half-rack Sound Canvas's), compact or none
  *     editor = yes                      # the editor shown below it, or put away (no)

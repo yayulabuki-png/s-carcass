@@ -665,9 +665,9 @@ static bool take_settings(void *target, const char *key, const char *value, char
 		if (sscanf(value, "%dx%d%c", &w, &h, &tail) != 2 || w < 320 || h < 200 || w > 16384 || h > 16384)
 			return snprintf(why, why_size, "a size is WIDTHxHEIGHT"), false;
 		/* The primary application window is fixed; accept old size settings for compatibility,
-		 * but normalize them so they cannot undo the 1024x640 UI contract. */
-		s->width = 1024;
-		s->height = 640;
+		 * but normalize them so they cannot override the 1280x540 UI contract. */
+		s->width = 1280;
+		s->height = 540;
 		return true;
 	}
 	if (!strcmp(key, "roms"))
@@ -743,8 +743,8 @@ bool scgui_settings_load(scgui_settings_t *s, char *err, size_t err_size)
 	memset(s, 0, sizeof(*s));
 	s->audio_device = -1;
 	s->audio_buffer = SCGUI_BUFFER_DEFAULT;
-	s->width = 1024;
-	s->height = 640;
+	s->width = 1280;
+	s->height = 540;
 	snprintf(s->panel, sizeof(s->panel), "full");
 	s->editor = true;
 	s->song_loops = SCGUI_SONG_LOOPS_DEFAULT;

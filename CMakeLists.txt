@@ -434,8 +434,18 @@ function(scemu_front_ends lib gui)
 	endif()
 
 	if(SCEMU_BUILD_TOOLS AND TARGET editor_window AND TARGET portaudio)
-		add_executable(${gui} src/scgui/scgui.cpp src/scgui/routes.cpp src/scgui/midi_io.cpp src/scgui/playlist.cpp src/scgui/audio.cpp
+		# The interactive player is a GUI-subsystem process on Windows; keep the CLI console-based.
+		set(_scemu_gui_subsystem)
+		if(WIN32)
+			set(_scemu_gui_subsystem WIN32)
+		endif()
+		add_executable(${gui} ${_scemu_gui_subsystem}
+		               src/scgui/scgui.cpp src/scgui/routes.cpp src/scgui/midi_io.cpp src/scgui/playlist.cpp src/scgui/audio.cpp
 		               src/scgui/song.cpp src/scgui/brush.cpp src/scgui/convert.cpp src/scgui/control.cpp)
+		if(WIN32 AND MSVC)
+			# Keep the existing main(argc, argv) entry while linking the GUI subsystem.
+			target_link_options(${gui} PRIVATE /ENTRY:mainCRTStartup)
+		endif()
 		target_link_libraries(${gui} PRIVATE ${lib}_host editor_window scemu_rcm portaudio portmidi)
 		target_include_directories(${gui} PRIVATE thirdparty/portmidi/porttime)
 		if(NOT MSVC)

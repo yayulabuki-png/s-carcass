@@ -66,7 +66,7 @@ without its disks.  A disk or CD whose file is gone leaves its drive empty, with
 
 The window is the player's: the front panel and the editor's pages, worked the same way (`keybindings.md`). It opens
 at once and shows how far the machine has come while it loads. The Standalone and plugin editors open at a fixed
-1024×640 logical-pixel size; the complete UI scrolls vertically when its panel and page content exceed the viewport.
+1280×540 logical-pixel size; the complete UI scrolls vertically when its panel and page content exceed the viewport.
 The themed root scrollbar follows the editor's palette. The VST3 wrapper opens the same CLAP editor, not a second UI.  The MACHINE page has the instrument's settings in
 place of the player's profiles, with IMPORT PROFILE and EXPORT PROFILE to take a player's profile in or give one out;
 the instrument's memory and cards are kept in the project, not in files.  There is no playlist and no audio page.
@@ -85,4 +85,4 @@ processing thread or copy the emulation engine. Keep the CLAP module installed b
 the host's normal CLAP search path so the wrapper can locate it.
 
 `SCEMU_BUILD_PLUGIN=OFF` disables both formats. Set `SCEMU_BUILD_VST3=OFF` to build CLAP only. The hosted Windows
-UCRT64 job builds both formats; the plugin's embedded GUI uses the fixed 1024×640 layout.
+UCRT64 job builds both formats; the plugin's embedded GUI uses the fixed 1280×540 layout.
