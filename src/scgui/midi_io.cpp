@@ -430,6 +430,25 @@ static void fill(input_t *in, in_stream_t *s)
 	}
 }
 
+/* The virtual input and the selected device both feed one machine port. Keep the source that began a SysEx as the
+ * only producer until its F7, so an unrelated channel message from the other stream cannot split the exclusive. */
+static void fill_input(input_t *in)
+{
+	if (in->own.in_sysex)
+	{
+		fill(in, &in->own);
+		return;
+	}
+	if (in->dev.in_sysex)
+	{
+		fill(in, &in->dev);
+		return;
+	}
+	fill(in, &in->own);
+	if (!in->own.in_sysex)
+		fill(in, &in->dev);
+}
+
 size_t midi_io_peek(midi_io_t *io, unsigned skip, int *which, uint8_t *buf, size_t max)
 {
 	if (!io)
@@ -439,8 +458,7 @@ size_t midi_io_peek(midi_io_t *io, unsigned skip, int *which, uint8_t *buf, size
 	for (int n = 0; n < MIDI_IO_INPUT_COUNT && !got; n++)
 	{
 		input_t *in = &io->in[n];
-		fill(in, &in->own);
-		fill(in, &in->dev);
+		fill_input(in);
 		if (skip & (1u << n))
 			continue;
 		for (size_t at = in->fifo_head; got < in->fifo_count && got < max; at = (at + 1) % IN_FIFO)
