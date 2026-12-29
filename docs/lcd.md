@@ -19,7 +19,12 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 The character renderer reads the two 40-byte DDRAM rows, the eight user-defined CGRAM characters, the display shift,
 and cursor/blink state.  Character codes outside CGRAM use the host's 5×7/eighth-row glyph table in
 `src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
-`scemu_bitmap()`; it does not convert the graphic display into text.
+`scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080 and XV-5080
+frames come from the same Epson SED1335 controller model.  Its scan clock advances once per
+emulated sample, using the programmed `TC/R` and `L/F` divisors.  Cursor flashing follows the
+controller's `/32` and `/64` modes with an approximately 70% on duty cycle; screen blocks follow
+`/32` and `/4` modes.  Flash-frame generation is tracked separately from firmware memory writes,
+so a blinking screen does not continually reset the machine's boot/idle stability timer.
 
 The Sound Canvas custom glass uses fixed physical fields, but the source characters and bar segments still come from
 its HD44780-compatible controller's visible 40-column DDRAM window.  The host applies the controller's display shift
@@ -39,6 +44,9 @@ Hardware references:
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) and [Roland's JV-2080 product page](https://www.roland.com/global/products/jv-2080/) — RCM6027T-1A and 320×80 graphic LCD.
 - [XV-3080 Owner's Manual](https://static.roland.com/assets/media/pdf/XV-3080_OM.pdf) — 40-character, 2-line backlit LCD.
 - [Roland XV Catalog](https://cdn.roland.com/assets/media/pdf/XVCatalog.pdf) — XV-5080 320×80-dot graphic backlit LCD.
+- [Epson SED1335 Series Technical Manual](https://www.pacificdisplay.com/ics_app%20notes/epson/SED1335e.pdf) — scan timing and cursor/screen-block flash-rate tables.
+- [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — IC51 is the 10 MHz SED1335 LCD controller.
+- [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
 
 ## Sound Canvas displays
 
