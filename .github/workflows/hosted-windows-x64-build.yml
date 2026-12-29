@@ -17,24 +17,77 @@ on:
     branches:
       - master
       - 'dev/**'
-    paths:
-      - 'CMakeLists.txt'
-      - '.gitmodules'
-      - 'cmake/**'
-      - 'patches/**'
-      - 'src/**'
-      - 'thirdparty/**'
-      - '.github/workflows/**'
-
-concurrency:
-  group: windows-x64-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    # PR path filters compare the entire three-dot diff. Use the detect job below
+    # to compare against the last successful PR build, so docs-only follow-ups
+    # do not restart a Windows compile or cancel an in-progress build.
 
 permissions:
   contents: read
 
 jobs:
+  detect:
+    name: Detect Windows build inputs
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      build_required: ${{ steps.changes.outputs.build_required }}
+    steps:
+      - name: Check out PR head and history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Compare changed files with the last successful PR build
+        id: changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          # Push events are already path-filtered to build inputs above.
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "build_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          workflow_api="repos/$GITHUB_REPOSITORY/actions/workflows/hosted-windows-x64-build.yml/runs"
+          baseline="$(gh api "$workflow_api" -f branch="$HEAD_BRANCH" -f per_page=100 \
+            --jq '.workflow_runs | map(select(.event == "pull_request" and .conclusion == "success")) | first | .head_sha // ""')"
+
+          if [[ -n "$baseline" ]] && git cat-file -e "${baseline}^{commit}" 2>/dev/null \
+             && git merge-base --is-ancestor "$baseline" HEAD; then
+            diff_range="$baseline..HEAD"
+          else
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$BASE_SHA"
+            fi
+            diff_range="$BASE_SHA...HEAD"
+          fi
+
+          changed_files="$(git diff --name-only "$diff_range")"
+          echo "Comparing PR build inputs against: $diff_range"
+          printf '%s\\n' "$changed_files"
+
+          if grep -Eq '^(CMakeLists\\.txt|\\.gitmodules|cmake/|patches/|src/|thirdparty/|\\.github/workflows/)' <<< "$changed_files"; then
+            echo "Build inputs changed; the Windows job will run."
+            echo "build_required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No build inputs changed since the last successful build; skipping Windows compile."
+            echo "build_required=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: detect
+    if: needs.detect.outputs.build_required == 'true'
+    concurrency:
+      group: windows-x64-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     name: Build Windows x64 (UCRT64, cached)
     runs-on: windows-latest
     timeout-minutes: 45
