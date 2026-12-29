@@ -21,6 +21,14 @@ and cursor/blink state.  Character codes outside CGRAM use the host's 5×7/eight
 `src/host/lcd_font.cpp`.  The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.
 
+The Sound Canvas custom glass uses fixed physical fields, but the source characters and bar segments still come from
+its HD44780-compatible controller's visible 40-column DDRAM window.  The host applies the controller's display shift
+when resolving each physical cell, including the L/R mark cell; scrolling therefore moves the segment content without
+moving the glass's physical field and bar geometry.  The implementation is shared by the text fields, all sixteen
+level bars, and the L/R mark state in `src/host/glass.cpp`.
+
+The host-side character code map and its limits are documented in [`lcd_font/README.md`](lcd_font/README.md).
+
 The panel strip's `glassH` setting controls the compact panel drawing's layout only.  It does not change the
 hardware resolution or the bitmap's aspect ratio.  The full-panel glass is placed over the panel artwork, while the
 compact view presents the same machine display at a size appropriate to the strip.
