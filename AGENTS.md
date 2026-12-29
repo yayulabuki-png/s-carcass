@@ -1,0 +1,40 @@
+# Repository instructions for AI coding agents
+
+Before changing code, inspect the relevant existing implementation and keep
+changes scoped to the user's active request. Do not substitute status reports
+for repository changes.
+
+## Mandatory build/cache procedure
+
+For every task that touches CMake, source compilation, third-party
+dependencies, build scripts, compiler flags or CI, read
+[`docs/cache-policy.md`](docs/cache-policy.md) first and follow it. Also read
+[`docs/build-windows.md`](docs/build-windows.md) for Windows build changes.
+Keep dependency versions pinned and preserve the MSYS2, ccache and CMake
+FetchContent cache layers. Do not cache generated build trees or user ROMs.
+
+Docs-only changes should not trigger compile workflows. UI/editor-only source
+changes should not cause unrelated emulation-core recompilation; inspect the
+CMake dependency graph before widening target dependencies.
+
+## Plugin and UI invariants
+
+- Standalone and plugin editors use the same editor sources and shared host
+  behavior. Do not fork or visually approximate one UI for a plugin format.
+- The main editor window is fixed at 1024x640 logical pixels. UI content that
+  exceeds the viewport scrolls vertically; keep the scrollbar integrated with
+  the editor theme. Auxiliary windows and headless render/snapshot paths may
+  retain their own dimensions.
+- Keep the existing CLAP processing engine as the single source of truth for
+  synthesis, resampling, machine state, MIDI and SysEx. VST3 is a wrapper over
+  the same-name CLAP module; install and package both binaries together.
+- Preserve MIDI event sample offsets, MIDI 1.0 channel messages, SysEx payloads,
+  output MIDI and all model-specific MIDI ports. Avoid allocations, locks,
+  file I/O and blocking work on the audio processing callback.
+
+## Verification discipline
+
+Do not claim runtime or audio equivalence from a compile-only CI result. Report
+which target compiled, cache metrics, artifacts produced and which host/runtime
+checks remain outstanding. Do not merge a pull request unless the user directs
+it and the required checks are complete.
