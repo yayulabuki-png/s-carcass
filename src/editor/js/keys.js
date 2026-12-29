@@ -64,7 +64,11 @@ function chordOf(text) {
 // KeyboardEvent.key reports the shifted glyph (for example ">" for Shift+Period).
 // Prefer KeyboardEvent.code where available: it names the physical key independently of
 // the active input language or keyboard layout.
-const SHIFTED_KEY_CODES = {
+const KEY_CODE_NAMES = {
+	KeyA: 'a', KeyB: 'b', KeyC: 'c', KeyD: 'd', KeyE: 'e', KeyF: 'f', KeyG: 'g',
+	KeyH: 'h', KeyI: 'i', KeyJ: 'j', KeyK: 'k', KeyL: 'l', KeyM: 'm', KeyN: 'n',
+	KeyO: 'o', KeyP: 'p', KeyQ: 'q', KeyR: 'r', KeyS: 's', KeyT: 't', KeyU: 'u',
+	KeyV: 'v', KeyW: 'w', KeyX: 'x', KeyY: 'y', KeyZ: 'z',
 	Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
 	Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0',
 	Minus: 'minus', Equal: 'equals', Comma: 'comma', Period: 'period', Slash: 'slash',
@@ -79,8 +83,7 @@ const modHeld = (m, e) => (m === 'ctrl' ? e.ctrlKey : m === 'alt' ? e.altKey : e
 
 // an event's chord, leaving out the modifiers in `without`
 function eventChord(e, without = []) {
-	const shifted = e.shiftKey ? (SHIFTED_KEY_CODES[e.code] || SHIFTED_KEY_NAMES[e.key]) : null;
-	const key = shifted || keyName(e.key);
+	const key = KEY_CODE_NAMES[e.code] || (e.shiftKey ? SHIFTED_KEY_NAMES[e.key] : null) || keyName(e.key);
 	const mods = MODS.filter((m) => m !== key && modHeld(m, e) && !without.includes(m));
 	return mods.concat(key).join('+');
 }
