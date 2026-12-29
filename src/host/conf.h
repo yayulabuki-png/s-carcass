@@ -216,7 +216,8 @@ typedef struct scgui_profile
 	bool foreign;                    /* its model is not offered (product_offers): scgui_profile_load_any alone gives it */
 	char model[16];                  /* scemu_create's name */
 	char rom[1024], roms[1024], boards[1024];
-	char board[SCGUI_BOARDS][1024];  /* by socket: srjv80 A..D, then srx E..H; "" = empty */
+	char board[SCGUI_BOARDS][1024];  /* by socket letter; "" = empty */
+	scemu_slot_kind_t board_kind[SCGUI_BOARDS]; /* retain whether each path names an SR-JV80 or SRX socket */
 	char pcm_card[1024];
 	char data_card[1024];
 	bool data_card_protect;
