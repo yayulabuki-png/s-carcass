@@ -45,22 +45,7 @@ async function above(ctx, o) {
 	const changed = signal(), editorShown = signal();
 	const lcd = run && hasPanel ? await platform.glass() : null;
 	ui.editor = !hasPanel || platform.storage.get('xv-editor-shown') !== false;
-	// where the window can be sized (scgui), it takes the panel's height while the editor is put away, and the height
-	// it had again when the editor comes back
-	let editorHeight = window.innerHeight;
-	function fitWindow() {
-		if (ui.editor || !platform.resizeWindow)
-			return;
-		requestAnimationFrame(() => {
-			const panelEl = document.getElementById('panel'), statusEl = document.getElementById('status');
-			if (ui.editor || !panelEl || !statusEl)
-				return;
-			const want = Math.ceil(panelEl.getBoundingClientRect().height + statusEl.getBoundingClientRect().height);
-			if (want > 0 && Math.abs(want - window.innerHeight) > 1)
-				platform.resizeWindow(window.innerWidth, want);
-		});
-	}
-	// kept: the user's choice, remembered (scgui's settings); else the start's or a machine's that did not load
+	// The application window stays fixed while the editor is hidden or restored.
 	function showEditor(on, kept = false) {
 		on = on || !hasPanel;
 		const was = ui.editor;
@@ -74,15 +59,9 @@ async function above(ctx, o) {
 			ctx.status('');
 		if (on && !was)
 			o.resumed();
-		if (!platform.resizeWindow || was === on)
-			return fitWindow();
-		if (!on) {
-			editorHeight = window.innerHeight;
-			fitWindow();
-		} else
-			platform.resizeWindow(window.innerWidth, Math.max(editorHeight, 400));
+		if (was === on)
+			return;
 	}
-	window.addEventListener('resize', fitWindow);
 	const panel = hasPanel ? await makePanel({ model, name: machine.title, strip: machine.strip, compact: machine.compact, crt: !!machine.crt, lcd, textGlass: o.textGlass, midiLamp: o.midiLamp,
 		controllers: o.controllers,
 		editor: { shown: () => ui.editor, toggle: () => showEditor(!ui.editor, true), signal: editorShown },
@@ -116,7 +95,6 @@ async function above(ctx, o) {
 			platform.storage.set('xv-editor-panel-shown', v);
 		changed.emit();
 		o.showSoon();
-		fitWindow();
 		// without a panel there is no chevron to bring the editor back
 		if (v === 'none' && !ui.editor)
 			showEditor(true, kept);
