@@ -639,3 +639,15 @@ their own Windows build before they are recorded as verified.
 - [Run #239](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616)
   · [Run #239 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616/artifacts/18192666979).
 
+## Verified docs-only PR detector — Run #241
+
+- Run #241 processed PR head `26ea97f0e8c1cc05d42872c34ba378eaa376ba7a`
+  after the successful source build in Run #239. The Node.js 22 gate parsed
+  all **147 editor JavaScript modules**.
+- The detector restored the prior PR build-input fingerprint, compared it
+  with the current tracked build-input tree, and emitted
+  `build_required=false` because the fingerprint and base SHA were unchanged.
+  The Windows build job was skipped. This confirms that a docs-only follow-up
+  does not restart or cancel the last successful Windows source build.
+- [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426).
+
