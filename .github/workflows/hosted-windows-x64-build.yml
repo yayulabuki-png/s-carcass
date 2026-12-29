@@ -28,9 +28,6 @@ jobs:
   detect:
     name: Detect Windows build inputs
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
     outputs:
       build_required: ${{ steps.changes.outputs.build_required }}
     steps:
@@ -40,13 +37,20 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
+      - name: Restore last successful PR build marker
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: .pr-build-baseline
+          key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            pr-build-baseline-${{ github.event.pull_request.number }}-
+
       - name: Compare changed files with the last successful PR build
         id: changes
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          HEAD_BRANCH: ${{ github.head_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
@@ -56,13 +60,17 @@ jobs:
             exit 0
           fi
 
-          runs_api="repos/$GITHUB_REPOSITORY/actions/runs"
-          baseline="$(gh api "$runs_api" -f branch="$HEAD_BRANCH" -f per_page=100 \
-            --jq '.workflow_runs | map(select(.path == ".github/workflows/hosted-windows-x64-build.yml" and .event == "pull_request" and .conclusion == "success")) | first | .head_sha // ""')"
+          if [[ -s .pr-build-baseline ]]; then
+            read -r baseline_head baseline_base < .pr-build-baseline
+          else
+            baseline_head=""
+            baseline_base=""
+          fi
 
-          if [[ -n "$baseline" ]] && git cat-file -e "${baseline}^{commit}" 2>/dev/null \
-             && git merge-base --is-ancestor "$baseline" HEAD; then
-            diff_range="$baseline..HEAD"
+          if [[ -n "$baseline_head" && "$baseline_base" == "$BASE_SHA" ]] \
+             && git cat-file -e "${baseline_head}^{commit}" 2>/dev/null \
+             && git merge-base --is-ancestor "$baseline_head" HEAD; then
+            diff_range="$baseline_head..HEAD"
           else
             if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
               git fetch --no-tags origin "$BASE_SHA"
@@ -261,3 +269,20 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+
+      - name: Record successful PR build baseline
+        if: success() && github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Content -NoNewline -Encoding ascii -Path .pr-build-baseline -Value "$env:PR_HEAD_SHA $env:PR_BASE_SHA"
+
+      - name: Save successful PR build baseline
+        if: success() && github.event_name == 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: .pr-build-baseline
+          key: pr-build-baseline-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
