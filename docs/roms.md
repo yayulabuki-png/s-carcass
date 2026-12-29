@@ -95,6 +95,9 @@ lacks (the XVs' CPU ROMs, the wave ROMs); an unlisted version still gives an ima
 | wave ROM IC15 | 2 MiB | `1519d3b3` |
 | wave ROM IC16 | 1 MiB | `0f826c7f` |
 
+- The IC16 image is also present as `cm300/roland_r15279808.ic4` in some merged ROM archives. The scanner
+  matches CRC32 and size, so that archive entry can supply the SC-55mkII wave chip without renaming or extracting it.
+
 ## SC-88 and SC-88VL
 
 | image | size | CRC32 |
@@ -124,6 +127,9 @@ lacks (the XVs' CPU ROMs, the wave ROMs); an unlisted version still gives an ima
 | wave ROM IC23 | 4 MiB | `ecb4dd39` |
 | wave ROM IC24 | 4 MiB | `93541e95` |
 
+- Besides its own five 4 MiB chips or 20 MiB joined image, the SC-88Pro accepts the VE-GSPro three-chip
+  wave set as an alternate complete option: 8 MiB + 8 MiB + 4 MiB (CRCs `5754ee2e`, `e2b57861`,
+  `93541e95`). A control ROM with those three images is sufficient for this alternate wave path.
 - The wave images are rebuilt from the VE-GS Pro's dumps (the same samples on wider chips).
 - It also plays from the SC-8850's or SC-8820's waves, whose first 20 MB are its own; taken in the order: its own
   chips, its own descrambled file, the SC-8850's set, the SC-8820's.  (The SC-88's samples are there too, at other
