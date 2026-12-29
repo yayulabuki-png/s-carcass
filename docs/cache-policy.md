@@ -110,11 +110,16 @@ configuration. It reports `ccache --show-stats` after the build. Evaluate
 actual hits/misses from those logs; the mere presence of an actions/cache step
 is not evidence that the compiler cache is effective.
 
-A prior successful Windows run (#11, before the VST3 addition) restored the
-compiler and package caches and reported 248 hits from 498 cacheable compiler
-calls (49.80%). This is a baseline observation, not a promised hit rate for
-future commits. A newly added VST3 SDK has a cold first compile; the pinned
-dependency source cache should prevent re-fetches on subsequent runs.
+The latest verified Windows x64 build (#46, commit
+`27c38b7f798e132ae7c537036cd1ed0263a430ab`) restored both compiler and
+CMake dependency caches. The compiler cache reported **790 hits from 1,098
+cacheable calls (71.95%)** after the build. The dependency source cache restored
+the previous compatible cache entry via its restore prefix and saved the
+current key after the build. The successful job configured and linked the
+Standalone GUI, CLI, CLAP plugin and single-file VST3 module, then collected
+all four required binaries into its artifact. These are measured results for
+that run, not a promised hit rate or a substitute for the next run's own
+statistics.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
