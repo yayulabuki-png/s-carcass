@@ -42,13 +42,13 @@ hosted-runner time after a newer commit is pushed.
 
 The hosted build collects the Standalone GUI (`scgui.exe`), command-line
 runner (`scemu-cli.exe`), CLAP instrument (`scemu.clap`) and VST3 instrument
-(`scemu.vst3`) when those targets are enabled. On Windows, `scgui.exe` is linked
+(`carcass.vst3`) when those targets are enabled. On Windows, `scgui.exe` is linked
 as a GUI-subsystem application so launching it does not create a console window;
 `scemu-cli.exe` intentionally remains a console application. CI inspects the
 built PE headers and fails if the GUI target is not subsystem 2 or the CLI target
 is not subsystem 3. The VST3 target statically embeds the shared CLAP implementation
 and entry point, statically links MinGW thread/runtime and zlib dependencies,
-and imports only Windows system DLLs; **installing `scemu.vst3` alone is
+and imports only Windows system DLLs; **installing `carcass.vst3` alone is
 sufficient**. The separate `scemu.clap` file is only for CLAP hosts. Artifacts are retained for 14 days.
 
 This job uses `BUILD_TESTING=OFF`, matching the existing project's Windows
