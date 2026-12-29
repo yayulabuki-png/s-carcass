@@ -2,7 +2,7 @@
 
 `scemu.clap` is the emulator as a CLAP instrument, one per model: every emulated machine appears in the host's
 instrument list as a plugin of its own (`net.superctr.sound-carcass.sc88pro`, `...xv5080` and so on), each running
-its own firmware on its own emulated board, with the player's editor as its window. The optional `scemu.vst3` package exposes those same model descriptors to VST3 hosts. It embeds the same CLAP
+its own firmware on its own emulated board, with the player's editor as its window. The optional `carcass.vst3` package exposes those same model descriptors to VST3 hosts. It embeds the same CLAP
 implementation and entry point directly inside the VST3 module; the VST3 does not load a separate CLAP file and
 does not fork or reimplement the audio engine.
 
@@ -12,8 +12,8 @@ The build makes `scemu.clap` beside the other tools (`-DSCEMU_BUILD_PLUGIN=OFF` 
 host looks: `~/.clap/` or `/usr/lib/clap/` on Linux, `%COMMONPROGRAMFILES%\CLAP` on Windows.  A host that runs in a
 sandbox (Flatpak) has to be allowed to see that folder and the ROMs.
 
-When `SCEMU_BUILD_VST3=ON` (the default with the plugin enabled), the build also makes `scemu.vst3`.
-Install **only `scemu.vst3`** in the host's VST3 directory. The VST3 module is built in thick/self-contained mode:
+When `SCEMU_BUILD_VST3=ON` (the default with the plugin enabled), the build also makes `carcass.vst3`.
+Install **only `carcass.vst3`** in the host's VST3 directory. The VST3 module is built in thick/self-contained mode:
 the CLAP entry point and the complete CLAP implementation are statically linked into that VST3 binary, so there
 is no runtime search for `scemu.clap`. The separately built `scemu.clap` is optional and is needed only when
 using a CLAP-capable host. Every model descriptor is registered as its own VST3 instrument class. On Windows,
