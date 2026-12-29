@@ -1,6 +1,6 @@
 # Windows x64 build and cache
 
-The fork's hosted Windows build is defined in
+This fork supports **Windows x64 only** for the player, CLI and audio plugins. Linux, macOS and WebAssembly builds are not provided. The hosted Windows build is defined in
 `.github/workflows/hosted-windows-x64-build.yml`.
 
 ## Toolchain
@@ -35,15 +35,17 @@ Pushes to the maintained branches are filtered to build inputs
 `thirdparty/**`) and the workflow definition. For pull requests, GitHub's
 built-in path filter evaluates the entire three-dot PR diff, so it would
 rebuild on a docs-only commit whenever the PR already contains code changes.
-A lightweight Ubuntu detector restores a small PR-local Actions-cache marker
-containing the last successful build's head and base SHAs, then compares the
-current PR head with that baseline. Because the detector runs on Ubuntu and
-the marker is saved by the Windows build, both cache steps set
-`enableCrossOsArchive: true`; this is limited to the text marker and does not
-alter the Windows compiler/dependency caches. The marker is stored as
-one newline-terminated ASCII line. The Ubuntu detector tolerates EOF
-and strips the trailing carriage return from Windows CRLF before comparing
-the base SHA. The marker is saved only after all Windows verification and
+A lightweight Ubuntu detector is retained solely as a low-cost CI helper for
+PR change detection. It does not configure, compile or test the application on
+Linux and is not Linux build support. The detector restores a small PR-local
+Actions-cache marker containing the last successful Windows build's head and
+base SHAs, then compares the current PR head with that baseline. Because the
+detector runs on Ubuntu and the marker is saved by the Windows build, both
+cache steps set `enableCrossOsArchive: true`; this applies only to the small
+text marker, not to the Windows compiler/dependency caches. The marker is
+stored as one newline-terminated ASCII line. The detector tolerates EOF and
+strips the trailing carriage return from Windows CRLF before comparing the
+base SHA. The marker is saved only after all Windows verification and
 artifact steps pass. If no marker exists, the
 base SHA changes or the prior head is no longer an ancestor, the detector
 compares the full base-to-head PR diff and errs on the side of a build.
