@@ -104,6 +104,9 @@ diff --git a/src/detail/vst3/process.cpp b/src/detail/vst3/process.cpp
 @@ -534 +537 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
+@@ -553 +556 @@
+-            n.noteexpression.port_index = 0;
++            n.noteexpression.port_index = static_cast<int16_t>(vstevent.busIndex);
 @@ -576 +579 @@
 -          n.note.port_index = 0;
 +          n.note.port_index = static_cast<int16_t>(vstevent.busIndex);
