@@ -3,6 +3,7 @@
 #include <string.h>
 #include "host/glass.h"
 #include "host/lcd_font.h"
+#include "host/lcd_font_l4052.h"
 
 namespace scemu::host
 {
@@ -194,13 +195,14 @@ static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool l4052
 {
 	if (code < 16)
 		memcpy(rows, lcd->cgram + (code & 7) * 8, 8);
+	else if (l4052_font)
+	{
+		memcpy(rows, lcd_font_l4052_glyph(code), 7);
+		rows[7] = lcd_font_l4052_eighth_row(code);
+	}
 	else
 	{
-		/* The L4052 chart's upper-nibble columns 0x8 and 0x9 are blank for all lower nibbles. */
-		if (l4052_font && code >= 0x80 && code < 0xa0)
-			memset(rows, 0, 7);
-		else
-			memcpy(rows, lcd_font_glyph(code), 7);
+		memcpy(rows, lcd_font_glyph(code), 7);
 		rows[7] = lcd_font_eighth_row(code);
 	}
 	for (int y = lines; y < 8; y++)
