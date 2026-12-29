@@ -255,6 +255,14 @@ static void sc_cell_origin(int line, int cell, int pitch, float *x, float *y)
 	}
 }
 
+/* The Sound Canvas glass is wired to fixed character positions on the module. The controller's display shift
+ * changes which DDRAM byte is visible at each of those physical positions. */
+static uint8_t canvas_cell(const scemu_lcd_t *lcd, int line, int column)
+{
+	const int shift = lcd->display_shift % 40;
+	return lcd->ddram[line * 40 + (column + shift) % 40];
+}
+
 static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scemu_lcd_t *lcd)
 {
 	if (!lcd->display_on)
@@ -264,7 +272,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 0; cell < (line ? 18 : 19); cell++)
 		{
-			cell_rows(lcd, lcd->ddram[line * 40 + cell], false, false, rows, 7);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 7);
 			float x, y;
 			sc_cell_origin(line, cell, pitch, &x, &y);
 			for (int r = 0; r < 7; r++)
@@ -277,7 +285,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 20; cell < 24; cell++)
 		{
-			cell_rows(lcd, lcd->ddram[line * 40 + cell], false, false, rows, 8);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, rows, 8);
 			for (int r = 0; r < 8; r++)
 				for (int col = 0; col < 5; col++)
 				{
@@ -322,7 +330,7 @@ bool scemu_glass_state(scemu_t *m, const char *model, bool *display_on, bool *ma
 	if (g->kind == GLASS_CANVAS && lcd->display_on)
 	{
 		uint8_t rows[8];
-		*marks = (cell_rows(lcd, lcd->ddram[40 + 18], false, false, rows, 7)[0] & 0x01) != 0;
+		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, rows, 7)[0] & 0x01) != 0;
 	}
 	return true;
 }
