@@ -107,9 +107,14 @@ uint8_t Jd990::card_status() const
 	return (card.size ? CARD_STATUS_IN : 0) | ((card.size && !card.write_protected) ? CARD_STATUS_WRITABLE : 0);
 }
 
+static uint64_t sed_cpu_sample_base(const H8500 &cpu)
+{
+	return cpu.cycles + cpu.jit_pending;
+}
+
 static uint64_t sed_cpu_cycles(const H8500 &cpu)
 {
-	return cpu.cycles + cpu.jit_pending + cpu.bus_states;
+	return sed_cpu_sample_base(cpu) + cpu.bus_states;
 }
 
 uint16_t Jd990::bus_read16(void *user, uint32_t address)
@@ -444,7 +449,7 @@ void Jd990::run_cpu()
 	cpu_fraction_ += JD990_H8_CLOCK;
 	const int32_t cycles = (int32_t)(cpu_fraction_ / JD990_SAMPLE_RATE) - cpu_overshoot_;
 	cpu_fraction_ %= JD990_SAMPLE_RATE;
-	sed.begin_sample(JD990_SAMPLE_RATE, sed_cpu_cycles(cpu), cycles > 0 ? (uint32_t)cycles : 0);
+	sed.begin_sample(JD990_SAMPLE_RATE, sed_cpu_sample_base(cpu), cycles > 0 ? (uint32_t)cycles : 0);
 	if (cycles > 0)
 	{
 		const int ran = cpu.run(cycles);

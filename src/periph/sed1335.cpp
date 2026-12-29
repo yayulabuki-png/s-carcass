@@ -283,6 +283,7 @@ void Sed1335::reset()
 	scan_step = 0;
 	scan_cpu_base = 0;
 	scan_cpu_budget = 0;
+	scan_active = false;
 	generation++;
 }
 
@@ -492,6 +493,7 @@ void Sed1335::begin_sample(uint32_t sample_rate, uint64_t cpu_cycle_base, uint32
 	scan_cpu_base = cpu_cycle_base;
 	scan_cpu_budget = cpu_cycle_budget;
 	scan_step = sample_rate ? (SED1335_OSCILLATOR_HZ << 32) / sample_rate : 0;
+	scan_active = true;
 }
 
 static uint64_t sed_scan_amount(const Sed1335 *s, uint64_t cpu_cycles)
@@ -544,11 +546,12 @@ void Sed1335::frame(uint32_t sample_rate)
 	/* Commit the part of this sample not already synchronized by an LCD write. */
 	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
 	const uint64_t line_period = line_clocks << 32;
-	const uint64_t step = scan_step ? scan_step : (SED1335_OSCILLATOR_HZ << 32) / sample_rate;
+	const uint64_t step = scan_active ? scan_step : (SED1335_OSCILLATOR_HZ << 32) / sample_rate;
 	scan_accumulator = (scan_accumulator + step) % line_period;
 	scan_step = 0;
 	scan_cpu_base = 0;
 	scan_cpu_budget = 0;
+	scan_active = false;
 
 	if (!display_on)
 		return;

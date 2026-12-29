@@ -430,10 +430,15 @@ static int decode(uint32_t address, uint32_t *offset)
 	return DEV_NONE;
 }
 
-static uint64_t sed_cpu_cycles(const Sh2 &cpu)
+static uint64_t sed_cpu_sample_base(const Sh2 &cpu)
 {
 	const uint64_t pending = cpu.jit_ahead ? 0 : cpu.jit_pending;
-	return cpu.cycles + pending + cpu.bus_extra;
+	return cpu.cycles + pending;
+}
+
+static uint64_t sed_cpu_cycles(const Sh2 &cpu)
+{
+	return sed_cpu_sample_base(cpu) + cpu.bus_extra;
 }
 
 uint8_t Xv5080::bus_read8(void *user, uint32_t address)
@@ -759,7 +764,7 @@ void Xv5080::run_frame()
 	const uint64_t cycles = cycle_acc_ / rate;
 	cycle_acc_ -= cycles * rate;
 	const int64_t target = (int64_t)cycles - cpu_overshoot_;
-	sed.begin_sample(rate, sed_cpu_cycles(cpu), target > 0 ? (uint32_t)target : 0);
+	sed.begin_sample(rate, sed_cpu_sample_base(cpu), target > 0 ? (uint32_t)target : 0);
 	int64_t ran = 0;
 	while (ran < target)
 	{
