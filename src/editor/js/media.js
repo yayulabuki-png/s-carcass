@@ -201,6 +201,8 @@ function baysOf(ctx, page) {
 	if (page === 'Hard disks' || page === 'Sample CDs') {
 		const cd = page === 'Sample CDs';
 		const drives = cd && running ? ((ask('cd-in') || {}).drives || []) : [];
+		const removable = !cd && !!describe(d.model).removableScsi;
+		const cartridges = removable && running ? ((ask('cartridge-in') || {}).drives || []) : [];
 		const out = [];
 		for (let id = 0; id < hw.scsi_ids; id++) {
 			const u = MM.unitOf((d.scsi || [])[id]), r = MM.unitOf(p.scsi[id]);
@@ -211,9 +213,21 @@ function baysOf(ctx, page) {
 				else if (u.kind === 'cd' || r.kind === 'cd')
 					out.push({ pill: `CD${id}`, id, how: 'draft', draft: u.kind === 'cd' ? w(u.path) : '', run: r.kind === 'cd' ? w(r.path) : '',
 						set: (v) => { d.scsi[id] = MM.specOf({ kind: 'cd', path: v }); } });
-			} else if (u.kind === 'hd' || r.kind === 'hd')
-				out.push({ pill: `HD${id}`, id, how: 'draft', draft: u.kind === 'hd' ? w(u.path) : '', run: r.kind === 'hd' ? w(r.path) : '',
-					set: (v) => { d.scsi[id] = v ? MM.specOf({ kind: 'hd', path: v }) : ''; } });
+			} else {
+				const cartridge = cartridges.find((x) => x.id === id);
+				if (cartridge) {
+					const kind = cartridge.kind === 'syquest' ? 'syquest' : 'mo';
+					out.push({ pill: `${kind === 'mo' ? 'MO' : 'SQ'}${id}`, id, kind, how: 'live', live: cartridge.path || '', bay: { kind, id } });
+				} else if (u.kind === 'hd' || r.kind === 'hd')
+					out.push({ pill: `HD${id}`, id, how: 'draft', draft: u.kind === 'hd' ? w(u.path) : '', run: r.kind === 'hd' ? w(r.path) : '',
+						set: (v) => { d.scsi[id] = v ? MM.specOf({ kind: 'hd', path: v }) : ''; } });
+				else if (removable && ['mo', 'syquest'].includes(u.kind) || removable && ['mo', 'syquest'].includes(r.kind)) {
+					const kind = ['mo', 'syquest'].includes(u.kind) ? u.kind : r.kind;
+					out.push({ pill: `${kind === 'mo' ? 'MO' : 'SQ'}${id}`, id, kind, how: 'draft',
+						draft: u.kind === kind ? w(u.path) : '', run: r.kind === kind ? w(r.path) : '',
+						set: (v) => { d.scsi[id] = MM.specOf({ kind, path: v }); } });
+				}
+			}
 		}
 		return out;
 	}
@@ -361,8 +375,64 @@ function actionOf(ctx, page, row, bays, names) {
 			[toMachine(ctx)]) };
 	}
 	if (page === 'Hard disks') {
-		if (held.length)
-			return { label: `DISCONNECT ${held[0].pill}`, run: draftEdit(held[0], '', `${row.name} is disconnected from SCSI ${held[0].id} when the machine starts again.`) };
+		if (held.length) {
+			const bay = held[0];
+			if (['mo', 'syquest'].includes(bay.kind)) {
+				if (bay.how === 'live' && bay.bay) {
+					const same = bay.live === row.path;
+					return { label: same ? `EJECT ${bay.pill}` : `INSERT IN ${bay.pill}`, cls: same ? null : 'cool',
+						run: () => same ? MM.ejectMedium(ctx, bay.bay) : askShared(ctx, row,
+							() => MM.insertMedium(ctx, bay.bay, row.path), (copy) => MM.insertMedium(ctx, bay.bay, copy)) };
+				}
+				return { label: `EJECT ${bay.pill}`, run: draftEdit(bay, '', `${row.name} is out of ${bay.pill} when the machine starts again; the drive stays connected.`) };
+			}
+			return { label: `DISCONNECT ${bay.pill}`, run: draftEdit(bay, '', `${row.name} is disconnected from SCSI ${bay.id} when the machine starts again.`) };
+		}
+		const removableScsi = !!describe(d.model).removableScsi;
+		if (removableScsi) {
+			const id = freeIds()[0];
+			const cartridgeBays = bays.filter((b) => ['mo', 'syquest'].includes(b.kind));
+			const setDraft = (kind, target, path) => {
+				MM.edit(null, () => {
+					d.scsi = d.scsi || [];
+					d.scsi[target] = MM.specOf({ kind, path });
+				});
+				MM.used(path);
+				const label = kind === 'mo' ? 'MO-7' : kind === 'syquest' ? 'SyQuest' : 'hard disk';
+				ctx.status(`${row.name} is connected as ${label} at SCSI ${target} when the machine starts again.`);
+				ctx.render();
+			};
+			const setBay = (bay, path) => {
+				if (bay.how === 'live')
+					return MM.insertMedium(ctx, bay.bay, path);
+				MM.edit(null, () => bay.set(path));
+				MM.used(path);
+				ctx.status(`${row.name} is set in ${bay.pill} when the machine starts again.`);
+				ctx.render();
+			};
+			const offers = cartridgeBays.map((bay) => ({
+				pill: bay.pill,
+				what: bay.how === 'live' ? (bay.live ? nameOf(bay.live) : 'Empty removable drive') : (bay.draft || bay.run ? nameOf(bay.draft || bay.run) : 'Configured removable drive'),
+				label: bay.how === 'live' ? 'INSERT / REPLACE' : 'SET CARTRIDGE',
+				run: () => askShared(ctx, row, () => setBay(bay, row.path), (copy) => setBay(bay, copy)),
+			}));
+			if (id != null) {
+				const labels = { hd: 'Hard disk', mo: 'MO-7 drive', syquest: 'SyQuest drive' };
+				for (const kind of ['hd', 'mo', 'syquest'])
+					offers.push({
+						pill: `SCSI ${id}`,
+						what: `Connect as ${labels[kind]}; takes effect on restart`,
+						label: kind === 'hd' ? 'ADD HD' : kind === 'mo' ? 'ADD MO-7' : 'ADD SYQUEST',
+						run: () => askShared(ctx, row, () => setDraft(kind, id, row.path), (copy) => setDraft(kind, id, copy)),
+					});
+			}
+			return { label: 'CONNECT / INSERT…', cls: 'cool', title: 'Choose an existing removable drive or a new SCSI unit', run: () => ask3(
+				'Connect this disk image',
+				'Insert it into an existing MO-7 or SyQuest drive, or connect a new SCSI unit. A new unit takes effect when the machine starts again.',
+				offers,
+				[toMachine(ctx)],
+			) };
+		}
 		const id = freeIds()[0];
 		if (id == null)
 			return { label: 'CONNECT…', cls: 'cool', run: () => ask3('Every SCSI ID holds a unit', 'Make room for the disk in MACHINE.', [], [{ ...toMachine(ctx), cls: 'cool' }]) };
@@ -750,6 +820,7 @@ function mediaPage(ctx, page) {
 	// editor read of it where it has, pinned per model
 	const sysex = page === 'Sysex' && !ctx.machine.dumps;
 	const got = itemsOf(P.key), state = got.state;
+	const heading = page === 'Hard disks' && describe(M.draft.model).removableScsi ? 'DISKS AND CARTRIDGE IMAGES' : P.head;
 	const items = sysex ? listedFiles(ctx).map((x) => {
 		const F = cachedFile(x.path);
 		return { ...x, type: F && F.model !== '—' ? F.model : modelOfItem(ctx, x), contents: F ? contentsText(F) : x.contents || '—', read: true };
@@ -919,7 +990,7 @@ function mediaPage(ctx, page) {
 		}, 500);
 	const count = shown.length === items.length ? `${items.length} ${items.length === 1 ? P.one : P.many}` : `${shown.length} of ${items.length} ${P.many}`;
 	return [MM.banner(ctx), bar,
-		h('div', { class: 'section mediabox' }, h('h3', {}, h('span', {}, P.head), h('small', {}, count)),
+		h('div', { class: 'section mediabox' }, h('h3', {}, h('span', {}, heading), h('small', {}, count)),
 			h('div', { class: 'mediasplit' },
 				h('div', { class: 'mediascroll', onbox: box, scrollto: rewind ? 0 : st.top || null }, shown.length ? table
 					: h('p', { class: 'hint mempty' }, items.length ? `No ${P.one} matches.` : state.scanning ? 'Reading the folders…'
