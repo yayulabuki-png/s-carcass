@@ -1969,8 +1969,8 @@ bool scmachine_number(scmachine_t *mc, const char *name, int *value)
 	return has;
 }
 
-/* the unit's display for the editor's glass (host/glass.h), its cursor blinking every other 409 ms; drawn again only
- * where the display, the blink or the drawing asked for has changed since the picture the caller has */
+/* the unit's display for the editor's glass (host/glass.h), its selected character alternating blank/display every
+ * 379.2 ms at the emulated 270 kHz controller clock; drawn again only where the display or drawing has changed */
 bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, uint8_t *rgba, int *width, int *height)
 {
 	struct timespec now;
@@ -1978,7 +1978,8 @@ bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, 
 	struct scmachine_glass_seen seen;
 	memset(&seen, 0, sizeof(seen));
 	seen.ready = look_begin(mc, scmachine_ready(mc) && atomic_load(&mc->power) != SCMACHINE_BOOTING);
-	seen.blink = ((now.tv_sec * 1000 + now.tv_nsec / 1000000) / 409) & 1;
+	const uint64_t now_ns = (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
+	seen.blink = (now_ns / 379200000ull) & 1;
 	seen.clear = clear;
 	seen.pitch = pitch;
 	if (seen.ready)
