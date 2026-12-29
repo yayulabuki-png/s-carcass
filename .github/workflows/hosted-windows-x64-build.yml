@@ -46,12 +46,12 @@ jobs:
       CCACHE_MAXSIZE: 2G
     steps:
       - name: Check out this revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Restore compiler cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ccache
           key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
@@ -59,7 +59,7 @@ jobs:
             ${{ runner.os }}-ucrt64-ccache-
 
       - name: Restore pinned CMake dependency sources
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/_deps
           key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'patches/**') }}
@@ -202,7 +202,7 @@ jobs:
           printf '  %s\n' "${imports[@]}"
 
       - name: Upload build outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
           path: dist/*
