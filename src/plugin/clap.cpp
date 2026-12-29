@@ -2524,7 +2524,12 @@ static bool gui_adjust_size(const clap_plugin_t *plugin, uint32_t *width, uint32
 		*height = (uint32_t)(HEIGHT * in->scale + 0.5);
 		return true;
 	}
-	/* Match the editor window's minimum dimensions; do not force the Standalone viewport size. */
+	/* The VST3 wrapper's initial view rectangle can be zero before the first getSize().
+	 * Preserve the plugin's preferred initial viewport, then enforce the editor window minimum. */
+	if (!*width)
+		*width = in->width;
+	if (!*height)
+		*height = in->height;
 	if (*width < 640)
 		*width = 640;
 	if (*height < 120)
@@ -2651,9 +2656,11 @@ static const clap_plugin_t *factory_create(const clap_plugin_factory_t *f, const
 	if (!in)
 		return NULL;
 	in->host = host;
-	/* clap-wrapper identifies its VST3 bridge with this suffix in host->name. Keep
-	 * the Standalone path untouched and enable resizing only inside a VST3 host. */
-	in->vst3_host = host->name && strstr(host->name, "(CLAP-as-VST3)") != NULL;
+	/* clap-wrapper names VST3 hosts either "<DAW> (CLAP-as-VST3)" or, when the
+	 * DAW name is unavailable, "CLAP-As-VST3-Wrapper". Do not affect Standalone. */
+	in->vst3_host = host->name &&
+	                (strstr(host->name, "(CLAP-as-VST3)") != NULL ||
+	                 strstr(host->name, "CLAP-As-VST3-Wrapper") != NULL);
 	in->info = models[n].info;
 	in->canvas = scmachine_sound_canvas(in->info->name);
 	in->pairs = in->info->output_count;
