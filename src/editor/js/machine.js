@@ -1245,20 +1245,21 @@ function problem(ctx) {
 // The ROM sets: the directory holding them by MAME's names, a model's own set, where the board images are; each
 // model's set found or what it lacks, its profiles and a new one
 // a set's file by its role, as the page names it
-const roleName = (role) => (role === 'cpu' ? 'CPU’s ROM' : role === 'program' ? 'Program ROM' : role === 'tone' ? 'Tone flash'
+const roleName = (role, model) => (role === 'cpu' ? 'CPU’s ROM' : role === 'program' ? 'Program ROM'
+	: role === 'tone' ? (model === 'm1r' ? 'Table ROM' : 'Tone flash')
 	: role === 'wave' ? 'Whole wave ROM set' : role.replace(/^wave(\d+)$/, 'Wave ROM $1'));
 // a set's files, a path of their own each standing in for the one in the set (`own` the paths as edited, `base` the
 // folder relative paths are in, `dir` where the set is)
-const fileRows = (ctx, files, own, base, dir, key, set) => files.map((f) => {
+const fileRows = (ctx, files, own, base, dir, key, set, model) => files.map((f) => {
 	const wholeWave = f.role === 'wave';
 	const detail = wholeWave ? (f.name || 'complete set file; format is model-specific') : f.name;
 	const placeholder = wholeWave ? 'optional: complete wave-set file' : `else ${dir}/${f.name}`;
 	return h('div', { class: 'ctl romfile' },
-		h('label', {}, roleName(f.role), h('span', { class: 'hint' }, ` · ${detail}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
+		h('label', {}, roleName(f.role, model), h('span', { class: 'hint' }, ` · ${detail}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
 		pathRow(h('input', { type: 'text', value: own[f.role] || '', placeholder, spellcheck: 'false',
-			title: wholeWave ? 'One file containing the complete wave set; it replaces the base chip files, while any separate extra wave ROM remains required (see the ROM guide)' : `A file of its own for the ${roleName(f.role)}, whatever its name`,
+			title: wholeWave ? 'One file containing the complete wave set; it replaces the base chip files, while any separate extra wave ROM remains required (see the ROM guide)' : `A file of its own for the ${roleName(f.role, model)}, whatever its name`,
 			oninput: (e) => edit(`${key} ${f.role}`, () => set(f.role, e.value)) }),
-		{ kind: 'open', title: roleName(f.role), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v)));
+		{ kind: 'open', title: roleName(f.role, model), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v)));
 });
 const chevron = (open, toggle, title) => h('button', { class: `chev${open ? ' on' : ''}`, title, onclick: toggle }, open ? '▾' : '▸');
 
@@ -1283,7 +1284,7 @@ function romSets(ctx) {
 				`PROFILES (${count(m.name)})`)),
 			plugin() ? null : h('div', {}, h('button', { class: 'cool', title: `A new ${m.title} profile`, onclick: () => newProfile(ctx, m.name) }, 'NEW'))),
 		opened.has(m.name) ? h('div', { class: 'romfiles' },
-			fileRows(ctx, m.files || [], own, '', m.dir, `file ${m.name}`, (role, v) => { own[role] = v; })) : null];
+			fileRows(ctx, m.files || [], own, '', m.dir, `file ${m.name}`, (role, v) => { own[role] = v; }, m.name)) : null];
 	});
 	return [
 		section('ROM SETS', info.looking ? 'looking for them…' : `${s.sets.filter((m) => m.found).length} of ${s.sets.length} found`,
@@ -1315,7 +1316,7 @@ function profileRoms(ctx) {
 			? field('Its own board images', d.boards_dir, (v) => { d.boards_dir = v; }, { placeholder: 'else the ROM sets above', browse: folder(info.board_dir) }) : null,
 		h('div', { class: 'ctl' }, h('label', {}, chevron(opened.has('profile'), () => { opened.has('profile') ? opened.delete('profile') : opened.add('profile'); ctx.render(); },
 			'The set’s files one by one'), ` Its own files${n ? ` (${n})` : ''}`)),
-		opened.has('profile') ? fileRows(ctx, set.files || [], files, dirOf(p.path), info.romdir, 'profile file', (role, v) => { files[role] = v; }) : null,
+		opened.has('profile') ? fileRows(ctx, set.files || [], files, dirOf(p.path), info.romdir, 'profile file', (role, v) => { files[role] = v; }, d.model) : null,
 		h('div', { class: 'hint' }, 'Relative paths are in the profile’s folder. Read when the machine starts.'));
 }
 
