@@ -1199,9 +1199,8 @@ void scemu_lcd_ack(scemu_t *m);
 /* The display's two lines as text, 40 characters each and a terminator; characters the
  * font keeps outside ASCII are shown as '?'. */
 void scemu_lcd_text(scemu_t *m, char line1[41], char line2[41]);
-/* Which kind of display a machine has: the XV-3080, the JV-1080 and the JV-880 (24 of the 40 columns) a character LCD, read with scemu_lcd and
- * scemu_lcd_text; the XV-5080 and the SC-8850 a graphic one, read as a bitmap (their scemu_lcd is blank, but for the
- * SC-8850's display_on). */
+/* Which kind of display a machine has. Character displays and the Sound Canvas canvas use scemu_lcd and
+ * scemu_lcd_text; graphic displays use scemu_bitmap and scemu_bitmap_size. The SCEMU_DISPLAY_NONE kind has no glass. */
 typedef enum scemu_display_kind
 {
 	SCEMU_DISPLAY_CHARACTER,
