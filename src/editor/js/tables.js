@@ -86,7 +86,8 @@ export const load = async (path) => {
 };
 
 // the fitted boards: their waves under their wave groups (`group` of an SRX socket or not), an SRX board's banks and
-// short name, and their sounds under their sockets' tags (`tag`, none where the machine names none)
+// short name, and their sounds under their sockets' tags (`tag`, none where the machine names none). `isSrx` defaults
+// to the XV-5080's A-D SR-JV80 / E-H SRX layout; a model with another layout supplies its own classifier.
 export async function boards(model, cards, out, say, group, tag, isSrx = (sock) => sock >= 'e') {
 	for (const [sock, card] of Object.entries(cards)) {
 		const srx = isSrx(sock);
