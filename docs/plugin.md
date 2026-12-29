@@ -27,7 +27,7 @@ player and the plugin alike.  An instrument whose set is not there says so in it
 - **The unit's outputs** as stereo ports, as many as its rear panel has, and the audio inputs of the SD-90 and the
   samplers as input ports: a sampler samples what the host gives its INPUT.
 - **Its MIDI INs** as separate named event buses, one for each model-defined CLAP MIDI input port, preserving the
-  physical port order (A/B/C/D where present). Note on/off and poly-pressure events keep their sample offsets;
+  physical port order (A/B/C/D where present). Note on/off, tuning-expression and poly-pressure events keep their sample offsets;
   SysEx DataEvents keep their payload, port and sample offset. The VST3 IMidiMapping exposes CC, program change,
   channel pressure and pitch bend separately for every input bus and channel, and the adapter routes each mapped
   parameter back to its corresponding CLAP port instead of collapsing all inputs to port 0. The input is paced at
@@ -78,7 +78,7 @@ plugin's.
 VST3 is a thin adapter over `scemu.clap` (pinned `free-audio/clap-wrapper` release), with the maintained
 `patches/clap-wrapper-vst3-midi-bus.patch` and checked CMake applier
 `cmake/apply_clap_wrapper_midi_patch.cmake` applied at configure time. The patch preserves the physical MIDI bus
-index for note, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. There is one synthesis,
+index for note, tuning-expression, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. There is one synthesis,
 resampling, state, MIDI, and GUI implementation. Its plug-in factory exposes every CLAP model descriptor as an
 individual VST3 instrument. The wrapper translates MIDI 1.0 and SysEx events; it does not add an extra audio
 processing thread or copy the emulation engine. Keep the CLAP module installed beside the VST3 installation in
