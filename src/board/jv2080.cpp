@@ -516,6 +516,7 @@ void Jv2080::run_frame()
 	for (int n = 0; n < JV2080_EFX_WORDS; n++)
 		csp.serial_write(JV2080_EFX_CHANNEL + (unsigned)n, xp.port_a_word(n));
 	csp.run_sample(JV2080_CSP_SLOTS);
+	sed.frame(rate);
 
 	if (sed.generation != sed_seen_)
 	{
@@ -708,7 +709,7 @@ core::Size Jv2080::bitmap_size() const
 
 uint32_t Jv2080::bitmap_generation() const
 {
-	return sed.generation;
+	return sed.generation + sed.flash_generation;
 }
 scemu_display_kind_t Jv2080::display_kind() const
 {
