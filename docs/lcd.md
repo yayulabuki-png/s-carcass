@@ -70,6 +70,9 @@ Hardware references:
 - [Roland XV Catalog](https://cdn.roland.com/assets/media/pdf/XVCatalog.pdf) — XV-5080 320×80-dot graphic backlit LCD.
 - [Epson SED1335 Series Technical Manual](https://www.pacificdisplay.com/ics_app%20notes/epson/SED1335e.pdf) — scan timing and cursor/screen-block flash-rate tables.
 - [Hitachi HD44780U Datasheet](https://www.sparkfun.com/datasheets/LCD/HD44780.pdf) — character blink timing (p. 26) and the block-cursor blink illustration (p. 30).
+- [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — the DMC-2079 40×2 module entry (p. 9) and Clear/Home execution times (Table 3.1, p. 39).
+- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — XV-3080 module dimensions, Sitronix driver IC options, and 270 kHz initialization reference.
+- [Sitronix ST7066U Datasheet](https://crystage.com/pdf2/Sitronix/ST7066U.pdf) — 1.52 ms Clear/Home instruction timing at 270 kHz.
 - [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — IC51 is the 10 MHz SED1335 LCD controller.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
 
