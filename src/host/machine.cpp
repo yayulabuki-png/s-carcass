@@ -738,9 +738,8 @@ bool scmachine_plan(scmachine_t *mc, char *err, size_t err_size)
 			continue;
 		scemu_board_file_t *b = &mc->boards[mc->board_count++];
 		scgui_profile_place(p, p->board[n], mc->board_paths[n], sizeof(mc->board_paths[n]));
-		const int srjv80 = scemu_model_info(p->model)->sockets.srjv80;
-		b->kind = n < srjv80 ? SCEMU_SLOT_SRJV80 : SCEMU_SLOT_SRX;
-		b->slot = n < srjv80 ? n : n - SCEMU_SRJV80_SLOTS;
+		b->kind = p->board_kind[n];
+		b->slot = b->kind == SCEMU_SLOT_SRX ? n - SCEMU_SRJV80_SLOTS : n;
 		b->path = mc->board_paths[n];
 	}
 	if (mc->keeps_memory)
