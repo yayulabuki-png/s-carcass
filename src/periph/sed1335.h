@@ -72,6 +72,8 @@ public:
 	uint64_t scan_step;
 	uint64_t scan_cpu_base;
 	uint32_t scan_cpu_budget;
+	uint64_t scan_cycles_whole;
+	uint32_t scan_cycles_remainder;
 	bool scan_active;
 	uint16_t mask;
 };
