@@ -126,17 +126,17 @@ The latest verified Windows x64 build is **Run #103** (PR head
 restored before the Release configure. The successful job built the
 Standalone GUI, CLI, CLAP plugin and self-contained single-file VST3 module,
 checked Windows PE subsystem IDs and verified that the VST3 contains its
-runtime without a companion CLAP module. The compiler-cache statistics step
-completed successfully, but its log output was not exposed by the connector
-used for this inspection, so no new hit-rate figure is claimed here. The
-downloaded four-file artifact was verified at 82,911,899 bytes with SHA-256
+runtime without a companion CLAP module. The compiler cache reported **8,537 hits from 8,898 cacheable calls
+(95.94%; 361 misses; 100% cacheable)** after the build, with a cache size of
+0.2 / 2.0 GiB (8.19%). The job restored all three layers: the compiler cache
+via its restore key, the pinned CMake dependency-source cache by its primary
+key, and the MSYS2 package cache via its restore key. The downloaded four-file
+artifact was verified at 82,911,899 bytes with SHA-256
 `504cba84910d111514d9f7b714b8cbc5fd10c89c1e53113a3238a4a2117cd5f0`.
 [Run #103](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042)
 · [Run #103 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52479643042/artifacts/18125819245).
 
-The last fully readable compiler-cache measurement remains **Run #101**:
-7,950 hits from 8,298 cacheable calls (95.81%; 348 misses; 100% cacheable).
-This is historical measured data, not a claimed Run #103 hit rate.
+These are measured Run #103 results, not a promised future cache hit rate.
 
 The workflow currently keeps `BUILD_TESTING=OFF` to match the existing
 Windows build configuration and avoid adding redundant tests. A successful
