@@ -1,11 +1,14 @@
 /* the colours, the fonts and the column are theme.js's, written as :root's variables before the page is drawn */
 * { box-sizing: border-box; }
-html { margin: 0; height: 100%; }
+html {
+	margin: 0; height: 100%; overflow-x: hidden; overflow-y: auto;
+	scrollbar-width: thin; scrollbar-color: var(--line2) var(--pane); scrollbar-gutter: stable;
+}
 body { margin: 0; min-height: 100%; height: auto; }
 body {
 	background: var(--bg); color: var(--text); font: 13px/1.3 var(--sans);
 	display: grid; grid-template-rows: auto auto minmax(320px, auto) auto auto; grid-template-columns: minmax(0, 1fr);
-	overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line2) var(--pane); scrollbar-gutter: stable;
+
 }
 button, select, input { font: inherit; color: var(--text); }
 button {
