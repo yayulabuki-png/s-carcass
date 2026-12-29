@@ -158,6 +158,8 @@ high level.  The SC-8850 has no sub-CPU.
 
 ## XV-3080, XV-5080 and Fantom
 
+The privately retained `XV-3080.zip` reference archive passed ZIP integrity validation (2 entries; 2,359,296 uncompressed bytes). It contains the 2 MiB program flash (CRC32 `4d5b2473`) and 256 KiB CPU ROM (CRC32 `b9f76b27`). The accompanying 32 MiB `xv3080_waverom(1).bin` has CRC32 `34e32c1a`, exactly matching the `SET_XV_WAVE_JOINED` catalogue entry. The scanner therefore recognizes the uploaded base set by content despite the `(1)` suffix; neither file name nor ZIP extraction is required.
+
 | image | size | CRC32 |
 |---|---|---|
 | XV-3080 program flash 1.11, IC1 | 2 MiB | `4d5b2473` |
@@ -187,6 +189,7 @@ high level.  The SC-8850 has no sub-CPU.
 | JV-1080 wave ROMs 1 to 4 | 2 MiB each | `f965d95f` `78c3b1d8` `edb5f1aa` `4a877d28` |
 
 - The JV-1080 has four SR-JV80 sockets (A–D); fitted boards are 2–8 MiB in 512 KiB steps.
+- The privately retained `JV-1080.zip` passed ZIP integrity validation (6 entries; 9,502,720 uncompressed bytes): its program ROM, CPU ROM and all four 2 MiB wave chips match the catalogue by exact CRC32 and size.
 
 ## JV-2080
 
@@ -200,7 +203,26 @@ high level.  The SC-8850 has no sub-CPU.
 | shared JV-1080 wave ROM D, IC26 | 2 MiB | `4a877d28` |
 
 - The JV-2080 has its own program flash and CPU ROM, but uses the same four wave ROM dumps as the JV-1080.
+- The privately retained `JV-2080.zip` passed ZIP integrity validation (2 entries; 2,162,688 uncompressed bytes) and contains the program flash and CPU ROM. It does not duplicate the four wave chips: keep `JV-1080.zip` in the same ROM directory, or provide those four images separately. The current `MODELS[]` definition intentionally points both models to `SET_JV1080_WAVE`.
 - The emulator exposes eight SR-JV80 sockets (A–H); each fitted board is 2–8 MiB in 512 KiB steps.
+
+## JV and XV expansion-board sockets
+
+Internal base wave ROMs and expansion-board images are separate inputs. The board scanner identifies Roland board files by their board format and metadata; they are configured through the **Board images** directory and the profile's socket assignments, not as `wave1` ROM roles.
+
+| model | SR-JV80 sockets | SRX sockets | other expansion |
+|---|---|---|---|
+| JV-880 | one (EXP) | — | one PCM card slot |
+| JD-990 | one | — | one SO-PCM1 / SO-JD80 PCM card slot |
+| JV-1080 | A–D | — | one SO-PCM1 card slot |
+| JV-2080 | A–H | — | — |
+| XV-3080 | A–D | E–F | — |
+| XV-5080 | A–D | E–H | — |
+| Fantom | one | two | — |
+
+SR-JV80 boards are 2–8 MiB in 512 KiB steps. SRX boards are 32 MiB. These images are loaded through the board's own wiring/descrambling path and must not be concatenated into the machine's internal base wave ROM file. The JV-1080 and JV-2080 share their four internal base wave chips, but their expansion sockets differ: the JV-1080 has four SR-JV80 sockets, while the JV-2080 has eight.
+
+The supplied JV/XV reference archives contain base-machine ROMs only; they do not include fitted SR-JV80 or SRX boards. A board can still be selected separately from the board-image collection or a profile path.
 
 ## JD-990
 
