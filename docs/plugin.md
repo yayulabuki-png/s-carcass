@@ -82,7 +82,9 @@ VST3 is a thick, self-contained adapter over the same CLAP implementation, using
 `scemu_clap_impl` object-library target and adds that exact object to both the
 standalone CLAP module and the VST3 module. It also compiles the wrapper's
 `STATICALLY_LINKED_CLAP_ENTRY=1` path so its factory binds directly to the embedded `clap_entry`. It never
-searches for or loads an external `scemu.clap`. The maintained
+searches for or loads an external `scemu.clap`. On Windows, the VST3 target
+statically links MinGW's thread/runtime libraries and selects static zlib; only
+Windows system DLLs remain as operating-system imports. The maintained
 `patches/clap-wrapper-vst3-midi-bus.patch` and checked CMake applier
 `cmake/apply_clap_wrapper_midi_patch.cmake` preserve the physical MIDI bus index for note,
 tuning-expression, poly-pressure, CC/program mapping, MIDI and SysEx in both directions. One synthesis,
