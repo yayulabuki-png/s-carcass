@@ -25,40 +25,47 @@ Each glyph stores seven rows, with bit 4 representing the leftmost of five colum
 main table: `lcd_font_eighth_row()` adds the descenders for the selected letters and symbols, and the block glyph's
 bottom row.  This lets the display renderer represent a 5×8 character cell without changing the 5×7 source table.
 
-## XV-3080 module-specific reference
+## XV-3080 L4052B1J000 module-specific reference
 
-The XV-3080 service parts list identifies its fitted display as **L4052B1J000 with harness**. The publicly
-accessible [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf)
-states that the module has a 5×7 character-generator ROM with 192 glyphs and refers to an attached
-character-code / character-pattern table ("添付表参照").
+The XV-3080 service parts list identifies its fitted display as **L4052B1J000 with harness**. The manufacturer's
+[L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) contains the
+previously missed attachment **"表示フォント一覧" (Display Font List)** on PDF page 11 (zero-based page index 10).
+It is a 16×16 character-code / glyph-pattern chart. The horizontal axis is the upper four code bits; the vertical
+axis is the lower four bits. Each address cell contains the module's printed dot pattern or an explicitly blank
+grid. The specification states that the module has 192 5×7 CGROM glyphs and eight programmable CGRAM glyphs.
 
-However, the PDF currently available at that URL has 13 pages and does **not** contain the referenced glyph
-table. It contains the module specifications, electrical information, reset sequence, and mechanical drawings.
-The separate attachment containing the 192-glyph chart has not yet been located. Consequently, no code-range
-or individual-glyph conclusions can be made from that PDF alone.
+The chart has now been located and visually verified, but its 256 cells have **not yet been transcribed into a
+verified bitmap table**. The runtime therefore still uses the shared host glyph map. No particular range, including
+0x80–0x9F, should be labelled blank or replaced until the individual chart cells have been transcribed and checked
+against their address axes and 5×7 dot rows.
 
-The XV-3080 renderer therefore continues to use the shared host glyph map, with no L4052-specific code overrides.
-The exact character-ROM contents and whether the installed module revision matches the documented ROM remain
-unverified.
+### Verified L4052 physical geometry
+
+The same delivery specification gives the active-dot geometry (horizontal × vertical):
+- Dot size: **0.60 × 0.65 mm**.
+- Dot pitch: **0.65 × 0.70 mm**.
+- Visible area: **154.4 × 15.8 mm**; module outline: **182.0 × 33.5 mm**.
+
+The XV-3080 glass renderer now applies the measured pitch and dot-size ratios to the L4052 character grid only.
+The horizontal pitch remains the host's scale unit; the vertical pitch is 14/13 of it, with independent horizontal
+and vertical dot fill ratios. Other model renderers retain their existing geometry.
 
 ### Sitronix controller-ROM candidates
 
-The separate Sitronix ST7066U controller datasheet publishes three distinct CGROM tables:
+The L4052B1J000 specification lists the controller-driver options **ST7063C, ST7066U**, without identifying
+which controller suffix / CGROM variant is fitted. A separate Sitronix ST7066U datasheet publishes three
+controller CGROM variants:
 - **ST7066U-0A** — English / Japan.
 - **ST7066U-0B** — English / European.
 - **ST7066U-0E** — English / European.
 
-The L4052B1J000 delivery specification lists **ST7063C, ST7066U** but does not identify the controller suffix
-or CGROM code. The Sitronix tables are therefore useful candidate references only; none can be selected as the
-XV-3080's installed glyph map from the available service documentation. The tables must not be treated as proof
-that a particular L4052 character-code range is blank or has a specific glyph.
-
-A model-specific implementation still requires the actual L4052 character-pattern attachment, confirmation of
-the installed Sitronix ROM code, or a reliable hardware capture.
+These controller tables are useful cross-check references, but they do not replace the L4052 module-specific
+attached chart and do not establish which suffix was installed in the XV-3080. The exact bitmap table still needs
+cell-by-cell transcription; the hardware suffix remains a separate identification question.
 
 References:
 - [XV-3080 Service Notes](https://www.polynominal.com/roland-xv3080/roland-xv3080-service-manual.pdf) — front-panel parts list, page 2, LCD L4052B1J000 with harness.
-- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — identifies 192 5×7 ROM glyphs and refers to a separate character-pattern table; the retrieved PDF does not include that attachment.
+- [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — 16×16 character-pattern attachment (PDF page 11), 5×7 / 192-glyph CGROM, and physical dot geometry.
 - [Sitronix ST7066U Datasheet](https://www.crystalfontz.com/controllers/Sitronix/ST7066U/438) — lists ROM code variants 0A, 0B and 0E and supplies separate character-pattern tables (pages 13–15).
 
 ## Model-specific verification status
