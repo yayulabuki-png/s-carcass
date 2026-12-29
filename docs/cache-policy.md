@@ -69,6 +69,11 @@ images to CI caches or artifacts.
   against the last successful build. The marker records both head and base
   SHAs and is saved only after every Windows build/verification/artifact step
   succeeds; a failed build therefore never advances the baseline.
+- The detector runs on Ubuntu while the Windows job saves the marker.
+  Set `enableCrossOsArchive: true` on both restore and save so Actions uses
+  a compatible cache version across operating systems. This setting applies
+  only to the tiny text marker; the compiler and dependency caches remain
+  Windows/UCRT64-specific.
 - When no marker exists, the detector falls back to the base-to-head PR diff
   and errs on the side of building. If the base SHA changes or the previous
   head is no longer an ancestor, it also falls back to the full PR diff.
