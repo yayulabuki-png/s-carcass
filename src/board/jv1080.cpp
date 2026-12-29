@@ -445,7 +445,7 @@ bool Jv1080::init(const scemu_roms_t *roms, const scemu_config_t *config)
 	if (!xp.init(&link, &jit_, &wave_space.bus))
 		return false;
 	xp.state_strobes = XP_STROBES;
-	hd44780.init();
+	hd44780.init(LCD_DMC_CYCLE_NS, LCD_DMC_BUSY_LONG_CYCLES);
 	return true;
 }
 
