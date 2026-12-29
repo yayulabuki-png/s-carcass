@@ -50,7 +50,7 @@ in the message.  scgui and the plugin keep them as `file_MODEL_ROLE` in `setting
 | `cpu` | the CPU's internal ROM (the SC-55s, SC-8820, SC-8850, JVs, XVs); the SP-700's boot EPROM |
 | `even`, `odd` | the two halves of a program in two EPROMs (the M1R, the 01R/W) |
 | `wave1` and on | the wave chips, in the tables' order |
-| `wave` | the whole wave set in one file: descrambled and joined, or a JV's chips end to end |
+| `wave` | the whole wave set in one file: a descrambled alternative, or raw chips concatenated in board order for joined-chip models |
 | `tone` | the SC-8850's tone flash; the M1R's table ROM |
 
 For JV-880, JD-990, JV-1080, JV-2080 and M1R, the ROM settings also offer **Joined wave ROMs**. It accepts one
