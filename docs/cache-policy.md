@@ -63,15 +63,18 @@ images to CI caches or artifacts.
   relink the editor consumers, not force unrelated CPU/chip source files to
   recompile.
 - A change limited to docs must not start the Windows compile job. Push events
-  retain path filters. PR path filters are not sufficient for this purpose
-  because GitHub evaluates them against the full three-dot PR diff; therefore a
-  lightweight Ubuntu detector compares the PR head with the last successful
-  PR build and gates the Windows job on build-input changes.
+  retain path filters. PR path filters are not sufficient because GitHub
+  evaluates them against the full three-dot PR diff, so a lightweight Ubuntu
+  detector uses a PR-local Actions-cache marker to compare the current head
+  against the last successful build. The marker records both head and base
+  SHAs and is saved only after every Windows build/verification/artifact step
+  succeeds; a failed build therefore never advances the baseline.
+- When no marker exists, the detector falls back to the base-to-head PR diff
+  and errs on the side of building. If the base SHA changes or the previous
+  head is no longer an ancestor, it also falls back to the full PR diff.
 - The concurrency group belongs to the Windows build job, not the detector.
   A docs-only PR update therefore neither starts a compile nor cancels a
-  currently running source build. When no successful build exists, the
-  detector falls back to the base-to-head PR diff and errs on the side of
-  building.
+  currently running source build.
 - CMake, source, submodule, dependency declaration and workflow changes must
   trigger CI.
 - Keep generated bundles dependent on the exact source files and bundle script
