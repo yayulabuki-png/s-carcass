@@ -429,7 +429,7 @@ static bool start(editor_window_t *w, const char *options, const char *const *fi
 }
 
 editor_window_t *editor_window_create(const editor_host_ops_t *ops, const char *options, const char *const *files,
-                                      const char *title, int width, int height, uintptr_t parent, const char *entry,
+                                      const char *title, int width, int height, uintptr_t parent, bool fixed_size, const char *entry,
                                       char *err, size_t err_size)
 {
 	editor_window_t *w = (editor_window_t *)calloc(1, sizeof(*w));
@@ -453,7 +453,8 @@ editor_window_t *editor_window_create(const editor_host_ops_t *ops, const char *
 	w->mine.source = ops->source;
 	w->entry = entry;
 	const qdom_window_options_t o = { .title = title ? title : "scemu", .class_name = "scemu", .width = width, .height = height,
-	                                  .min_width = 640, .min_height = 120, .parent = parent };
+	                                  .min_width = fixed_size ? width : 640, .min_height = fixed_size ? height : 120,
+	                                  .fixed_size = fixed_size, .parent = parent };
 	w->win = qdom_window_create(&o, err, err_size);
 	if (!w->win)
 	{
