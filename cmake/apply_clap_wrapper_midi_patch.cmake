@@ -282,8 +282,8 @@ scemu_replace_once(_wrapper_cpp [=[
       {
       // the unit for that channel
 ]=] "create MIDI mapping units per input bus")
-scemu_replace_once(_wrapper_cpp 'auto name = fmt::format("MIDI Channel {}", channel + 1);'
-  'auto name = fmt::format("MIDI Input {} / Channel {}", bus + 1, channel + 1);'
+scemu_replace_once(_wrapper_cpp [=[auto name = fmt::format("MIDI Channel {}", channel + 1);]=]
+  [=[auto name = fmt::format("MIDI Input {} / Channel {}", bus + 1, channel + 1);]=]
   "name MIDI mapping units by bus and channel")
 scemu_replace_once(_wrapper_cpp "Vst3Parameter::create(0, channel, i, x)"
   "Vst3Parameter::create(bus, channel, i, x)"
