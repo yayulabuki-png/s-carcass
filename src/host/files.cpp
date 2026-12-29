@@ -824,7 +824,7 @@ scemu_disk_t *scemu_disk_open(const char *path, scemu_medium_kind_t kind, bool w
 	/* a dynamic VHD by its first bytes, which stay put: its last move while another machine adds to it; a fixed one by
 	 * its last */
 	uint8_t first[8] = { 0 }, last[8] = { 0 };
-	if ((kind == SCEMU_MEDIUM_DISK || kind == SCEMU_MEDIUM_SMARTMEDIA) && size >= 512
+	if ((kind == SCEMU_MEDIUM_DISK || kind == SCEMU_MEDIUM_SMARTMEDIA || kind == SCEMU_MEDIUM_MO || kind == SCEMU_MEDIUM_SYQUEST) && size >= 512
 	    && ((disk_file_read(f, 0, first, 8) == 8 && !memcmp(first, "conectix", 8))
 	        || (disk_file_read(f, (uint64_t)size - 512, last, 8) == 8 && !memcmp(last, "conectix", 8))))
 	{
