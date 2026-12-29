@@ -3,12 +3,19 @@
 
 import { platform } from '../../platform.js';
 import { rhythmPart, panelMode, chooseInMode } from '../../panelmode.js';
-import { own, boards, load, empty } from '../../tables.js';
+import { own, boards, load, empty, cardNumber } from '../../tables.js';
 import { cardBank } from './card.js';
 
 // a performance's place in the system's Performance number by its bank select: USER 0-31, the card 32-63, the
 // presets' banks from 64, 32 each; null for none of them
 const performanceNumber = ([msb, lsb, pc]) => (pc > 31 ? null : msb === 80 ? pc : msb === 82 ? 32 + pc : msb === 81 ? 64 + 32 * lsb + pc : null);
+
+// the expansion bank's LSB: two banks per socket, the upper half selected by patch number bit 7
+export function expansionBankLsb(ctx, sockets, board, patch) {
+	const cards = (ctx.run && ctx.run.cards) || {};
+	const socket = sockets.indexOf(Object.keys(cards).find((s) => sockets.includes(s) && cardNumber(cards[s]) === board) || '');
+	return socket < 0 ? null : 2 * socket + (patch >> 7);
+}
 
 export const jv1080 = {
 	id: 'jv1080',
@@ -97,7 +104,8 @@ export const jv1080 = {
 		const S = ctx.store, sys = ctx.sys;
 		const was = (n) => S.decode(back, ctx.map.param(sys.id, n));
 		const g = was('Patch mode patch group'), id = was('Patch mode patch group ID'), num = was('Patch mode patch number');
-		const to = g === 0 && id === 1 ? [80, 0] : g === 0 && id === 2 ? [82, 0] : g === 0 && id >= 3 && id <= 6 ? [81, id - 3] : g === 2 ? [84, num >> 7] : null;
+		const expansionLsb = g === 2 ? expansionBankLsb(ctx, 'abcd', id, num) : null;
+		const to = g === 0 && id === 1 ? [80, 0] : g === 0 && id === 2 ? [82, 0] : g === 0 && id >= 3 && id <= 6 ? [81, id - 3] : expansionLsb != null ? [84, expansionLsb] : null;
 		if (kind === 'PATCHES' && to)
 			choose(ctx, kind, { sel: (k) => [...to, k & 127] }, num);
 	},
