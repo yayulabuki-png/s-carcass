@@ -41,13 +41,14 @@ hosted-runner time after a newer commit is pushed.
 ## Outputs and scope
 
 The hosted build collects the Standalone GUI (`scgui.exe`), command-line
-runner (`scemu-cli.exe`), CLAP instrument (`scemu.clap`) and VST3 wrapper
+runner (`scemu-cli.exe`), CLAP instrument (`scemu.clap`) and VST3 instrument
 (`scemu.vst3`) when those targets are enabled. On Windows, `scgui.exe` is linked
 as a GUI-subsystem application so launching it does not create a console window;
 `scemu-cli.exe` intentionally remains a console application. CI inspects the
 built PE headers and fails if the GUI target is not subsystem 2 or the CLI target
-is not subsystem 3. The VST3 wrapper dynamically loads the matching `scemu.clap`,
-so both plugin files are required at runtime. Artifacts are retained for 14 days.
+is not subsystem 3. The VST3 target statically embeds the shared CLAP implementation
+and entry point; **installing `scemu.vst3` alone is sufficient**. The separate
+`scemu.clap` file is only for CLAP hosts. Artifacts are retained for 14 days.
 
 This job uses `BUILD_TESTING=OFF`, matching the existing project's Windows
 build path and avoiding the addition of redundant tests. A green result means
