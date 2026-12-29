@@ -614,12 +614,37 @@ their own Windows build before they are recorded as verified.
 - [Run #239](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616)
   · [Run #239 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52633455616/artifacts/18192666979).
 
-## Verified docs-only PR detector runs — #241–#246
+## Latest verified Windows x64 build — Run #248
 
-These PR updates changed documentation after the last successful source build.
-Each detector restored the previous PR input fingerprint, parsed all **147 editor
-JavaScript modules**, found the tracked build-input tree unchanged, emitted
-`build_required=false`, and skipped the Windows build job.
+- Run #248 built PR head `9fc4974d7d4f9e0fa1901ebabd8af275274e1f9b`,
+  including the XV-5080 SRX bank-metadata fallback: prefer XV-5080 record tags
+  `4:7` / `5:6`, then fall back to the XV-3080 tags `4:6` / `5:5` for both
+  bank selection metadata and sound names. The Node.js 22 gate parsed all
+  **147 editor JavaScript modules**. The Windows UCRT64 Release build completed
+  all **335 Ninja tasks** for Standalone GUI, CLI, CLAP and self-contained VST3.
+- MSYS2 packages, compiler objects and pinned CMake dependency sources were
+  restored from cache. Windows PE checks confirmed `scgui.exe` subsystem 2
+  (GUI) and `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed
+  its embedded `clap_entry` and only Windows system DLL / API-set imports.
+- Final ccache statistics were **20,148 hits from 20,898 cacheable calls
+  (96.41%; 750 misses; 100% cacheable)**, using 0.3 / 2.0 GiB (14.85%).
+- Artifact: **82,936,015 bytes**, SHA-256
+  `9c78887aba4343986688ffba40c9dcfd01a0f7ca3eb8f81094f28d09c5dbfc67`.
+  It contains exactly `carcass.vst3` (39,909,043 bytes),
+  `scemu-cli.exe` (34,839,627 bytes), `scemu.clap` (36,208,607 bytes),
+  and `scgui.exe` (36,084,954 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #248](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091)
+  · [Run #248 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091/artifacts/18194061835).
+
+
+## Verified docs-only PR detector runs — #241–#247 and #249
+
+Each detector parsed all **147 editor JavaScript modules**, restored the prior
+PR input fingerprint, found the tracked build-input tree unchanged, emitted
+`build_required=false`, and skipped the Windows build job. Run #241–#247
+followed the source build in Run #239; Run #249 followed the source build in
+Run #248. They are syntax/detection checks, not additional application builds.
 
 - [Run #241](https://github.com/yayulabuki-png/s-carcass/actions/runs/52634634426)
   · PR head `26ea97f0e8c1cc05d42872c34ba378eaa376ba7a` (DMC-2079 dot-pitch notes).
@@ -633,7 +658,11 @@ JavaScript modules**, found the tracked build-input tree unchanged, emitted
   · PR head `1814aee31d078f04af8d60ad9a8f30879776259a` (detector-run records).
 - [Run #246](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637122764)
   · PR head `303ee085d7d4703b3bcb519983538e66e011189a` (JV/XV expansion-bank documentation).
+- [Run #247](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637335569)
+  · PR head `8931fbb9b7e9646ae8d4af58201d02791d3acd9c` (cache-history cleanup).
+- [Run #249](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637641108)
+  · PR head `335957158129b4cc8e0dee98203eff25b4237963` (XV-5080 SRX fallback documentation).
 
-The Run #241–#246 results confirm that documentation-only PR updates neither
-restart nor cancel the last successful Windows source build. These runs are
-syntax/detection checks, not additional application builds.
+Documentation-only PR updates neither restart nor cancel an in-progress
+Windows compile because the detector and Windows build use separate concurrency
+groups.
