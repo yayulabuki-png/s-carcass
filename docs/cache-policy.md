@@ -297,7 +297,7 @@ No ROM images or ROM-derived data are included.
   · [Run #153 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52519554363/artifacts/18143657316).
 
 
-## Latest verified Windows x64 build — Run #159
+## Verified Windows x64 build — Run #159 (superseded by Run #169)
 - Run #159 built the per-module character LCD Clear/Home timing change at PR head
   `efe58c7a5a7267ed6da78f53fd4a505d285a7ef0`. All **335 Ninja tasks** completed.
   Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
@@ -314,3 +314,26 @@ No ROM images or ROM-derived data are included.
   are included.
 - [Run #159](https://github.com/yayulabuki-png/s-carcass/actions/runs/52523214962)
   · [Run #159 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52523214962/artifacts/18144867859).
+
+
+## Latest verified Windows x64 build — Run #169
+
+- Run #169 built the XV-3080 L4052B1J000 display-renderer updates at PR head
+  `df6eb2f9d8103588365caf962343afae8ef1dd6d`: model-specific blank CGROM
+  codes `0x80–0x9F`, plus anisotropic dot/pitch scaling from the module
+  specification. All **335 Ninja tasks** completed.
+- Windows PE checks confirmed `scgui.exe` subsystem 2 (GUI) and
+  `scemu-cli.exe` subsystem 3 (console). The self-contained VST3 check
+  confirmed its embedded `clap_entry` and system-only imports.
+- The ccache, pinned CMake dependency source, and MSYS2 package caches were
+  all restored. Final ccache statistics were **14,785 hits from 15,498
+  cacheable calls (95.40%; 713 misses; 100% cacheable)**, using 0.2 / 2.0 GiB
+  (10.72%).
+- Artifact: **82,918,977 bytes**, SHA-256
+  `1397ac323f1eea42f226994bbe6129285c8f79c9bbe4f2a9115abaa29bc11c8f`.
+  It contains exactly `carcass.vst3` (39,902,309 bytes),
+  `scemu-cli.exe` (34,832,893 bytes), `scemu.clap` (36,201,873 bytes),
+  and `scgui.exe` (36,078,220 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #169](https://github.com/yayulabuki-png/s-carcass/actions/runs/52532472965)
+  · [Run #169 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52532472965/artifacts/18148503582).
