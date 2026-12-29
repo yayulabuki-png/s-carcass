@@ -78,7 +78,7 @@ diff --git a/src/wrapasvst3.cpp b/src/wrapasvst3.cpp
 @@ -986 +988 @@
 -        unitId = _MIDIUnits[channel];
 +        unitId = _MIDIUnits[unitIndex];
-@@ -1259,0 +1262,11 @@
+@@ -1259,0 +1262,13 @@
 +  _numMidiInputPorts = 0;
 +  if (auto noteports = _plugin->_ext._noteports; noteports)
 +  {
@@ -92,26 +92,26 @@ diff --git a/src/wrapasvst3.cpp b/src/wrapasvst3.cpp
 +        ++_numMidiInputPorts;
 +    }
 +  }
-@@ -1420,2 +1433,4 @@
+@@ -1420,2 +1435,4 @@
 -    for (uint8_t channel = 0; channel < _numMidiChannels; channel++)
 -    {
 +    for (uint8_t bus = 0; bus < _numMidiInputPorts; ++bus)
 +    {
 +      for (uint8_t channel = 0; channel < _numMidiChannels; channel++)
 +      {
-@@ -1429 +1444 @@
+@@ -1429 +1446 @@
 -      auto name = fmt::format("MIDI Channel {}", channel + 1);
 +      auto name = fmt::format("MIDI Input {} / Channel {}", bus + 1, channel + 1);
-@@ -1442 +1457 @@
+@@ -1442 +1459 @@
 -        auto p = Vst3Parameter::create(0, channel, i, x);
 +        auto p = Vst3Parameter::create(bus, channel, i, x);
-@@ -1445 +1460 @@
+@@ -1445 +1462 @@
 -        _IMidiMappingIDs[channel][i] = x++;
 +        _IMidiMappingIDs[bus][channel][i] = x++;
-@@ -1457 +1472 @@
+@@ -1457 +1474 @@
 -        auto p = Vst3Parameter::create(0, channel, Vst::ControllerNumbers::kCtrlProgramChange, x);
 +        auto p = Vst3Parameter::create(bus, channel, Vst::ControllerNumbers::kCtrlProgramChange, x);
-@@ -1483,2 +1498,3 @@
+@@ -1483,2 +1500,3 @@
      }
 +    }
    }
