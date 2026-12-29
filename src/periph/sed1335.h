@@ -29,6 +29,10 @@ public:
 	void data_write(uint8_t data);
 	uint8_t data_read();
 	uint8_t status() const;
+	uint8_t status_at(uint64_t cpu_cycles) const;
+	/* CPU-cycle position in the current sample for precise display-status polling. */
+	void begin_sample(uint32_t sample_rate, uint64_t cpu_cycle_base, uint32_t cpu_cycle_budget);
+	void sync_cpu_cycles(uint64_t cpu_cycles);
 	/* Advance the LCD scan/flash clock by one emulated audio sample. */
 	void frame(uint32_t sample_rate);
 	/* What the glass shows: width x height dots, one byte a dot, 255 a dark dot and 0 a clear one, rows width bytes
@@ -65,6 +69,9 @@ public:
 	uint32_t flash_phase;
 	uint64_t flash_accumulator;
 	uint64_t scan_accumulator;
+	uint64_t scan_step;
+	uint64_t scan_cpu_base;
+	uint32_t scan_cpu_budget;
 	uint16_t mask;
 };
 

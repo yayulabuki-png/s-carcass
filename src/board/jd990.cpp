@@ -107,6 +107,11 @@ uint8_t Jd990::card_status() const
 	return (card.size ? CARD_STATUS_IN : 0) | ((card.size && !card.write_protected) ? CARD_STATUS_WRITABLE : 0);
 }
 
+static uint64_t sed_cpu_cycles(const H8500 &cpu)
+{
+	return cpu.cycles + cpu.jit_pending + cpu.bus_states;
+}
+
 uint16_t Jd990::bus_read16(void *user, uint32_t address)
 {
 	Jd990 *b = static_cast<Jd990 *>(user);
@@ -123,7 +128,7 @@ uint16_t Jd990::bus_read16(void *user, uint32_t address)
 	case DEV_CARD:         return (b->card.read(offset) << 8) | b->card.read(offset + 1);
 	case DEV_CARD_STATUS:  return b->card_status() * 0x0101;
 	case DEV_LCD_DATA:     return b->sed.data_read() << 8;
-	case DEV_LCD_COMMAND:  return b->sed.status() << 8;
+	case DEV_LCD_COMMAND:  return b->sed.status_at(sed_cpu_cycles(b->cpu)) << 8;
 	default: return 0;
 	}
 }
@@ -141,7 +146,7 @@ uint8_t Jd990::bus_read8(void *user, uint32_t address)
 	case DEV_CARD: return b->card.read(offset);
 	case DEV_CARD_STATUS:  return b->card_status();
 	case DEV_LCD_DATA:     return b->sed.data_read();
-	case DEV_LCD_COMMAND:  return b->sed.status();
+	case DEV_LCD_COMMAND:  return b->sed.status_at(sed_cpu_cycles(b->cpu));
 	default: return 0;
 	}
 }
@@ -167,8 +172,8 @@ void Jd990::bus_write8(void *user, uint32_t address, uint8_t data)
 	case DEV_CSP1: b->csp[0].window_write(offset, data); break;
 	case DEV_CSP2: b->csp[1].window_write(offset, data); break;
 	case DEV_CARD: b->card.write(offset, data); break;
-	case DEV_LCD_DATA:    b->sed.data_write(data); break;
-	case DEV_LCD_COMMAND: b->sed.write_command(data); break;
+	case DEV_LCD_DATA:    b->sed.sync_cpu_cycles(sed_cpu_cycles(b->cpu)); b->sed.data_write(data); break;
+	case DEV_LCD_COMMAND: b->sed.sync_cpu_cycles(sed_cpu_cycles(b->cpu)); b->sed.write_command(data); break;
 	default: break;
 	}
 }
@@ -439,6 +444,7 @@ void Jd990::run_cpu()
 	cpu_fraction_ += JD990_H8_CLOCK;
 	const int32_t cycles = (int32_t)(cpu_fraction_ / JD990_SAMPLE_RATE) - cpu_overshoot_;
 	cpu_fraction_ %= JD990_SAMPLE_RATE;
+	sed.begin_sample(JD990_SAMPLE_RATE, sed_cpu_cycles(cpu), cycles > 0 ? (uint32_t)cycles : 0);
 	if (cycles > 0)
 	{
 		const int ran = cpu.run(cycles);
