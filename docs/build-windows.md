@@ -41,8 +41,9 @@ current PR head with that baseline. Because the detector runs on Ubuntu and
 the marker is saved by the Windows build, both cache steps set
 `enableCrossOsArchive: true`; this is limited to the text marker and does not
 alter the Windows compiler/dependency caches. The marker is stored as
-one newline-terminated ASCII line, and the detector tolerates EOF when
-reading it. The marker is saved only after all Windows verification and
+one newline-terminated ASCII line. The Ubuntu detector tolerates EOF
+and strips the trailing carriage return from Windows CRLF before comparing
+the base SHA. The marker is saved only after all Windows verification and
 artifact steps pass. If no marker exists, the
 base SHA changes or the prior head is no longer an ancestor, the detector
 compares the full base-to-head PR diff and errs on the side of a build.
