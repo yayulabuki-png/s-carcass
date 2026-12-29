@@ -14,7 +14,12 @@ The model table in `src/host/glass.cpp` selects the corresponding renderer.
 | JV-1080 | 40 characters × 2 lines | `GLASS_CHARACTER` | Backlit character LCD; service notes identify the LCD unit as DMC2079 NBU-LY-B-4. |
 | JV-2080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD; service notes identify the LCD unit as RCM6027T-1A. |
 | XV-3080 | 40 characters × 2 lines | `GLASS_CHARACTER` | L4052B1J000; 5×7 + cursor, 0.60×0.65 mm dots at 0.65×0.70 mm pitch. |
-| XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | Graphic backlit LCD. |
+| XV-5080 | 320 × 80 dots | `GLASS_BITMAP` | RCM6048T-A; graphic backlit LCD. |
+
+The XV-5080 service parts list identifies its fitted graphic display module as **RCM6048T-A**. The available
+service information confirms the module part number and the 320×80 logical display, but not the active pixel area
+or physical dot pitch. The bitmap renderer therefore preserves the controller's 320×80 pixel frame without
+claiming a module-specific physical dot geometry.
 
 The character machines are routed through the shared 8-bit, HD44780-compatible `periph::Lcd` instruction model. This
 describes the emulated bus/command behavior, not a confirmed controller IC fitted inside every Roland display module:
@@ -81,7 +86,7 @@ Hardware references:
 - [Optrex DMC Series User Manual](https://users.ece.utexas.edu/~valvano/Datasheets/LCDOptrex.pdf) — the DMC-2079 40×2 module entry (p. 9) and Clear/Home execution times (Table 3.1, p. 39).
 - [L4052B1J000 Delivery Specification](https://akizukidenshi.com/goodsaffix/L4052B1J000-011.pdf) — XV-3080 module dimensions, 16×16 character-pattern attachment (PDF page 11), 0.60×0.65 mm dots / 0.65×0.70 mm pitch, Sitronix driver options, and 270 kHz initialization reference.
 - [Sitronix ST7066U Datasheet](https://crystage.com/pdf2/Sitronix/ST7066U.pdf) — 1.52 ms Clear/Home instruction timing at 270 kHz.
-- [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — IC51 is the 10 MHz SED1335 LCD controller.
+- [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — the parts list identifies the RCM6048T-A display module and IC51 as the 10 MHz SED1335 LCD controller.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
 
 ## Sound Canvas displays
