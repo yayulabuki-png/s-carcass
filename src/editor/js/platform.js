@@ -64,7 +64,8 @@
 //                                   pointers call its first byte, whether its size is a layout's, and as many of the
 //                                   bytes asked for as it has there; null where it has no such region or its memory
 //                                   is not as the host expects it
-//   board(socket)                   what the board in a socket ('a'-'d' SR-JV80, 'e'-'h' SRX) lists, as the host reads
+//   board(socket)                   what a fitted board lists; socket letters are model-dependent after A-D:
+//                                   the JV-2080 has SR-JV80 E-H, while XV-3080/5080 have SRX E-H.
 //                                   it through synthfs: a promise of { waves, number, short, banks: [{ tag, name,
 //                                   kind, select, names, categories }] }, or null where none is known
 //   machine(request)                the emulator's answer to a request of the MACHINE page's (text), or null where
