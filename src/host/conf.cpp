@@ -1057,7 +1057,10 @@ static bool take_profile(void *target, const char *key, const char *value, char 
 		if (!scemu_board_parse(value, &board))
 			return snprintf(why, why_size, "a board is KIND:SLOT=FILE (srjv80:A..D, srx:E..H; the JV-2080's srjv80:A..H)"), false;
 		const int index = (board.kind == SCEMU_SLOT_SRX ? SCEMU_SRJV80_SLOTS : 0) + board.slot;
-		return fits(p->board[index], sizeof(p->board[index]), board.path, why, why_size);
+		if (!fits(p->board[index], sizeof(p->board[index]), board.path, why, why_size))
+			return false;
+		p->board_kind[index] = board.kind;
+		return true;
 	}
 	if (!strcmp(key, "simm_a") || !strcmp(key, "simm_b") || !strcmp(key, "simm_c"))
 	{
