@@ -65,7 +65,7 @@ jobs:
           if [[ -s .pr-build-baseline ]]; then
             read -r baseline_head baseline_base < .pr-build-baseline || :
             # PowerShell writes CRLF on Windows; remove the trailing CR before comparing SHAs.
-            baseline_base="${baseline_base%
+            baseline_base="${baseline_base%$(printf '\015')}"
           else
             baseline_head=""
             baseline_base=""
