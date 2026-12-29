@@ -33,6 +33,15 @@ shift+k = card
 shift+p = preset
 shift+x = exp
 shift+period = category
+shift+comma = value
+shift+a = part-a
+shift+b = part-b
+shift+c = part-c
+shift+d = part-d
+shift+e = part-e
+shift+f = part-f
+shift+g = part-g
+shift+h = part-h
 `;
 
 export const jv2080 = {
