@@ -123,14 +123,14 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		/* a card file not there yet is a blank card of the model's own kind */
 		size_t size = 0;
 		void *image = exists(b->card_file) ? scemu_card_load(b->card_file, &size) : scemu_data_card_blank(b->model, &size);
+		const bool readable = image != nullptr;
 		const bool ok = image && scemu_set_data_card(m, image, size, b->card_protect);
+		if (!ok)
+			snprintf(err, err_size, "%s: %s", b->card_file && b->card_file[0] ? b->card_file : "the DATA card",
+			         readable ? scemu_error(m) : "cannot read");
 		free(image);
 		if (!ok)
-		{
-			snprintf(err, err_size, "%s: %s", b->card_file && b->card_file[0] ? b->card_file : "the DATA card",
-			         image ? scemu_error(m) : "cannot read");
 			return fail(m, built);
-		}
 	}
 	if (b->option_board && !scemu_set_option_board(m, true))
 	{
@@ -185,13 +185,13 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		say(b, "Reading the system disk: %s…", b->system_disk);
 		size_t size = 0;
 		void *image = scemu_file_load(b->system_disk, &size);
+		const bool readable = image != nullptr;
 		const bool ok = image && scemu_set_system_disk(m, image, size);
+		if (!ok)
+			snprintf(err, err_size, "%s: %s", b->system_disk, readable ? scemu_error(m) : "cannot read");
 		free(image);
 		if (!ok)
-		{
-			snprintf(err, err_size, "%s: %s", b->system_disk, image ? scemu_error(m) : "cannot read");
 			return fail(m, built);
-		}
 	}
 	if (b->nvram && !b->reset)
 	{
