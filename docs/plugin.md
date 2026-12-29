@@ -66,10 +66,11 @@ without its disks.  A disk or CD whose file is gone leaves its drive empty, with
 ## The window
 
 The window is the player's: the front panel and the editor's pages, worked the same way (`keybindings.md`). It opens
-at once and shows how far the machine has come while it loads. The Standalone and plugin editors open at a fixed
+at once and shows how far the machine has come while it loads. The Standalone editor opens at a fixed
 1280×540 logical-pixel size; the complete UI scrolls vertically when its panel and page content exceed the viewport.
 The themed root scrollbar follows the editor's palette. The VST3 wrapper opens the same editor from the embedded
-CLAP implementation, not a second UI.  The MACHINE page has the instrument's settings in
+CLAP implementation, not a second UI. Its window is resizable by the DAW in both directions, with a 640×120
+minimum; the Standalone-only fixed-size rule is not applied to VST3. The MACHINE page has the instrument's settings in
 place of the player's profiles, with IMPORT PROFILE and EXPORT PROFILE to take a player's profile in or give one out;
 the instrument's memory and cards are kept in the project, not in files.  There is no playlist and no audio page.
 On Linux it is an X11 window, embedded in the host's; a Wayland host puts it through XWayland like any other
@@ -94,4 +95,4 @@ an extra audio processing thread or duplicate the emulation engine. The standalo
 for hosts that support CLAP, but is not a VST3 runtime dependency.
 
 `SCEMU_BUILD_PLUGIN=OFF` disables both formats. Set `SCEMU_BUILD_VST3=OFF` to build CLAP only. The hosted Windows
-UCRT64 job builds both formats; the plugin's embedded GUI uses the fixed 1280×540 layout.
+UCRT64 job builds both formats; Standalone uses the fixed 1280×540 viewport, while VST3 remains host-resizable.
