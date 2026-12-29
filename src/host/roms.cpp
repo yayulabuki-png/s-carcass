@@ -1362,10 +1362,17 @@ static bool check(const view_t *v, const model_def_t *d, const stand_in_t *s, ch
 			ok = false;
 		}
 	}
-	if (d->extra_wave != SET_NONE && find_newest(v, d->extra_wave) < 0)
+	if (d->extra_wave != SET_NONE)
 	{
-		say_missing(d->extra_wave, 0, text, size, &at);
-		ok = false;
+		const int chip = d->waves[0].count;
+		const rom_image_t *img = set_image(d->extra_wave, 0);
+		if (s->chip[chip])
+			ok &= !stand_in_bad(s->chip[chip], img->size, img->label, text, size, &at);
+		else if (find_newest(v, d->extra_wave) < 0)
+		{
+			say_missing(d->extra_wave, 0, text, size, &at);
+			ok = false;
+		}
 	}
 	return ok;
 }
@@ -1562,17 +1569,19 @@ static bool load(roms_found_t *out, const view_t *v, const model_def_t *d, const
 	/* An extra ROM, such as the XPGS wave, accompanies either the normal chips or a whole-set stand-in. */
 	if (d->extra_wave != SET_NONE)
 	{
-		const int n = r->wave_chip_count;
-		const int index = find_newest(v, d->extra_wave);
-		if (index < 0)
+		const int n = r->wave_chip_count, chip = d->waves[0].count;
+		const char *stand_in = s->chip[chip];
+		const int index = stand_in ? -1 : find_newest(v, d->extra_wave);
+		const rom_image_t *img = set_image(d->extra_wave, 0);
+		if (index < 0 && !stand_in)
 		{
 			if (err && err_size)
 				snprintf(err, err_size, "cannot find the required extra wave ROM");
 			return false;
 		}
-		if (!(r->wave_chip[n] = take(out, v, NULL, index, IMAGES[index].size, IMAGES[index].label, err, err_size)))
+		if (!(r->wave_chip[n] = take(out, v, stand_in, index, img->size, img->label, err, err_size)))
 			return false;
-		r->wave_chip_size[n] = IMAGES[index].size;
+		r->wave_chip_size[n] = img->size;
 		r->wave_chip_count = n + 1;
 	}
 	return true;
