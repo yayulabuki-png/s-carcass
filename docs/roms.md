@@ -156,6 +156,7 @@ high level.  The SC-8850 has no sub-CPU.
 | wave ROM IC29 (the Fantom's IC51), all three | 16 MiB | `17163f60` |
 
 - The two wave ROMs are wired as an SRX board is; the descrambled file above is the same set.
+- The XV-3080 exposes four SR-JV80 sockets (A–D) and two SRX sockets (E–F). Its SR-JV80 boards are 2–8 MiB in 512 KiB steps; an SRX board is 32 MiB.
 
 ## JV-880 and JV-1080
 
@@ -169,6 +170,22 @@ high level.  The SC-8850 has no sub-CPU.
 | JV-1080 program ROM | 1 MiB | `0e26e075` |
 | JV-1080 CPU ROM, IC15 | 64 KiB | `609c8b8d` |
 | JV-1080 wave ROMs 1 to 4 | 2 MiB each | `f965d95f` `78c3b1d8` `edb5f1aa` `4a877d28` |
+
+- The JV-1080 has four SR-JV80 sockets (A–D); fitted boards are 2–8 MiB in 512 KiB steps.
+
+## JV-2080
+
+| image | size | CRC32 |
+|---|---|---|
+| program flash 1.02, IC2 | 2 MiB | `8f2e7ede` |
+| CPU ROM, IC1 | 64 KiB | `f9fe58c0` |
+| shared JV-1080 wave ROM A, IC29 | 2 MiB | `f965d95f` |
+| shared JV-1080 wave ROM B, IC28 | 2 MiB | `78c3b1d8` |
+| shared JV-1080 wave ROM C, IC27 | 2 MiB | `edb5f1aa` |
+| shared JV-1080 wave ROM D, IC26 | 2 MiB | `4a877d28` |
+
+- The JV-2080 has its own program flash and CPU ROM, but uses the same four wave ROM dumps as the JV-1080.
+- The emulator exposes eight SR-JV80 sockets (A–H); each fitted board is 2–8 MiB in 512 KiB steps.
 
 ## JD-990
 
