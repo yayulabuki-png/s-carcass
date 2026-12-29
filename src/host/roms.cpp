@@ -1074,6 +1074,8 @@ static void *read_zip_entry(const found_t *f)
 /* an image as the library takes it */
 static void *image_read(const view_t *v, int index)
 {
+	if (!v || index < 0 || index >= IMAGE_COUNT || !v->found[index])
+		return NULL;
 	const rom_image_t *img = &IMAGES[index];
 	const found_t *f = v->found[index];
 	uint8_t *data = f->in_zip ? (uint8_t *)read_zip_entry(f) : (uint8_t *)read_whole(f->path, img->size);
@@ -1382,8 +1384,13 @@ static void *take(roms_found_t *out, const view_t *v, const char *stand_in, int 
                   char *err, size_t err_size)
 {
 	void *data = own(out, stand_in ? read_whole(stand_in, size) : image_read(v, index));
-	if (!data)
-		snprintf(err, err_size, "cannot read the %s from %s", what, stand_in ? stand_in : v->found[index]->path);
+	if (!data && err && err_size)
+	{
+		const char *source = stand_in;
+		if (!source && v && index >= 0 && index < IMAGE_COUNT && v->found[index])
+			source = v->found[index]->path;
+		snprintf(err, err_size, "cannot read the %s from %s", what, source ? source : "a missing ROM image");
+	}
 	return data;
 }
 
@@ -1524,7 +1531,14 @@ static bool load(roms_found_t *out, const view_t *v, const model_def_t *d, const
 		}
 		return true;
 	}
-	const wave_option_t *w = &d->waves[find_waves(v, d, s)];
+	const int wave_option = find_waves(v, d, s);
+	if (wave_option < 0)
+	{
+		if (err && err_size)
+			snprintf(err, err_size, "cannot find a supported wave ROM set");
+		return false;
+	}
+	const wave_option_t *w = &d->waves[wave_option];
 	for (int n = 0; n < w->count; n++)
 	{
 		const char *stand_in = w == &d->waves[0] ? s->chip[n] : NULL;
@@ -1547,6 +1561,12 @@ static bool load(roms_found_t *out, const view_t *v, const model_def_t *d, const
 	{
 		const int n = r->wave_chip_count;
 		const int index = find_newest(v, d->extra_wave);
+		if (index < 0)
+		{
+			if (err && err_size)
+				snprintf(err, err_size, "cannot find the required extra wave ROM");
+			return false;
+		}
 		if (!(r->wave_chip[n] = take(out, v, NULL, index, IMAGES[index].size, IMAGES[index].label, err, err_size)))
 			return false;
 		r->wave_chip_size[n] = IMAGES[index].size;
