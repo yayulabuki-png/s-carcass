@@ -177,8 +177,8 @@ static bool canvas_open(canvas_t *c, const glass_def_t *g, int pitch)
 	return c->lit != NULL;
 }
 
-/* a character's rows, the cursor's underscore in its eighth row and the blink the whole cell dark in its phase */
-static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under, bool block, uint8_t *rows, int lines)
+/* the cursor's underline remains visible; blinking blanks the selected character between its normal glyph states */
+static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under, bool blink_blank, uint8_t *rows, int lines)
 {
 	if (code < 16)
 		memcpy(rows, lcd->cgram + (code & 7) * 8, 8);
@@ -189,9 +189,9 @@ static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under
 	}
 	for (int y = lines; y < 8; y++)
 		rows[y] = 0;
-	if (block)
-		memset(rows, 0x1f, 8);
-	else if (under)
+	if (blink_blank)
+		memset(rows, 0, 8);
+	if (under)
 		rows[7] = 0x1f;
 	return rows;
 }
