@@ -962,7 +962,7 @@ dialog.mediadlg.samplesdlg.loopdlg { width: 600px; }
 .tpane > .bands { align-items: flex-start; }
 
 /* the sidebar: the sounds, top to bottom as the breadcrumbs run left to right */
-#nav.tree { padding: 6px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+#nav.tree { padding: 6px 0 0; display: flex; flex-direction: column; overflow: visible; }
 #main.no-nav > #nav { padding: 0; border: 0; overflow: hidden; }
 #nav.tree > .ctree { flex: 1 1 0; }
 #nav.tree .crow { height: 24px; cursor: pointer; }
