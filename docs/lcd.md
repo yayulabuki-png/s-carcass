@@ -51,8 +51,7 @@ The privately retained JV-1080 program ROM 1.02 contains a DMA setup helper at C
 `0x05FFFE00`, then writes R4 to DMA0 SAR, `0x04380038 + R5` to DMA0 DAR, R6 to DMA0 TCR,
 and `0x1065` to DMA0 CHCR. The board maps gate-array address `0x04380038` to the LCD command
 register and `0x04380039` to its data register, so this helper's R5 argument selects command (0)
-or data (1); R4 is the source-buffer address and R6 is the transfer count. This is a generic byte-stream
-helper; its call sites and the actual R5 values used during LCD initialization have not yet been traced.
+or data (1); R4 is the source-buffer address and R6 is the transfer count. This is a generic byte-stream helper. The higher-level update routine at `0x02020B30` invokes the transfer callback indirectly with `R5=0` and a 2-byte length for command requests, then `R5=1` and a 40-byte length for data requests; the paired sequence is repeated for a second display buffer. The source pointers are runtime values, so the actual command and display bytes remain unconfirmed.
 
 The SH7034 manual's CHCR bit table decodes `0x1065` as external DREQ0 request source (RS=0000,
 dual-address mode), source increment (SM=01), fixed destination (DM=00), falling-edge DREQ
@@ -63,7 +62,7 @@ manual's normal-instruction timing reference of 40 µs, but does not by itself p
 hardware's exact DREQ wiring or which initialization bytes the helper sends. The SH7034 DMA
 registers and CHCR behavior are documented in Renesas Hardware Manual sections 9.2.1–9.3.2.
 
-The higher-level LCD update routine at `0x02020B30` reaches the transfer dispatcher through an indirect callback loaded from the program-ROM literal at `0x02020BC4`. Its two paths issue command/data requests with 2-byte and 40-byte lengths, then repeat the operation for a second display buffer. The actual bytes and the dispatcher’s runtime branch (queued versus immediately serviced) are not established by this trace. The DMA register writer at `0x02020AF0` is one path in the callback body and receives the source, LCD port selector and transfer length as arguments.
+The callback pointer is loaded from the program-ROM literal at `0x02020BC4` (word value `0x0A020ABC`). The callback body beginning at `0x02020ABC` tests a lock/state byte and has a conditional branch to the DMA register writer at `0x02020AF0`; on another path it updates queue/state fields. Consequently, the higher-level calls prove that both command and data transfers are requested, but not that each request immediately starts a DMA transaction. The runtime choice and queue timing remain unresolved.
 
 The SH7034 DMAOR is at `0x05FFFEA8` (`SH7034_IO_BASE + 0x148`, `O_DMAOR`). Its DME bit 0 is required in addition to CHCR0.DE; AE/NMIF must remain clear. The emulator's `sh7034_reset()` clears the SH7034 peripheral state, including DMAOR, while preserving the external DREQ levels. `sh7034_dreq_changed()` records a qualifying request edge and rechecks the channel, but does not set DME, so a request edge cannot start a channel while the master enable is clear. The traced writer at `0x02020AF0` programs SAR0, DAR0, TCR0 and CHCR0 but does not program DMAOR. A search for the DMAOR absolute address in the retained JV-1080 v1.02 program ROM and for the corresponding `MOV.W R0,@(0xA4,GBR)` encoding did not find a direct write. This does not exclude an indirect or table-driven initialization path; the firmware's DME setup remains unresolved. No CPU/board source change is justified until that path is identified. See the DMAOR register description in Renesas SH7032/SH7034 Hardware Manual section 9.2.3.
 
