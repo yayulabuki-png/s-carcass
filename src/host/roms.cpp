@@ -366,7 +366,7 @@ typedef struct found
 {
 	char path[PATH_LEN];
 	bool present, in_zip;
-	uint32_t offset, csize, usize, method;
+	uint32_t crc, offset, csize, usize, method;
 } found_t;
 
 /* a file's or a directory's time, in nanoseconds; and the time now */
@@ -413,15 +413,15 @@ typedef struct place
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 
-static void record(place_t *c, int index, const char *path, bool in_zip, uint32_t offset, uint32_t csize,
-                   uint32_t usize, uint32_t method)
+static void record(place_t *c, int index, const char *path, bool in_zip, uint32_t crc, uint32_t offset,
+                   uint32_t csize, uint32_t usize, uint32_t method)
 {
 	if (c->found[index])
 		return;
 	found_t *f = (found_t *)malloc(sizeof(*f));
 	if (!f)
 		return;
-	found_t lit = { .present = true, .in_zip = in_zip, .offset = offset, .csize = csize, .usize = usize, .method = method };
+	found_t lit = { .present = true, .in_zip = in_zip, .crc = crc, .offset = offset, .csize = csize, .usize = usize, .method = method };
 	*f = lit;
 	c->found[index] = f;
 	snprintf(f->path, sizeof(f->path), "%s", path);
@@ -498,7 +498,7 @@ static bool scan_zip(place_t *c, const char *path)
 		int indices[4];
 		const int found = image_indices(crc, usize, indices, 4);
 		for (int k = 0; (method == 0 || method == 8) && k < found; k++)
-			record(c, indices[k], path, true, rd32(e + 42), csize, usize, method);
+			record(c, indices[k], path, true, crc, rd32(e + 42), csize, usize, method);
 		at += 46u + rd16(e + 28) + rd16(e + 30) + rd16(e + 32);
 	}
 	free(dir);
@@ -644,7 +644,7 @@ static void scan_file(place_t *c, const char *path, const struct stat *st)
 	int indices[4];
 	const int found = image_indices(crc, size, indices, 4);
 	for (int k = 0; k < found; k++)
-		record(c, indices[k], path, false, 0, 0, (uint32_t)size, 0);
+		record(c, indices[k], path, false, crc, 0, 0, (uint32_t)size, 0);
 }
 
 static bool ends_zip(const char *name)
@@ -1067,7 +1067,21 @@ static void *read_zip_entry(const found_t *f)
 	return out;
 }
 
-/* an image as the library takes it */
+static uint32_t memory_crc(const uint8_t *data, size_t size)
+{
+	enum { CHUNK = 1 << 20 };
+	uLong crc = crc32(0, Z_NULL, 0);
+	while (size)
+	{
+		const uInt count = (uInt)(size < CHUNK ? size : CHUNK);
+		crc = crc32(crc, data, count);
+		data += count;
+		size -= count;
+	}
+	return (uint32_t)crc;
+}
+
+/* an image as the library takes it; verify the file or archive payload again when it is actually loaded */
 static void *image_read(const view_t *v, int index)
 {
 	if (!v || index < 0 || index >= IMAGE_COUNT || !v->found[index])
@@ -1075,6 +1089,11 @@ static void *image_read(const view_t *v, int index)
 	const rom_image_t *img = &IMAGES[index];
 	const found_t *f = v->found[index];
 	uint8_t *data = f->in_zip ? (uint8_t *)read_zip_entry(f) : (uint8_t *)read_whole(f->path, img->size);
+	if (data && memory_crc(data, img->size) != f->crc)
+	{
+		free(data);
+		data = NULL;
+	}
 	if (data)
 		memo_note(index, f);
 	for (uint32_t n = 0; data && img->word_swapped && n + 1 < img->size; n += 2)
