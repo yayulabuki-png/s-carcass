@@ -95,6 +95,12 @@ for the more-than-192-character external-ROM layout.
 The SED1335 VRAM mask is model-specific: the JV-2080 and JD-990 allocate 8 KiB (`0x2000` bytes),
 while the XV-5080 retains the controller's default 32 KiB (`0x8000` bytes).  The `0xF000` external-font
 window therefore aliases to backing offsets `0x1000` on the JV-2080/JD-990 and `0x7000` on the XV-5080.
+These sizes agree with the service hardware: XV-5080 IC51 (SED1335F0B) is paired with IC52
+(TC55257DFL-70L, 32K×8 SRAM), while JD-990 IC8 (SED1335F0B) is paired with IC7
+(SRM2064M15G, 64-Kbit / 8K×8 SRAM).  The XV-5080 schematic connects the controller's display-memory
+data bus to IC52 and lists the 10.000 MHz X4 crystal at IC51; the JD-990 block diagram sends 10 MHz
+to IC8 and shows its 64K SRAM beside the LCD driver.  The 8 KiB and 32 KiB software masks therefore
+match the fitted byte-addressable SRAM capacities rather than a generic SED1335 default.
 
 The D6 status flag is low while the controller scans visible character clocks
 and high during horizontal retrace at each line's end. Its phase is advanced at the emulated sample cadence and interpolated from the active CPU's cycle counter plus current bus wait states for status reads. Controller writes synchronize phase before timing parameters change. Only the persistent scan-phase accumulator is serialized; the sample-relative CPU-cycle interpolation state is cleared by the model's post-load callback and is re-armed at the next sample. Its scan clock advances once per emulated sample, using
