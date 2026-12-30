@@ -612,17 +612,18 @@ static uint8_t glyph_row(const Sed1335 *s, unsigned code, unsigned row)
 {
 	const unsigned row_mask = s->m2 ? 15u : 7u;
 	const unsigned char_shift = s->m2 ? 4u : 3u;
+	const bool cgram1 = code >= 0x80 && code < 0xa0;
+	const bool cgram2 = code >= 0xe0 && s->m1;
+	if (cgram1 || cgram2)
+	{
+		/* M1=1 joins CGRAM2 to CGRAM1 by clearing character-code bit D6. */
+		const unsigned c = cgram2 ? (code & ~0x40u) : code;
+		return memory_at(s, s->sag + (c << char_shift) + (row & row_mask));
+	}
 	if (s->m0)
 		return memory_at(s, 0xf000u + (code << char_shift) + (row & row_mask));
 	if ((code >= FONT_FIRST && code < 0x80) || (code >= 0xa0 && code < 0xe0))
 		return row < 8 ? FONT[code - FONT_FIRST][row] : 0;
-	if ((code >= 0x80 && code < 0xa0) || code >= 0xe0)
-	{
-		unsigned c = code;
-		if (s->m1 && code >= 0xe0)
-			c &= ~0x40u;
-		return memory_at(s, s->sag + (c << char_shift) + (row & row_mask));
-	}
 	return 0;
 }
 
