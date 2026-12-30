@@ -637,7 +637,7 @@ their own Windows build before they are recorded as verified.
 - [Run #248](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091)
   · [Run #248 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52637625091/artifacts/18194061835).
 
-## Latest verified Windows x64 build — Run #255
+## Verified Windows x64 build — Run #255 (superseded by Run #258)
 
 - Run #255 built PR source head `6fcffdb40155cb37b17afa7178d0440eb60e330c`,
   including the SRX bank chooser's requirement for a populated name list and
@@ -663,12 +663,37 @@ their own Windows build before they are recorded as verified.
 - [Run #255](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976)
   · [Run #255 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976/artifacts/18195670388).
 
+## Latest verified Windows x64 build — Run #258
+
+- Run #258 built PR source head `03f1d323d0e8606c1eabf07b2d18f72f3c4b801d`,
+  which changes the XV-3080/5080 shared editor's patch/rhythm tab classifier
+  to use the full rhythm-bank MSB set (86, 88, 90, 92 and 120) in both
+  selection-preservation and unit-following paths. This matches the already
+  complete predicate used by Fantom and keeps SR-JV80, SRX and GM2 drum-kit
+  selections on the RHYTHM tab. The Node.js 22 gate parsed all **147 editor
+  JavaScript modules**. The Windows UCRT64 Release build completed all
+  **335 Ninja tasks** for Standalone GUI, CLI, CLAP and self-contained VST3.
+- MSYS2 packages, compiler objects and pinned CMake dependency sources were
+  restored from cache. Windows PE checks confirmed `scgui.exe` subsystem 2
+  (GUI) and `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed
+  its embedded `clap_entry` and only Windows system DLL / API-set imports.
+- Final ccache statistics were **20,736 hits from 21,498 cacheable calls
+  (96.46%; 762 misses; 100% cacheable)**, using 0.3 / 2.0 GiB (16.23%).
+- Artifact: **82,936,732 bytes**, SHA-256
+  `3c31fbb3280a1351e60b3e20fb81736570477ea41bace34a521c17835660c98e`.
+  It contains exactly `carcass.vst3` (39,909,555 bytes),
+  `scemu-cli.exe` (34,840,139 bytes), `scemu.clap` (36,209,119 bytes),
+  and `scgui.exe` (36,085,466 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #258](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643101867)
+  · [Run #258 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643101867/artifacts/18195569789).
+
 Runs #251, #253 and #254 were superseded by newer PR commits and cancelled;
 their detector steps succeeded, and no compiler/test failure was reported.
 Run #255 is the successful build for the updated SRX selection logic.
 
 
-## Verified docs-only PR detector runs — #241–#247, #249–#250, #252 and #256
+## Verified docs-only PR detector runs — #241–#247, #249–#250, #252, #256 and #259
 
 Each detector parsed all **147 editor JavaScript modules**, restored the prior
 PR input fingerprint, found the tracked build-input tree unchanged, emitted
@@ -699,6 +724,8 @@ not additional application builds.
   · PR head `4fcf217243e0444353f909c89460548d674a4a04` (socket-index documentation).
 - [Run #256](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639804378)
   · PR head `6d1fcd6fdc192530f142d97b7e7a80a2d2876ec1` (empty SRX fallback documentation).
+- [Run #259](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643142242)
+  · PR head `276a751e7c9ac067bed234f9f083f60a702bf128` (XV rhythm-tab behavior documentation).
 
 Documentation-only PR updates neither restart nor cancel an in-progress
 Windows compile because the detector and Windows build use separate concurrency
