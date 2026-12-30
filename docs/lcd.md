@@ -63,6 +63,10 @@ manual's normal-instruction timing reference of 40 µs, but does not by itself p
 hardware's exact DREQ wiring or which initialization bytes the helper sends. The SH7034 DMA
 registers and CHCR behavior are documented in Renesas Hardware Manual sections 9.2.1–9.3.2.
 
+The privately retained **XV-3080 program ROM 1.11** contains four small LCD port accessors in its mapped program flash. The board maps the 2 MiB flash at CPU address `0x00D00000`, so the routines at `0x00E19FB8` and `0x00E19FBE` read a byte from the gate-array command/status port `0x006C0038` and data port `0x006C0039`, respectively. The routines at `0x00E19FC4` and `0x00E19FCA` write the byte argument (R4) to those same command and data ports. Their PC-relative literal words point to the two gate-array addresses; the actual accessor call sites and the complete boot-time command stream have not yet been traced. This confirms a direct CPU byte-access path in the v1.11 firmware, but does not establish that every LCD transfer uses that path or that the firmware never uses DMA.
+
+The XV-3080 board model currently emits a DREQ0 pulse every `XV3080_DISPLAY_REQUEST_CYCLES = 1320` SH-2 cycles. With the configured 33 MHz SH-2 clock, that is 40 µs per modelled request. This is an emulator-side periodic request schedule, not a measurement of the original pin waveform. The ROM review so far has not established the XV-3080 firmware's DMA channel register setup or connected a specific DMA transfer to these LCD accessors; neither DMA use nor its absence should be inferred from the accessor trace alone.
+
 The shared LCD peripheral accepts per-module instruction timing. The JV-1080's Optrex DMC-2079 is configured
 from the DMC series' specified 250 kHz instruction table: 40 µs for normal instructions and 15.2 ms for Clear/Home.
 The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and specifies a 270 kHz clock;
