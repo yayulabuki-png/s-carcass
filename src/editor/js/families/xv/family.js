@@ -167,7 +167,7 @@ export const xv = {
 			return false;
 		const S = ctx.store, sys = ctx.sys, state = ctx.state;
 		const sel = SEL.map((n) => S.get(sys, n));
-		const rhythm = sel[0] === 86;
+		const rhythm = RHYTHM_MSB.includes(sel[0]);
 		if (rhythm)
 			state.lastRhythm = sel;
 		else
@@ -180,7 +180,7 @@ export const xv = {
 	},
 	// the sound tab that matches the unit's Sound Mode (not a GM one)
 	tabFor(ctx, v) {
-		return v === 0 ? 'PERFORMANCE' : ctx.store.get(ctx.sys, SEL[0]) === 86 ? 'RHYTHM' : 'PATCH';
+		return v === 0 ? 'PERFORMANCE' : RHYTHM_MSB.includes(ctx.store.get(ctx.sys, SEL[0])) ? 'RHYTHM' : 'PATCH';
 	},
 	// the part the RHYTHM tab edits: none, the patch mode's rhythm set
 	rhythmPart: () => null,
