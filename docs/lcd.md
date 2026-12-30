@@ -160,6 +160,7 @@ Hardware references:
 - [XV-5080 Service Notes](https://www.vintagesynthparts.com/wp-content/uploads/2018/01/XV-5080_SERVICE_NOTES.pdf) — the parts list identifies the RCM6048T-A display module and IC51 as the 10 MHz SED1335 LCD controller.
 - [JD-990 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JD-990_SERVICE_NOTES.pdf) — IC8 SED1335 and the 10 MHz display-clock distribution.
 - [JV-2080 Service Notes](https://www.synfo.nl/servicemanuals/Roland/JV-2080_SERVICE_NOTES.pdf) — IC4 is the SED1335F0B LCD controller.
+- [Renesas SH-1 SH7032/SH7034 Hardware Manual](https://www.renesas.com/en/document/mah/sh7032-sh7034-hardware-manual?language=ja&r=1054666) — DMA channel registers, CHCR request mode, DREQ edge selection, transfer size and address modes (Sections 9.2–9.3).
 
 ## Sound Canvas displays
 
