@@ -70,26 +70,27 @@ underline is drawn separately. The bitmap renderer instead consumes the machine'
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080, XV-5080 and JD-990 board models use the shared Epson SED1335 controller implementation;
 the JV-2080 and XV-5080 expose its 320×80 graphic frame through their fitted modules.  The SED1335
 `SYSTEM SET` `M0` bit selects the character ROM source: `M0=0` selects the built-in 160-character,
-5×7 CGROM, while `M0=1` selects external character-generator memory.  With the internal CGROM map,
-`0x80–0x9F` and `0xE0–0xFF` are the 64 CGRAM code positions (CGRAM1 and CGRAM2); the other mapped
-codes use the built-in glyph table.  `M1=0` leaves the two CGRAM address regions separate, with CGRAM2
-treated as CGROM.  `M1=1` applies the controller's D6 correction to CGRAM2 by clearing character-code
-bit 6, making both regions contiguous RAM.  The controller supports up to 64 characters per CGRAM bank.
+5×7 CGROM, while `M0=1` selects external character-generator memory.  The character-code map automatically selects CGROM or CGRAM.  Codes `0x80–0x9F` select
+CGRAM1.  Codes `0xE0–0xFF` select CGRAM2 only when `M1=1`; with `M1=0`, that range is treated as
+the selected CGROM.  Thus, `M1=0` leaves CGRAM1 and CGRAM2 address regions separate and only CGRAM1
+is RAM, while `M1=1` makes both ranges RAM and applies the controller's D6 correction by clearing
+character-code bit 6 for CGRAM2, making the two storage regions contiguous.  The controller supports
+up to 64 characters per CGRAM bank.
 
-In external-ROM mode, the SED1335 can address up to 256 external 8×8 characters (or 192 when the
-internal CGROM is also used).  The external CGROM occupies `0xF000–0xF7FF` for `M2=0` or
-`0xF000–0xFFFF` for `M2=1`.  The controller selects external CGROM or CGRAM automatically from
-the character code; `CGRAM ADR` sets the CGRAM storage address (`SAG`), and the manual permits
-bank switching with no more than 64 characters per bank.  When the internal ROM is not used, all
-character codes may be assigned to CGRAM.
+In external-ROM mode (`M0=1`), codes routed to CGROM read the external table from `0xF000`; in
+internal-ROM mode (`M0=0`), they use the built-in 160-character 5×7 table.  The external CGROM
+occupies `0xF000–0xF7FF` for `M2=0` or `0xF000–0xFFFF` for `M2=1`, for up to 256 glyphs.
+The manual describes up to 192 external glyphs when CGRAM is used alongside the ROM.  `CGRAM ADR`
+sets the CGRAM storage address (`SAG`); the address is formed from SAG, the routed character code,
+and the row select.  Changing SAG selects another CGRAM bank, with no more than 64 characters per bank.
 
 The character stride is 8 bytes for `M2=0` and 16 bytes for `M2=1`; the row mask selects 8 or 16
-scan rows.  In the current renderer, `M0=0` models the built-in CGROM plus the two documented CGRAM
-code ranges and `M1` correction.  Its `M0=1` path reads every code directly from
-`0xF000 + (code << stride)`; it does not yet route external-mode CGRAM codes through `SAG` or
-model external CGRAM bank switching.  This direct path matches the JV-2080 v1.02 startup configuration
-below, which sets `SAG=0xF000` and loads a complete 256-glyph external table at that same address.
-Other external CGRAM layouts remain unverified and are not claimed as emulated.
+scan rows.  The renderer now follows the code-based selection: CGRAM1 always reads from SAG, CGRAM2
+does so only with `M1=1` after D6 correction, and all other codes read from the CGROM selected by
+`M0`.  This also preserves the JV-2080 v1.02 startup mapping below: it selects external ROM with
+`M1=0`, sets `SAG=0xF000`, and loads a complete 256-glyph table at that same base.  Its CGRAM1
+address window therefore aliases the corresponding part of the overlaid external table, as specified
+for the more-than-192-character external-ROM layout.
 
 The SED1335 VRAM mask is model-specific: the JV-2080 and JD-990 allocate 8 KiB (`0x2000` bytes),
 while the XV-5080 retains the controller's default 32 KiB (`0x8000` bytes).  The `0xF000` external-font
