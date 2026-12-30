@@ -713,6 +713,40 @@ their own Windows build before they are recorded as verified.
 - [Run #261](https://github.com/yayulabuki-png/s-carcass/actions/runs/52645424253)
   · [Run #261 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52645424253/artifacts/18197726817).
 
+## Latest verified Windows x64 build — Run #265
+
+- Run #265 built PR source head `89d6a0ed79786ccabb94968786f77c6aba5c6008`.
+  The XV SRX bank metadata reader now accepts only a non-empty bank of the
+  expected kind (patch or rhythm) whose Bank Select value is an integer in the
+  MIDI 14-bit range. The same validated metadata selection is used for the
+  displayed sound names and the actual bank-select/count information. This
+  preserves native XV-5080 format preference with the XV-3080-compatible
+  fallback, while preventing a malformed same-tag or wrong-kind entry from
+  hiding the populated compatible bank. The Node.js 22 gate parsed all **147
+  editor JavaScript modules**. The Windows UCRT64 Release build completed all
+  **335 Ninja tasks** for Standalone GUI, CLI, CLAP and self-contained VST3.
+- MSYS2 packages, compiler objects and pinned CMake dependency sources were
+  restored from cache. Windows PE checks confirmed `scgui.exe` subsystem 2
+  (GUI) and `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed
+  its embedded `clap_entry` and only Windows system DLL / API-set imports.
+- Final ccache statistics were **21,334 hits from 22,098 cacheable calls
+  (96.54%; 764 misses; 100% cacheable)**, using 0.4 / 2.0 GiB (17.59%).
+- Artifact: **82,937,719 bytes**, SHA-256
+  `72dd89ddcfbd2ee5bc21e26d613898b099b2fb7eeb4ca2fefe385b82a865a01b`.
+  It contains exactly `carcass.vst3` (39,909,555 bytes),
+  `scemu-cli.exe` (34,840,139 bytes), `scemu.clap` (36,209,119 bytes),
+  and `scgui.exe` (36,085,978 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #265](https://github.com/yayulabuki-png/s-carcass/actions/runs/52652612861)
+  · [Run #265 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52652612861/artifacts/18200138236).
+- The follow-up documentation update (including this measured build record and
+  the SRX metadata validation notes in `docs/roms.md`) passed **Run #266**:
+  all 147 JavaScript modules parsed, the build-input detector returned
+  `build_required=false`, and the Windows x64 job was skipped. This did not
+  trigger another compile. [Run #266](https://github.com/yayulabuki-png/s-carcass/actions/runs/52652633556).
+
+
+
 Runs #251, #253 and #254 were superseded by newer PR commits and cancelled;
 their detector steps succeeded, and no compiler/test failure was reported.
 Run #255 is the successful build for the updated SRX selection logic.
