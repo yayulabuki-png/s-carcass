@@ -663,7 +663,7 @@ their own Windows build before they are recorded as verified.
 - [Run #255](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976)
   · [Run #255 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52639787976/artifacts/18195670388).
 
-## Latest verified Windows x64 build — Run #258
+## Verified Windows x64 build — Run #258 (superseded by Run #261)
 
 - Run #258 built PR source head `03f1d323d0e8606c1eabf07b2d18f72f3c4b801d`,
   which changes the XV-3080/5080 shared editor's patch/rhythm tab classifier
@@ -688,12 +688,37 @@ their own Windows build before they are recorded as verified.
 - [Run #258](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643101867)
   · [Run #258 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643101867/artifacts/18195569789).
 
+## Latest verified Windows x64 build — Run #261
+
+- Run #261 built PR source head `f592f27f6b86f0fefe4cf08bcff5357580ff4085`,
+  correcting the XV SR-JV80 bank label for the second board-number range:
+  MSB 89/88 maps LSB pairs to `XP1`–`XP64`, while MSB 91/90 restarts at
+  `XP65` using `65 + (LSB >> 1)`. This keeps the displayed board number
+  consistent with the MIDI bank series for SR-JV80-65 and higher. The Node.js
+  22 gate parsed all **147 editor JavaScript modules**. The Windows UCRT64
+  Release build completed all **335 Ninja tasks** for Standalone GUI, CLI,
+  CLAP and self-contained VST3.
+- MSYS2 packages, compiler objects and pinned CMake dependency sources were
+  restored from cache. Windows PE checks confirmed `scgui.exe` subsystem 2
+  (GUI) and `scemu-cli.exe` subsystem 3 (console). The VST3 check confirmed
+  its embedded `clap_entry` and only Windows system DLL / API-set imports.
+- Final ccache statistics were **21,035 hits from 21,798 cacheable calls
+  (96.50%; 763 misses; 100% cacheable)**, using 0.3 / 2.0 GiB (16.91%).
+- Artifact: **82,936,801 bytes**, SHA-256
+  `1dcc5101137b13d5c071f091b85c12e9049ad41022db8dca3265c720042e0ca7`.
+  It contains exactly `carcass.vst3` (39,909,555 bytes),
+  `scemu-cli.exe` (34,840,139 bytes), `scemu.clap` (36,209,119 bytes),
+  and `scgui.exe` (36,085,466 bytes). No ROM binaries or ROM-derived data
+  are included.
+- [Run #261](https://github.com/yayulabuki-png/s-carcass/actions/runs/52645424253)
+  · [Run #261 artifact](https://github.com/yayulabuki-png/s-carcass/actions/runs/52645424253/artifacts/18197726817).
+
 Runs #251, #253 and #254 were superseded by newer PR commits and cancelled;
 their detector steps succeeded, and no compiler/test failure was reported.
 Run #255 is the successful build for the updated SRX selection logic.
 
 
-## Verified docs-only PR detector runs — #241–#247, #249–#250, #252, #256 and #259
+## Verified docs-only PR detector runs — #241–#247, #249–#250, #252, #256, #259 and #262
 
 Each detector parsed all **147 editor JavaScript modules**, restored the prior
 PR input fingerprint, found the tracked build-input tree unchanged, emitted
@@ -726,6 +751,8 @@ not additional application builds.
   · PR head `6d1fcd6fdc192530f142d97b7e7a80a2d2876ec1` (empty SRX fallback documentation).
 - [Run #259](https://github.com/yayulabuki-png/s-carcass/actions/runs/52643142242)
   · PR head `276a751e7c9ac067bed234f9f083f60a702bf128` (XV rhythm-tab behavior documentation).
+- [Run #262](https://github.com/yayulabuki-png/s-carcass/actions/runs/52645467986)
+  · PR head `84753ea6f71e45b785827b7478f7f05ae6367ea3` (XV SR-JV80 bank-label documentation).
 
 Documentation-only PR updates neither restart nor cancel an in-progress
 Windows compile because the detector and Windows build use separate concurrency
