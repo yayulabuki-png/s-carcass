@@ -24,6 +24,8 @@ typedef struct glass_def
 	/* Character-cell pitch / dot fill in the vertical axis; zero keeps the horizontal value. */
 	float pitch_y_scale;
 	float dot_y;
+	/* This module uses its own character-generator ROM instead of the shared host glyph map. */
+	bool l4052_font;
 } glass_def_t;
 
 /* the colours are read off the photographs' backlit glasses; the dot is nine tenths of its pitch, a character module's
@@ -33,7 +35,7 @@ typedef struct glass_def
 #define SC_SEG { 0x20, 0x10, 0x00 }
 static const glass_def_t GLASSES[] = {
 	/* L4052B1J000: dot 0.60×0.65 mm, pitch 0.65×0.70 mm (horizontal × vertical). */
-	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, XV_ON, XV_OFF, false, 0, 14.0f / 13.0f, 13.0f / 14.0f },
+	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, XV_ON, XV_OFF, false, 0, 14.0f / 13.0f, 13.0f / 14.0f, true },
 	{ "xv5080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jv2080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	/* DMC-2079: 0.60×0.65 mm dots on 0.65×0.70 mm pitch (horizontal × vertical). */
@@ -217,7 +219,7 @@ static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool l4052
 
 static void draw_character(canvas_t *c, const glass_def_t *g, int pitch, const scemu_lcd_t *lcd, bool blink)
 {
-	const bool l4052_font = !strcmp(g->model, "xv3080");
+	const bool l4052_font = g->l4052_font;
 	const int cursor_row = lcd->cursor < 80 ? lcd->cursor / 40 : -1;
 	const int cursor_col = lcd->cursor < 80 ? (lcd->cursor % 40 - lcd->display_shift + 40) % 40 : -1;
 	for (int row = 0; row < 2; row++)
