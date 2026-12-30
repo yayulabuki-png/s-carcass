@@ -68,10 +68,24 @@ except for XV-3080, which uses its module-specific 5×7 L4052B1J000 map in
 `src/host/lcd_font_l4052.h`. The L4052 eighth row is blank except for its 0xFF full-cell block; the cursor
 underline is drawn separately. The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080, XV-5080 and JD-990 board models use the shared Epson SED1335 controller implementation;
-the JV-2080 and XV-5080 expose its 320×80 graphic frame through their fitted modules.  Its external character-generator ROM and
-character-generator RAM use an 8-byte character stride for `M2=0` and a 16-byte stride for `M2=1`;
-the matching row mask selects 8 or 16 scan rows.  CGRAM2 also applies the controller's `M1` bit-6
-correction.  The D6 status flag is low while the controller scans visible character clocks
+the JV-2080 and XV-5080 expose its 320×80 graphic frame through their fitted modules.  The SED1335
+`SYSTEM SET` `M0` bit selects the character ROM source: `M0=0` uses the built-in 160-character JIS CGROM,
+while `M0=1` selects the external CGROM mapped in display memory from `0xF000`.  The internal-ROM code
+map allocates `0x80–0x9F` and `0xE0–0xFF` to CGRAM1 and CGRAM2; other mapped codes use the built-in
+glyph table.  In external-ROM mode, the character code indexes the external table.  The external CGROM
+occupies `0xF000–0xF7FF` for `M2=0` or `0xF000–0xFFFF` for `M2=1`, with up to 256 characters
+(or 192 when combined with the internal ROM).
+
+The character stride is 8 bytes for `M2=0` and 16 bytes for `M2=1`; the row mask selects 8 or 16
+scan rows.  `CGRAM ADR` sets the character-generator RAM start address (`SAG`).  With the internal
+CGROM map, `M1=0` keeps CGRAM1 and CGRAM2 as separate regions (CGRAM2 is treated as CGROM), while
+`M1=1` applies the controller's bit-6 correction to CGRAM2 so the two regions are contiguous.  The
+manual also describes external CGRAM banking and configurations where all character codes can be
+assigned to CGRAM when the internal ROM is not used; the current renderer's external-ROM path models
+the external CGROM lookup, but not every possible external CGRAM banking configuration.  Firmware use
+of those optional configurations has not yet been established from the available ROM evidence.
+
+The D6 status flag is low while the controller scans visible character clocks
 and high during horizontal retrace at each line's end. Its phase is advanced at the emulated sample cadence and interpolated from the active CPU's cycle counter plus current bus wait states for status reads. Controller writes synchronize phase before timing parameters change. Only the persistent scan-phase accumulator is serialized; the sample-relative CPU-cycle interpolation state is cleared by the model's post-load callback and is re-armed at the next sample. Its scan clock advances once per emulated sample, using
 `(9 × [TC/R] + 1) × [L/F]` oscillator clocks per frame (`[TC/R] = TC/R + 1`,
 `[C/R] = C/R + 1`, `[L/F] = L/F + 1`). Each display-memory read cycle takes nine oscillator periods. D6 is high for exactly `[TC/R] - [C/R]` read cycles at the end of each line, so horizontal retrace lasts `9 × (TC/R - C/R)` oscillator periods. The controller's additional one-clock line adjustment remains in the D6-low portion; the status transition therefore begins one oscillator period after the visible `9 × [C/R]` display-read interval.  Cursor flashing follows the controller's `/32` and `/64` modes with an
