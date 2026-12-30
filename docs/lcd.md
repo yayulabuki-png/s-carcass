@@ -46,6 +46,23 @@ and cursor/blink state. In 2-line mode, DDRAM `0x00–0x27` maps to line 1 and `
 increment crosses `0x27` to `0x40` and wraps from `0x67` to `0x00`. A display shift moves both lines horizontally
 without scrolling line 2 into line 1, and the host keeps the cursor tied to its DDRAM address as the visible column shifts.
 
+The privately retained JV-1080 program ROM 1.02 contains a DMA setup helper at CPU address
+`0x02020AF0` (program-ROM file offset `0x20AF0`). It saves GBR, loads the SH7034 peripheral base
+`0x05FFFE00`, then writes R4 to DMA0 SAR, `0x04380038 + R5` to DMA0 DAR, R6 to DMA0 TCR,
+and `0x1065` to DMA0 CHCR. The board maps gate-array address `0x04380038` to the LCD command
+register and `0x04380039` to its data register, so this helper's R5 argument selects command (0)
+or data (1); R4 is the source-buffer address and R6 is the transfer count. This is a generic byte-stream
+helper; its call sites and the actual R5 values used during LCD initialization have not yet been traced.
+
+The SH7034 manual's CHCR bit table decodes `0x1065` as external DREQ0 request source (RS=0000,
+dual-address mode), source increment (SM=01), fixed destination (DM=00), falling-edge DREQ
+detection (DS=1), cycle-steal mode (TM=0), byte transfers (TS=0), transfer-end interrupt enabled
+(IE=1), and DMA enabled (DE=1). The emulator represents DREQ0 with a pulse every 800 SH7034 CPU
+cycles by default; at the configured 20 MHz clock this is 40 µs per request. This matches the DMC
+manual's normal-instruction timing reference of 40 µs, but does not by itself prove the original
+hardware's exact DREQ wiring or which initialization bytes the helper sends. The SH7034 DMA
+registers and CHCR behavior are documented in Renesas Hardware Manual sections 9.2.1–9.3.2.
+
 The shared LCD peripheral accepts per-module instruction timing. The JV-1080's Optrex DMC-2079 is configured
 from the DMC series' specified 250 kHz instruction table: 40 µs for normal instructions and 15.2 ms for Clear/Home.
 The XV-3080's L4052B1J000 module identifies Sitronix ST7066U/ST7063C drivers and specifies a 270 kHz clock;
