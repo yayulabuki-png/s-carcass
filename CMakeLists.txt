@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
 project(scemu C CXX)
 
+# This fork ships and supports Windows x64 only.
+if(NOT WIN32)
+	message(FATAL_ERROR "s-carcass supports Windows only; configure this project on Windows.")
+endif()
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+	message(FATAL_ERROR "s-carcass requires a 64-bit Windows toolchain.")
+endif()
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -35,6 +43,7 @@ option(SCEMU_EXTERNAL_EXEC_ALLOCATOR
 	"Do not build sljit's executable-memory allocator; the integrator supplies one through scemu_config" OFF)
 option(SCEMU_H8500_JIT "Build the H8/510 dynamic translator (the interpreter stays the fallback)" ON)
 option(SCEMU_BUILD_PLUGIN "Build the CLAP plugin" ON)
+option(SCEMU_BUILD_VST3 "Build the VST3 wrapper for all CLAP instruments" ON)
 option(SCEMU_SP_ONE_SHOT_MUTE "Silence an S-7xx one-shot voice after its loop (not the measured chip)" ON)
 
 # ---------------------------------------------------------------------------
@@ -116,6 +125,7 @@ add_library(scemu_core STATIC
 	src/periph/esp53c9x.cpp
 	src/periph/smartmedia.cpp
 	src/periph/scsi.cpp
+	src/periph/scsi_disks.cpp
 	src/periph/upd765.cpp
 	src/periph/m66291.cpp
 	src/periph/usb_host.cpp
@@ -143,38 +153,16 @@ if(NOT MSVC)
 	target_compile_options(scemu_core PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter -Wno-unused-function)
 endif()
 
-# PUGL, from the submodule: the plugin's and scgui's windows, drawn with OpenGL
-find_package(OpenGL QUIET)
-if(WIN32)
-	set(PUGL_PLATFORM thirdparty/pugl/src/win.c thirdparty/pugl/src/win_gl.c)
-	set(PUGL_LIBS gdi32 user32 shlwapi dwmapi)
-	set(PUGL_FOUND ${OpenGL_FOUND})
-else()
-	find_package(X11 QUIET)
-	set(PUGL_PLATFORM thirdparty/pugl/src/x11.c thirdparty/pugl/src/x11_gl.c)
-	set(PUGL_LIBS ${X11_LIBRARIES} ${X11_Xext_LIB})
-	set(PUGL_FOUND ${OpenGL_FOUND})
-	if(NOT X11_FOUND OR NOT X11_Xext_FOUND)
-		set(PUGL_FOUND FALSE)
-	endif()
-endif()
-if(PUGL_FOUND)
-	add_library(pugl STATIC thirdparty/pugl/src/common.c thirdparty/pugl/src/internal.c ${PUGL_PLATFORM})
-	target_include_directories(pugl PUBLIC thirdparty/pugl/include)
-	target_compile_definitions(pugl PUBLIC PUGL_STATIC PRIVATE PUGL_INTERNAL USE_XRANDR=0)
-	if(NOT WIN32)
-		target_compile_definitions(pugl PRIVATE _POSIX_C_SOURCE=200809L)
-		# the pointer's shapes over the widgets, when libXcursor is there
-		if(X11_Xcursor_FOUND)
-			target_link_libraries(pugl PUBLIC ${X11_Xcursor_LIB})
-		else()
-			target_compile_definitions(pugl PRIVATE USE_XCURSOR=0)
-		endif()
-	endif()
-	target_link_libraries(pugl PUBLIC ${PUGL_LIBS} OpenGL::GL)
-	if(NOT MSVC)
-		target_compile_options(pugl PRIVATE -w)
-	endif()
+# PUGL, from the submodule: the plugin's and scgui's Windows windows, drawn with OpenGL.
+find_package(OpenGL REQUIRED)
+set(PUGL_PLATFORM thirdparty/pugl/src/win.c thirdparty/pugl/src/win_gl.c)
+set(PUGL_LIBS gdi32 user32 shlwapi dwmapi)
+add_library(pugl STATIC thirdparty/pugl/src/common.c thirdparty/pugl/src/internal.c ${PUGL_PLATFORM})
+target_include_directories(pugl PUBLIC thirdparty/pugl/include)
+target_compile_definitions(pugl PUBLIC PUGL_STATIC PRIVATE PUGL_INTERNAL USE_XRANDR=0)
+target_link_libraries(pugl PUBLIC ${PUGL_LIBS} OpenGL::GL)
+if(NOT MSVC)
+	target_compile_options(pugl PRIVATE -w)
 endif()
 
 # the library: every machine's board on the shared CPUs, chips and peripherals
@@ -320,6 +308,10 @@ endif()
 
 # ---------------------------------------------------------------------------
 # zlib, for the ROM zips and the plugin's state
+# Prefer the static MinGW archive so the standalone VST3 does not depend on libz-1.dll.
+if(MINGW)
+	set(ZLIB_USE_STATIC_LIBS ON)
+endif()
 find_package(ZLIB QUIET)
 # where the system has none (the Windows build): miniz's zlib, from thirdparty/miniz
 if(NOT ZLIB_FOUND AND NOT TARGET ZLIB::ZLIB)
@@ -366,13 +358,11 @@ if(SCEMU_BUILD_TOOLS OR SCEMU_BUILD_PLUGIN)
 	endif()
 endif()
 
-# synthfs, the sampler disk images' and wave boards' formats and lists: the host's, so not in wasm builds
-if(NOT EMSCRIPTEN)
-	if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/synthfs/CMakeLists.txt)
-		message(FATAL_ERROR "thirdparty/synthfs is missing: git submodule update --init")
-	endif()
-	add_subdirectory(thirdparty/synthfs EXCLUDE_FROM_ALL)
+# synthfs, the sampler disk images' and wave boards' formats and lists.
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/synthfs/CMakeLists.txt)
+	message(FATAL_ERROR "thirdparty/synthfs is missing: git submodule update --init")
 endif()
+add_subdirectory(thirdparty/synthfs EXCLUDE_FROM_ALL)
 
 # what the player, the plugin and the renderer share around the library: the ROM sets found by content and read
 # from zips, the machines' files, the glass, the resampler, the Sound Canvases' key combinations, and the player's
@@ -387,14 +377,10 @@ if(TARGET quickdom_pugl)
 	if(NOT MSVC)
 		target_compile_options(editor_window PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter)
 	endif()
-	# the desktop's own file dialogs, from the submodule: the XDG portal over D-Bus, Windows' own
-	find_package(PkgConfig QUIET)
-	if(PkgConfig_FOUND AND NOT WIN32)
-		pkg_check_modules(DBUS QUIET dbus-1)
-	endif()
-	find_package(Threads)
-	if((WIN32 OR DBUS_FOUND) AND Threads_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nfd/CMakeLists.txt)
-		set(NFD_PORTAL ON CACHE BOOL "" FORCE)
+	# The desktop's native Windows file dialogs.
+	find_package(Threads REQUIRED)
+	if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nfd/CMakeLists.txt)
+		set(NFD_PORTAL OFF CACHE BOOL "" FORCE)
 		set(NFD_WAYLAND OFF CACHE BOOL "" FORCE)
 		set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 		set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
@@ -402,7 +388,7 @@ if(TARGET quickdom_pugl)
 		target_link_libraries(editor_window PRIVATE nfd Threads::Threads)
 		target_compile_definitions(editor_window PRIVATE EDITOR_BROWSE=1)
 	else()
-		message(STATUS "the editor's file dialogs skipped: needs D-Bus (dbus-1) or Windows")
+		message(STATUS "the editor's native Windows file dialogs are unavailable: thirdparty/nfd is missing")
 	endif()
 endif()
 
@@ -432,8 +418,18 @@ function(scemu_front_ends lib gui)
 	endif()
 
 	if(SCEMU_BUILD_TOOLS AND TARGET editor_window AND TARGET portaudio)
-		add_executable(${gui} src/scgui/scgui.cpp src/scgui/routes.cpp src/scgui/midi_io.cpp src/scgui/playlist.cpp src/scgui/audio.cpp
+		# The interactive player is a GUI-subsystem process on Windows; keep the CLI console-based.
+		set(_scemu_gui_subsystem)
+		if(WIN32)
+			set(_scemu_gui_subsystem WIN32)
+		endif()
+		add_executable(${gui} ${_scemu_gui_subsystem}
+		               src/scgui/scgui.cpp src/scgui/routes.cpp src/scgui/midi_io.cpp src/scgui/playlist.cpp src/scgui/audio.cpp
 		               src/scgui/song.cpp src/scgui/brush.cpp src/scgui/convert.cpp src/scgui/control.cpp)
+		if(WIN32 AND MSVC)
+			# Keep the existing main(argc, argv) entry while linking the GUI subsystem.
+			target_link_options(${gui} PRIVATE /ENTRY:mainCRTStartup)
+		endif()
 		target_link_libraries(${gui} PRIVATE ${lib}_host editor_window scemu_rcm portaudio portmidi)
 		target_include_directories(${gui} PRIVATE thirdparty/portmidi/porttime)
 		if(NOT MSVC)
@@ -442,18 +438,137 @@ function(scemu_front_ends lib gui)
 	endif()
 
 	if(SCEMU_BUILD_PLUGIN AND TARGET editor_window)
-		add_library(${lib}_clap MODULE src/plugin/clap.cpp)
+		# Compile the CLAP implementation once as position-independent code. Both plugin formats
+		# consume this exact object code: CLAP as its own module, and VST3 as an embedded entry point.
+		# Keeping the implementation separate also prevents a change to the VST3 wrapper from
+		# recompiling the emulator, editor or CLAP implementation.
+		add_library(${lib}_clap_impl OBJECT src/plugin/clap.cpp)
+		set_target_properties(${lib}_clap_impl PROPERTIES
+			POSITION_INDEPENDENT_CODE ON
+			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+		target_include_directories(${lib}_clap_impl PRIVATE thirdparty/clap/include)
+		target_link_libraries(${lib}_clap_impl PRIVATE ${lib}_host editor_window)
+		if(NOT MSVC)
+			target_compile_options(${lib}_clap_impl PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter)
+		endif()
+
+		# The standalone CLAP format remains independently available for CLAP hosts.
+		# The object library is explicitly added as an object source so clap_entry is exported
+		# from the module rather than being discarded as an unreferenced static-archive member.
+		add_library(${lib}_clap MODULE $<TARGET_OBJECTS:${lib}_clap_impl>)
 		set_target_properties(${lib}_clap PROPERTIES OUTPUT_NAME ${lib} PREFIX "" SUFFIX ".clap"
 			C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-		target_include_directories(${lib}_clap PRIVATE thirdparty/clap/include)
 		target_link_libraries(${lib}_clap PRIVATE ${lib}_host editor_window)
 		if(NOT MSVC)
-			target_compile_options(${lib}_clap PRIVATE -Wall -Wextra ${SCEMU_WARN_OFF} -Wno-unused-parameter)
 			target_link_options(${lib}_clap PRIVATE -static-libstdc++ -static-libgcc)
 		endif()
-		if(CMAKE_SYSTEM_NAME STREQUAL "Linux")   # only clap_entry leaves the shared object
-			target_link_options(${lib}_clap PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined
-				-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/clap_exports.map)
+
+		# VST3 uses clap-wrapper's thick/self-contained mode: clap_entry and the complete CLAP
+		# implementation are linked into carcass.vst3. It does not search for or load scemu.clap.
+		# The same CLAP implementation still supplies audio, state, MIDI/SysEx, model enumeration
+		# and the shared editor UI, so there is no second engine or forked UI.
+		if(SCEMU_BUILD_VST3)
+			include(FetchContent)
+			find_package(Git REQUIRED)
+			set(FETCHCONTENT_BASE_DIR "${CMAKE_BINARY_DIR}/_deps" CACHE PATH "" FORCE)
+			set(CPM_SOURCE_CACHE "${CMAKE_BINARY_DIR}/_deps/cpm" CACHE PATH "" FORCE)
+			set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON CACHE BOOL "" FORCE)
+			set(CLAP_SDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/clap" CACHE PATH "" FORCE)
+			set(CLAP_WRAPPER_WINDOWS_SINGLE_FILE ON CACHE BOOL "" FORCE)
+			set(CLAP_WRAPPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
+			set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+			# The VST3 SDK is a superproject whose implementation directories are git submodules.
+			# Populate only the three source trees the wrapper compiles, rather than cloning GUI/examples/docs.
+			FetchContent_Declare(scemu_vst3sdk
+				GIT_REPOSITORY https://github.com/steinbergmedia/vst3sdk.git
+				GIT_TAG v3.8.0_build_66
+				GIT_SHALLOW TRUE
+				GIT_SUBMODULES "base;pluginterfaces;public.sdk"
+				GIT_SUBMODULES_RECURSE TRUE)
+			FetchContent_GetProperties(scemu_vst3sdk)
+			if(NOT scemu_vst3sdk_POPULATED)
+				FetchContent_Populate(scemu_vst3sdk)
+			endif()
+			set(VST3_SDK_ROOT "${scemu_vst3sdk_SOURCE_DIR}" CACHE PATH "" FORCE)
+
+			# Pin the adapter release to make builds deterministic and keep MIDI/SysEx fixes reproducible.
+			FetchContent_Declare(scemu_clap_wrapper
+				GIT_REPOSITORY https://github.com/free-audio/clap-wrapper.git
+				GIT_TAG c3a2531a5e66572b4246fc64271e2103d0de37bb
+				GIT_SHALLOW FALSE)
+			FetchContent_MakeAvailable(scemu_clap_wrapper)
+
+			# Keep the VST3 wrapper source at the pinned commit and apply checked source edits.
+			# This avoids zero-context patch failures on Windows and validates each upstream anchor.
+			set(SCEMU_CLAP_WRAPPER_PATCH_FILES
+				src/detail/vst3/process.cpp
+				src/detail/vst3/parameter.h
+				src/detail/vst3/parameter.cpp
+				src/wrapasvst3.h
+				src/wrapasvst3.cpp)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/process.cpp" _scemu_vst3_process)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/parameter.h" _scemu_vst3_parameter_h)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/detail/vst3/parameter.cpp" _scemu_vst3_parameter_cpp)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.h" _scemu_vst3_wrapper_h)
+			file(READ "${scemu_clap_wrapper_SOURCE_DIR}/src/wrapasvst3.cpp" _scemu_vst3_wrapper_cpp)
+			string(FIND "${_scemu_vst3_process}" "n.midi.port_index = param->bus;" _scemu_process_bus)
+			string(FIND "${_scemu_vst3_process}" "n.noteexpression.port_index = static_cast<int16_t>(vstevent.busIndex);" _scemu_process_note_expression_bus)
+			string(FIND "${_scemu_vst3_process}" "for (decltype(nums) point = 0; point < nums; ++point)" _scemu_process_points)
+			string(FIND "${_scemu_vst3_parameter_h}" "uint8_t bus = 0;" _scemu_parameter_bus)
+			string(FIND "${_scemu_vst3_parameter_cpp}" ", bus(bus)" _scemu_parameter_init)
+			string(FIND "${_scemu_vst3_wrapper_h}" "MAX_MIDI_INPUT_PORTS" _scemu_wrapper_ports)
+			string(FIND "${_scemu_vst3_wrapper_cpp}" "_IMidiMappingIDs[bus][channel][midiControllerNumber]" _scemu_wrapper_mapping)
+			if(_scemu_process_bus EQUAL -1 OR _scemu_process_note_expression_bus EQUAL -1 OR
+			   _scemu_process_points EQUAL -1 OR _scemu_parameter_bus EQUAL -1 OR _scemu_parameter_init EQUAL -1 OR
+			   _scemu_wrapper_ports EQUAL -1 OR _scemu_wrapper_mapping EQUAL -1)
+				execute_process(
+					COMMAND "${GIT_EXECUTABLE}" -c core.autocrlf=false checkout -- ${SCEMU_CLAP_WRAPPER_PATCH_FILES}
+					WORKING_DIRECTORY "${scemu_clap_wrapper_SOURCE_DIR}"
+					RESULT_VARIABLE SCEMU_CLAP_WRAPPER_SOURCE_RESET
+					OUTPUT_VARIABLE SCEMU_CLAP_WRAPPER_RESET_OUTPUT
+					ERROR_VARIABLE SCEMU_CLAP_WRAPPER_RESET_ERROR)
+				if(NOT SCEMU_CLAP_WRAPPER_SOURCE_RESET EQUAL 0)
+					message(FATAL_ERROR
+						"Could not reset pinned clap-wrapper adapter sources (Git result: ${SCEMU_CLAP_WRAPPER_SOURCE_RESET}): "
+						"${SCEMU_CLAP_WRAPPER_RESET_OUTPUT}${SCEMU_CLAP_WRAPPER_RESET_ERROR}")
+				endif()
+				include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/apply_clap_wrapper_midi_patch.cmake")
+			endif()
+			unset(_scemu_vst3_process)
+			unset(_scemu_vst3_parameter_h)
+			unset(_scemu_vst3_parameter_cpp)
+			unset(_scemu_vst3_wrapper_h)
+			unset(_scemu_vst3_wrapper_cpp)
+
+			add_library(${lib}_vst3 MODULE)
+			target_add_vst3_wrapper(
+				TARGET ${lib}_vst3
+				OUTPUT_NAME "carcass"
+				SUPPORTS_ALL_NOTE_EXPRESSIONS OFF)
+
+			# The wrapper's Library constructor must bind directly to the CLAP entry
+			# compiled into this VST3 module. This is the supported thick/static-entry path
+			# in the pinned clap-wrapper revision; it bypasses all external .clap lookup.
+			if(NOT TARGET clap-wrapper-shared-detail OR NOT TARGET ${lib}_vst3-clap-wrapper-vst3-lib)
+				message(FATAL_ERROR "The pinned clap-wrapper did not create its expected VST3 support targets")
+			endif()
+			target_compile_definitions(clap-wrapper-shared-detail PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
+			target_compile_definitions(${lib}_vst3-clap-wrapper-vst3-lib PRIVATE STATICALLY_LINKED_CLAP_ENTRY=1)
+			target_sources(${lib}_vst3 PRIVATE $<TARGET_OBJECTS:${lib}_clap_impl>)
+			target_link_libraries(${lib}_vst3 PRIVATE ${lib}_host editor_window)
+
+			# MinGW adds "lib" to MODULE targets by default; VST3 hosts expect carcass.vst3.
+			set_target_properties(${lib}_vst3 PROPERTIES PREFIX "")
+			if(MINGW)
+				# The VST3 must not require MinGW's libwinpthread or another non-system DLL.
+				# This complements the static ZLIB selection above; Windows system DLLs remain imports.
+				target_link_options(${lib}_vst3 PRIVATE -static -static-libstdc++ -static-libgcc)
+			elseif(NOT MSVC)
+				target_link_options(${lib}_vst3 PRIVATE -static-libstdc++ -static-libgcc)
+			endif()
 		endif()
 	endif()
 endfunction()

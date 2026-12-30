@@ -261,6 +261,7 @@ install({
 		};
 	},
 	machine: (request) => (H.machine ? H.machine(request) : null),
+	// The editor's A-H indices are model-dependent: JV-2080 E-H are SR-JV80; XV E-H are SRX; Fantom XP-B/C are SRX.
 	async board(sock) {
 		const text = H.board ? H.board('abcdefgh'.indexOf(sock)) : null;
 		return text ? JSON.parse(text) : null;

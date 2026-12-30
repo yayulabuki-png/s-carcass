@@ -425,8 +425,8 @@ typedef enum scemu_button
 
 /* The character LCD's memory: 40 columns by 2 lines, the first line at ddram[0], the second at ddram[40] (80 to a
  * line in one-line mode).  The glass column c of a line shows the cell (c + display_shift) modulo the line; cursor is
- * the cell the cursor stands on, 0xff where it is not on one; cursor_on is the underline and blink_on the alternation
- * of the cell with a full block, a cycle of 409.6 ms at the controller's 250 kHz. */
+ * the cell the cursor stands on, 0xff where it is not on one; cursor_on is the underline and blink_on alternates the
+ * selected glyph with a full-cell block at 379.2 ms intervals for the emulated 270 kHz controller clock. */
 typedef struct scemu_lcd
 {
 	uint8_t ddram[80];
@@ -670,13 +670,16 @@ void scemu_set_drive_events(scemu_t *m, scemu_drive_event_fn fn, void *user);
  * caller where scemu_set_data_card's is the library's.
  *
  * scemu_set_medium puts a medium in a drive, swaps it or takes it out: on a SCSI ID the kind attaches a unit of that
- * kind (a CD-ROM drive with a NULL disk is an empty one) and SCEMU_MEDIUM_NONE takes the unit away; a floppy drive
+ * kind (a CD-ROM drive with a NULL disk is an empty one) and SCEMU_MEDIUM_NONE takes the unit away.  A removable disk
+ * drive takes 512-byte blocks, a NULL disk leaving it empty: SCEMU_MEDIUM_MO a magneto-optical drive and
+ * SCEMU_MEDIUM_SYQUEST a SyQuest cartridge drive, each answering as a drive of its kind (on the samplers the MO is the
+ * Sony SMO-C501 of Roland's MO-7), and as a fixed disk on a machine whose board knows no such drive; a floppy drive
  * takes SCEMU_MEDIUM_FLOPPY and the XVs' card slot SCEMU_MEDIUM_SMARTMEDIA, NULL taking the disk or card out.  The firmware looks for SCSI units at power-on and polls the ones it found, and watches a floppy drive's change line and
  * the card's sense line, so a disc, a disk or a card may change while the machine runs.  A disc changed in a CD-ROM
- * drive that was there before is reported as one changed by hand: the next command finds the drive open (not ready),
- * the one after it a unit attention; a firmware may still keep the old disc's directory where it does not poll.  A state
- * holds the controllers and the units' commands, never their media, and its load reports each CD-ROM drive's disc as
- * changed.  False with scemu_error where the
+ * drive that was there before, or a cartridge in a removable disk drive, is reported as one changed by hand: the next
+ * command finds the drive open (not ready), the one after it a unit attention; a firmware may still keep the old disc's directory where it does not poll.  A state
+ * holds the controllers and the units' commands, never their media, and its load reports each CD-ROM drive's disc, and
+ * each removable disk drive's cartridge, as changed.  False with scemu_error where the
  * machine has no such drive or the medium is not one the drive takes. */
 #define SCEMU_SCSI_IDS 8
 #define SCEMU_FLOPPY_DRIVES 2
@@ -690,7 +693,9 @@ typedef enum scemu_medium_kind
 	SCEMU_MEDIUM_DISK,
 	SCEMU_MEDIUM_CDROM,
 	SCEMU_MEDIUM_FLOPPY,
-	SCEMU_MEDIUM_SMARTMEDIA
+	SCEMU_MEDIUM_SMARTMEDIA,
+	SCEMU_MEDIUM_MO,
+	SCEMU_MEDIUM_SYQUEST
 } scemu_medium_kind_t;
 
 /* A compact disc's track: its number, its control bits (SCEMU_TRACK_DATA a data track, SCEMU_TRACK_EMPHASIS audio
@@ -1194,9 +1199,8 @@ void scemu_lcd_ack(scemu_t *m);
 /* The display's two lines as text, 40 characters each and a terminator; characters the
  * font keeps outside ASCII are shown as '?'. */
 void scemu_lcd_text(scemu_t *m, char line1[41], char line2[41]);
-/* Which kind of display a machine has: the XV-3080, the JV-1080 and the JV-880 (24 of the 40 columns) a character LCD, read with scemu_lcd and
- * scemu_lcd_text; the XV-5080 and the SC-8850 a graphic one, read as a bitmap (their scemu_lcd is blank, but for the
- * SC-8850's display_on). */
+/* Which kind of display a machine has. Character displays and the Sound Canvas canvas use scemu_lcd and
+ * scemu_lcd_text; graphic displays use scemu_bitmap and scemu_bitmap_size. The SCEMU_DISPLAY_NONE kind has no glass. */
 typedef enum scemu_display_kind
 {
 	SCEMU_DISPLAY_CHARACTER,

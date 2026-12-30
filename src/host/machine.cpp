@@ -738,9 +738,8 @@ bool scmachine_plan(scmachine_t *mc, char *err, size_t err_size)
 			continue;
 		scemu_board_file_t *b = &mc->boards[mc->board_count++];
 		scgui_profile_place(p, p->board[n], mc->board_paths[n], sizeof(mc->board_paths[n]));
-		const int srjv80 = scemu_model_info(p->model)->sockets.srjv80;
-		b->kind = n < srjv80 ? SCEMU_SLOT_SRJV80 : SCEMU_SLOT_SRX;
-		b->slot = n < srjv80 ? n : n - SCEMU_SRJV80_SLOTS;
+		b->kind = p->board_kind[n];
+		b->slot = b->kind == SCEMU_SLOT_SRX ? n - SCEMU_SRJV80_SLOTS : n;
 		b->path = mc->board_paths[n];
 	}
 	if (mc->keeps_memory)
@@ -1970,8 +1969,8 @@ bool scmachine_number(scmachine_t *mc, const char *name, int *value)
 	return has;
 }
 
-/* the unit's display for the editor's glass (host/glass.h), its cursor blinking every other 409 ms; drawn again only
- * where the display, the blink or the drawing asked for has changed since the picture the caller has */
+/* the unit's display for the editor's glass (host/glass.h), its selected character alternating full-block/display
+ * every 379.2 ms at the emulated 270 kHz controller clock; drawn again only where the display or drawing has changed */
 bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, uint8_t *rgba, int *width, int *height)
 {
 	struct timespec now;
@@ -1979,7 +1978,7 @@ bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, 
 	struct scmachine_glass_seen seen;
 	memset(&seen, 0, sizeof(seen));
 	seen.ready = look_begin(mc, scmachine_ready(mc) && atomic_load(&mc->power) != SCMACHINE_BOOTING);
-	seen.blink = ((now.tv_sec * 1000 + now.tv_nsec / 1000000) / 409) & 1;
+	const uint64_t now_ns = (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
 	seen.clear = clear;
 	seen.pitch = pitch;
 	if (seen.ready)
@@ -1987,6 +1986,8 @@ bool scmachine_glass(scmachine_t *mc, int pitch, bool clear, uint64_t *version, 
 		seen.m = mc->m;
 		seen.generation = scemu_bitmap_generation(mc->m) + (scemu_video_count(mc->m) ? scemu_video_generation(mc->m, 0) : 0);
 		memcpy(&seen.lcd, scemu_lcd(mc->m), sizeof(seen.lcd));
+		seen.blink = scemu_display_kind(mc->m) == SCEMU_DISPLAY_CHARACTER && seen.lcd.display_on &&
+		             seen.lcd.blink_on && seen.lcd.cursor < 80 ? (now_ns / 379200000ull) & 1 : 0;
 	}
 	seen.width = mc->glass_seen.width;
 	seen.height = mc->glass_seen.height;
@@ -2423,6 +2424,68 @@ static char *cd_request(scmachine_t *mc, const char *request)
 		mc->disks[id] = disk;
 		snprintf(mc->media_in[id], sizeof(mc->media_in[0]), "%s", disk ? path : "");
 	}
+	else
+		snprintf(err, sizeof(err), "%s", scemu_error(mc->m));
+	pthread_mutex_unlock(&mc->lock);
+	if (!ok)
+		scemu_disk_close(disk);
+	return sctext_answer(ok ? NULL : err);
+}
+
+/* "cartridge-in": the MO-7 and SyQuest drives and their cartridges, what a cartridge inserts or ejects at once. */
+static char *cartridge_in_answer(scmachine_t *mc)
+{
+	if (!scmachine_ready(mc))
+		return sctext_answer("the machine is not running");
+	sctext_t t = { 0 };
+	sctext_put(&t, "{\"drives\":[");
+	int n = 0;
+	pthread_mutex_lock(&mc->lock);
+	for (int id = 0; id < SCEMU_SCSI_IDS; id++)
+	{
+		const scemu_medium_kind_t kind = scemu_medium(mc->m, id);
+		if (kind != SCEMU_MEDIUM_MO && kind != SCEMU_MEDIUM_SYQUEST)
+			continue;
+		sctext_put(&t, "%s{\"id\":%d,\"kind\":\"%s\",\"path\":", n++ ? "," : "", id,
+		           kind == SCEMU_MEDIUM_MO ? "mo" : "syquest");
+		sctext_str(&t, mc->media_in[id]);
+		sctext_put(&t, "}");
+	}
+	pthread_mutex_unlock(&mc->lock);
+	sctext_put(&t, "]}");
+	return t.s;
+}
+
+/* "cartridge ID PATH": replace the cartridge in an MO-7 or SyQuest drive; no PATH ejects it but leaves the drive. */
+static char *cartridge_request(scmachine_t *mc, const char *request)
+{
+	if (!scmachine_ready(mc))
+		return sctext_answer("the machine is not running");
+	char word[16] = "";
+	int id = -1, at = 0;
+	if (sscanf(request, "%15s %d %n", word, &id, &at) < 2 || id < 0 || id >= SCEMU_SCSI_IDS)
+		return sctext_answer("no SCSI ID");
+	const char *path = request + at;
+	pthread_mutex_lock(&mc->lock);
+	const scemu_medium_kind_t kind = scemu_medium(mc->m, id);
+	pthread_mutex_unlock(&mc->lock);
+	if (kind != SCEMU_MEDIUM_MO && kind != SCEMU_MEDIUM_SYQUEST)
+		return sctext_answer("no MO-7 or SyQuest removable drive at that SCSI ID");
+	char err[1100] = "";
+	scemu_disk_t *disk = NULL;
+	if (*path && !(disk = scemu_disk_open(path, kind, true, err, sizeof(err))))
+		return sctext_answer(err);
+	pthread_mutex_lock(&mc->lock);
+	const bool same_drive = scemu_medium(mc->m, id) == kind;
+	const bool ok = same_drive && scemu_set_medium(mc->m, id, kind, disk);
+	if (ok)
+	{
+		scemu_disk_close(mc->disks[id]);
+		mc->disks[id] = disk;
+		snprintf(mc->media_in[id], sizeof(mc->media_in[0]), "%s", disk ? path : "");
+	}
+	else if (!same_drive)
+		snprintf(err, sizeof(err), "%s", "the removable drive changed while its cartridge was opening");
 	else
 		snprintf(err, sizeof(err), "%s", scemu_error(mc->m));
 	pthread_mutex_unlock(&mc->lock);
@@ -2913,7 +2976,7 @@ static char *states_list(scmachine_t *mc)
 			struct stat st;
 			const bool fd = m->kind == SCEMU_MEDIUM_FLOPPY;
 			sctext_put(&t, "%s{\"id\":%d,\"kind\":\"%s\",\"path\":", j ? "," : "",
-			           fd ? m->drive - SCEMU_DRIVE_FLOPPY(0) : m->drive, fd ? "fd" : m->kind == SCEMU_MEDIUM_CDROM ? "cd" : "hd");
+			           fd ? m->drive - SCEMU_DRIVE_FLOPPY(0) : m->drive, fd ? "fd" : m->kind == SCEMU_MEDIUM_CDROM ? "cd" : m->kind == SCEMU_MEDIUM_MO ? "mo" : m->kind == SCEMU_MEDIUM_SYQUEST ? "sq" : "hd");
 			sctext_str(&t, m->path);
 			sctext_put(&t, ",\"there\":%s}", m->present && stat(m->path, &st) == 0 && (uint64_t)st.st_size == m->size ? "true" : "false");
 		}
@@ -2964,8 +3027,9 @@ static char *state_request(scmachine_t *mc, const char *path, bool save)
 	const char *model = NULL;
 	if (!data || !scemu_state_info(data, size, &model, NULL, NULL))
 	{
+		const char *why = data ? "not a state scemu knows" : "the file could not be read";
 		free(data);
-		return sctext_answer(data ? "not a state scemu knows" : "the file could not be read");
+		return sctext_answer(why);
 	}
 	if (strcmp(model, mc->profile.model))
 	{
@@ -3290,6 +3354,10 @@ char *scmachine_request(scmachine_t *mc, const char *request)
 		return cd_request(mc, request);
 	if (!strcmp(word, "cd-in"))
 		return cd_in_answer(mc);
+	if (!strcmp(word, "cartridge"))
+		return cartridge_request(mc, request);
+	if (!strcmp(word, "cartridge-in"))
+		return cartridge_in_answer(mc);
 	if (!strcmp(word, "cd-player"))
 		return cd_player_request(mc, request);
 	if (!strcmp(word, "player-to"))

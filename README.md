@@ -60,17 +60,22 @@ A desktop player and CLAP plugin featuring the following:
 - MIDI player supporting Standard MIDI Files and Recomposer formats
 - Savestates
 
-## Building
+## Supported platform
 
-```
+**Windows x64 only.** This fork's desktop player and audio plugins are built and validated for 64-bit Windows. Linux, macOS and WebAssembly builds are not supported or maintained here.
+
+## Building (Windows x64)
+
+Use the MSYS2 **UCRT64** shell:
+
+```sh
+pacman -S --needed mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ccache
 git submodule update --init --recursive
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSCEMU_BUILD_TOOLS=ON -DSCEMU_BUILD_PLUGIN=ON -DSCEMU_BUILD_VST3=ON -DBUILD_TESTING=OFF
+cmake --build build --parallel
 ```
 
-For build options, library usage and tool usage see `docs/advanced.md`.
-
-The player and the plugin draw with OpenGL, in an X11 window on Linux; the player's file dialogs need D-Bus.
+For build options, library usage and tool usage see `docs/build-windows.md`, `docs/cache-policy.md` and `docs/advanced.md`.
 
 ## Credits
 

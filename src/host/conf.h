@@ -10,7 +10,7 @@
  *     profile = studio                  # the profile started when the command line names none
  *     audio_device = 3                  # PortAudio's index; -1 the default
  *     audio_buffer = 8                  # the sound card's buffer in milliseconds (2 to 32); the machine keeps two ahead
- *     size = 1600x1000                  # the window
+ *     size = 1280x540                   # the fixed editor viewport
  *     panel = full                      # the panel shown: full, sb55 (the full panel with the Sound Brush above
  *                                       #   it, a half-rack Sound Canvas's), compact or none
  *     editor = yes                      # the editor shown below it, or put away (no)
@@ -23,7 +23,7 @@
  *     rom_xv5080 = "~/dumps/xv5080"     #   or one model's own set,
  *     boards = "~/expansion"            #   and where board images are looked for (else roms)
  *     file_sc88_program = "~/v1.03.bin" # one file of a model's set from a path of its own, file_MODEL_ROLE: the roles
- *                                       #   cpu, program, wave1 and on, and tone (scemu_rom_roles)
+ *                                       #   cpu, program, even, odd, wave1 and on, wave (whole set), and tone (scemu_rom_roles)
  *     samples = "~/samples/roland"      # a sample library's folder, one line each: floppy, CD and disk images and WAV
  *                                       #   files, found there for the samplers and the XV-5080 (up to 16)
  *     sysex = "~/sysex"                 # a folder of system exclusive files, one line each: the sound library's files,
@@ -153,7 +153,7 @@ namespace scemu::host
 #define SCGUI_BUFFER_MIN 2              /* the sound card's buffer, ms */
 #define SCGUI_BUFFER_MAX 32
 #define SCGUI_BUFFER_DEFAULT 8
-#define SCGUI_ROLES 12                  /* a set's files */
+#define SCGUI_ROLES 16                  /* a set's files; the M1R exposes 13 ROM roles */
 #define SCGUI_ROUTES (SCEMU_MAX_OUTPUTS + SCEMU_MAX_INPUTS)
 /* one file of a model's set from a path of its own (scemu_rom_roles' role) */
 typedef struct scgui_rom_file
@@ -216,7 +216,8 @@ typedef struct scgui_profile
 	bool foreign;                    /* its model is not offered (product_offers): scgui_profile_load_any alone gives it */
 	char model[16];                  /* scemu_create's name */
 	char rom[1024], roms[1024], boards[1024];
-	char board[SCGUI_BOARDS][1024];  /* by socket: srjv80 A..D, then srx E..H; "" = empty */
+	char board[SCGUI_BOARDS][1024];  /* by socket letter; "" = empty */
+	scemu_slot_kind_t board_kind[SCGUI_BOARDS]; /* retain whether each path names an SR-JV80 or SRX socket */
 	char pcm_card[1024];
 	char data_card[1024];
 	bool data_card_protect;

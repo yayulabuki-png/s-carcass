@@ -83,6 +83,7 @@ static const key_name_t KEYS[] = {
  * keys, the Sound Canvases' EFFECTS, and the JD-990's keys under what its panel prints */
 static const key_name_t SD_KEYS[] = {
 	{ "effects", SCEMU_BUTTON_EFFECTS }, { "up", SCEMU_BUTTON_PAGE_UP }, { "down", SCEMU_BUTTON_PAGE_DOWN },
+	{ "inst", SCEMU_BUTTON_DRUM },
 };
 static const key_name_t SC_KEYS[] = {
 	{ "effects", SCEMU_BUTTON_EFFECTS },
@@ -102,6 +103,16 @@ static const key_name_t JD_KEYS[] = {
 	{ "tone-switch-3", SCEMU_BUTTON_PART_3 }, { "tone-switch-4", SCEMU_BUTTON_PART_4 },
 	{ "tone-select-1", SCEMU_BUTTON_PART_5 }, { "tone-select-2", SCEMU_BUTTON_PART_6 },
 	{ "tone-select-3", SCEMU_BUTTON_PART_7 }, { "tone-select-4", SCEMU_BUTTON_PART_8 },
+};
+
+/* The JV-2080 prints EFX and CATEGORY on keys whose shared button functions have other common names. */
+static const key_name_t JV2080_KEYS[] = {
+	{ "efx", SCEMU_BUTTON_EFFECTS }, { "category", SCEMU_BUTTON_PATCH_FINDER },
+};
+
+/* The SC-880 prints MFX beside the display; its shared effects button is named differently on other models. */
+static const key_name_t SC880_KEYS[] = {
+	{ "mfx", SCEMU_BUTTON_EFFECTS },
 };
 
 #define COUNT(a) (int)(sizeof(a) / sizeof((a)[0]))
@@ -135,7 +146,8 @@ static const key_name_t W01_KEYS[] = {
 
 static const model_keys_t OWN_KEYS[] =
 {
-	KEYS("SD", NULL, SD_KEYS), KEYS("SC-", NULL, SC_KEYS), KEYS(NULL, "jd990", JD_KEYS),
+	KEYS("SD", NULL, SD_KEYS), KEYS(NULL, "sc880", SC880_KEYS), KEYS("SC-", NULL, SC_KEYS),
+	KEYS(NULL, "jd990", JD_KEYS), KEYS(NULL, "jv2080", JV2080_KEYS),
 	KEYS("M1", NULL, M1_KEYS), KEYS("01/W", NULL, W01_KEYS),
 };
 
@@ -188,6 +200,7 @@ int scemu_key_named(const char *model, const char *name)
 const char *scemu_key_name(const char *model, scemu_button_t button)
 {
 	int count;
+	/* Reverse lookup must return the panel's own label, not an alternate input alias (e.g. Fantom F1 for FAVORITE 1). */
 	const key_name_t *own = own_keys(model, &count);
 	for (int i = 0; i < count; i++)
 		if (own[i].button == button)

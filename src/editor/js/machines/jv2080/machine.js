@@ -3,13 +3,47 @@
 // group), its USER by 80, a board in socket A to H by 84 and LSB 0 to 15 (each socket's second 128 at the odd LSB); a
 // preset's patch group is 0 and its ID 3 to 7.
 
-import { jv1080 } from '../../families/jv1080/family.js';
+import { jv1080, expansionBankLsb } from '../../families/jv1080/family.js';
+import { cardBank } from '../../families/jv1080/card.js';
 import { own, boards, load, empty } from '../../tables.js';
 import { JV1080, JV1080_KINDS } from '../../families/jv1080/base.js';
 import { jv2080 as strip } from './strip.js';
 
 const GROUPS = 'ABCDE';
 const SOCKETS = 'abcdefgh';
+
+// The JV-2080 has its own six soft keys and EFX control; do not inherit JV-1080-only
+// shortcuts for F7/F8, ENTER, PALETTE, PARAMETER or SOUND A-D.
+const KEYS = `
+ctrl+g = shift+perform
+f1 = f1
+f2 = f2
+f3 = f3
+f4 = f4
+f5 = f5
+f6 = f6
+backspace = exit
+ctrl+f = efx
+escape = system
+ctrl+u = utility
+ctrl+d = part-range
+shift+z = undo
+shift+u = user
+shift+k = card
+shift+p = preset
+shift+x = exp
+shift+period = category
+shift+comma = value
+shift+r = rx
+shift+a = part-a
+shift+b = part-b
+shift+c = part-c
+shift+d = part-d
+shift+e = part-e
+shift+f = part-f
+shift+g = part-g
+shift+h = part-h
+`;
 
 export const jv2080 = {
 	...jv1080,
@@ -18,7 +52,7 @@ export const jv2080 = {
 	userCategories: true,
 	categoryParam: 'Patch category',
 	banks(ctx, kind, K, cardNumber) {
-		const out = [];
+		const out = [cardBank(ctx, kind)];
 		if (kind === 'PATCHES') {
 			for (let b = 0; b < 5; b++)
 				out.push({ id: `PR-${GROUPS[b]}`, label: `PR-${GROUPS[b]}`, count: 128, sel: (k) => [81, b, k] });
@@ -40,7 +74,8 @@ export const jv2080 = {
 		const S = ctx.store, sys = ctx.sys;
 		const was = (n) => S.decode(back, ctx.map.param(sys.id, n));
 		const g = was('Patch mode patch group'), id = was('Patch mode patch group ID'), num = was('Patch mode patch number');
-		const to = g === 0 && id === 1 ? [80, 0] : g === 0 && id >= 3 && id <= 7 ? [81, id - 3] : g === 2 ? [84, num >> 7] : null;
+		const expansionLsb = g === 2 ? expansionBankLsb(ctx, SOCKETS, id, num) : null;
+		const to = g === 0 && id === 1 ? [80, 0] : g === 0 && id === 2 ? [82, 0] : g === 0 && id >= 3 && id <= 7 ? [81, id - 3] : expansionLsb != null ? [84, expansionLsb] : null;
 		if (kind === 'PATCHES' && to)
 			choose(ctx, kind, { sel: (k) => [...to, k & 127] }, num);
 	},
@@ -52,7 +87,7 @@ export async function readJV2080(model, cards, say = () => {}) {
 	const out = empty();
 	await own(model, out, say);
 	Object.assign(out.waves, await load('maps/waves/jv1080.json'));
-	await boards(model, cards, out, say, () => 2, (sock) => `EXP-${sock.toUpperCase()}`);
+	await boards(model, cards, out, say, () => 2, (sock) => `EXP-${sock.toUpperCase()}`, () => false);
 	out.curves = await load('maps/curves_jv1080.json');
 	return out;
 }
@@ -60,7 +95,7 @@ export async function readJV2080(model, cards, say = () => {}) {
 // the JV-2080: the JV-1080's pages over its own map (more at each block's end: three EFX in a performance, a part's
 // EFX select, a patch's category and clock source), five preset groups and eight sockets (machine.js); its
 // presets' categories in the library's finder
-export const machine = { ...JV1080, id: 'jv2080', title: 'JV-2080', strip, family: jv2080, tables: readJV2080, txEditName: 'Tx Edit Data (SYSTEM)',
+export const machine = { ...JV1080, id: 'jv2080', title: 'JV-2080', keys: KEYS, strip, family: jv2080, tables: readJV2080, txEditName: 'Tx Edit Data (SYSTEM)',
 	kinds: { ...JV1080_KINDS }, systemControls: [1, 2].map((c) => `System control source ${c}`),
 	// a name read takes a patch's whole common: its category is at the end of it
 	nameBytes: { PATCHES: 74, PERFORMANCES: 12, 'RHYTHM SETS': 12 },

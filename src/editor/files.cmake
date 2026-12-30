@@ -214,6 +214,7 @@ set(EDITOR_FILES
 
 	# the JV-1080 and JV-2080
 	js/families/jv1080/base.js
+	js/families/jv1080/card.js
 	js/families/jv1080/family.js
 	js/families/jv1080/pages.js
 	js/families/jv1080/tone.js
@@ -328,6 +329,7 @@ set(EDITOR_FILES
 	js/families/korg_ai/tone.js
 	js/families/korg_ai/fx.js
 	js/families/korg_ai/copy.js
+	js/families/korg_ai/pcm.js
 	## m1r: the M1R
 	js/machines/m1r/machine.js
 	maps/fx_m1r.json

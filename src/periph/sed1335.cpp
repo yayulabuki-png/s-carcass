@@ -24,11 +24,14 @@ constexpr int COMMAND_CSRFORM = 0x5d;
 
 constexpr int MAX_LINE_PIXELS = 2048;
 constexpr int FONT_FIRST = 0x10;
+constexpr uint64_t SED1335_OSCILLATOR_HZ = 10000000ull;
 
 static_assert(std::is_standard_layout_v<Sed1335> && std::is_trivially_copyable_v<Sed1335>, "the chip is plain data");
 using namespace scemu::core;
 
 
+/* Epson SED1335 manual Figure 70 shades codes 0x10–0x1f as solid 6×8 cells.
+ * The repeated 0xfc rows are intentional; do not blank them as unused character codes. */
 static const uint8_t FONT[][8] =
 {
 	{ 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc },
@@ -275,6 +278,16 @@ void Sed1335::reset()
 	fc = 0;
 	fp = 0;
 	mx = dm = ov = 0;
+	flash_generation++;
+	flash_phase = 0;
+	flash_accumulator = 0;
+	scan_accumulator = 0;
+	scan_step = 0;
+	scan_cpu_base = 0;
+	scan_cpu_budget = 0;
+	scan_cycles_whole = 0;
+	scan_cycles_fraction_q32 = 0;
+	scan_active = false;
 	generation++;
 }
 
@@ -298,6 +311,9 @@ void Sed1335::write_command(uint8_t data)
 	case COMMAND_SYSTEM_SET:
 		display_on = false;
 		sleeping = false;
+		flash_accumulator = 0;
+		flash_phase = 0;
+		scan_accumulator = 0;
 		generation++;
 		break;
 	case COMMAND_SLEEP_IN:
@@ -307,6 +323,8 @@ void Sed1335::write_command(uint8_t data)
 	case COMMAND_DISP_OFF:
 	case COMMAND_DISP_ON:
 		display_on = (data & 1) != 0;
+		flash_accumulator = 0;
+		flash_phase = 0;
 		generation++;
 		break;
 	case COMMAND_CSRDIR + 0:
@@ -351,8 +369,8 @@ void Sed1335::data_write(uint8_t data)
 			break;
 		case 2: fy = (data & 15) + 1; break;
 		case 3: cr = data; break;
-		case 4: tcr = data; break;
-		case 5: lf = data; break;
+		case 4: tcr = data; flash_accumulator = 0; break;
+		case 5: lf = data; flash_accumulator = 0; break;
 		case 6: ap = (ap & 0xff00) | data; break;
 		case 7: ap = (ap & 0x00ff) | (data << 8); break;
 		default: return;
@@ -474,10 +492,115 @@ uint8_t Sed1335::data_read()
 	}
 }
 
+void Sed1335::begin_sample(uint32_t sample_rate, uint64_t cpu_cycle_base, uint32_t cpu_cycle_budget)
+{
+	scan_cpu_base = cpu_cycle_base;
+	scan_cpu_budget = cpu_cycle_budget;
+	scan_step = sample_rate ? (SED1335_OSCILLATOR_HZ << 32) / sample_rate : 0;
+	if (scan_cpu_budget)
+	{
+		scan_cycles_whole = scan_step / scan_cpu_budget;
+		scan_cycles_fraction_q32 = (uint32_t)(((scan_step % scan_cpu_budget) << 32) / scan_cpu_budget);
+	}
+	else
+		scan_cycles_whole = scan_cycles_fraction_q32 = 0;
+	scan_active = true;
+}
+
+static uint64_t sed_scan_amount(const Sed1335 *s, uint64_t cpu_cycles)
+{
+	if (!s->scan_active || !s->scan_cpu_budget || cpu_cycles <= s->scan_cpu_base)
+		return 0;
+	uint64_t elapsed = cpu_cycles - s->scan_cpu_base;
+	if (elapsed > s->scan_cpu_budget)
+		elapsed = s->scan_cpu_budget;
+	const uint64_t whole = s->scan_cycles_whole * elapsed;
+	const uint64_t fraction = ((uint64_t)s->scan_cycles_fraction_q32 * elapsed) >> 32;
+	return whole + fraction;
+}
+
+void Sed1335::after_state_load()
+{
+	scan_step = 0;
+	scan_cpu_base = 0;
+	scan_cpu_budget = 0;
+	scan_cycles_whole = 0;
+	scan_cycles_fraction_q32 = 0;
+	scan_active = false;
+}
+
+void Sed1335::sync_cpu_cycles(uint64_t cpu_cycles)
+{
+	if (!scan_step || !scan_cpu_budget || cpu_cycles <= scan_cpu_base)
+		return;
+	const uint64_t elapsed = std::min<uint64_t>(cpu_cycles - scan_cpu_base, scan_cpu_budget);
+	const uint64_t consumed = sed_scan_amount(this, cpu_cycles);
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
+	scan_accumulator = (scan_accumulator + consumed) % (line_clocks << 32);
+	scan_step -= consumed;
+	scan_cpu_base += elapsed;
+	scan_cpu_budget -= (uint32_t)elapsed;
+	if (scan_cpu_budget)
+	{
+		scan_cycles_whole = scan_step / scan_cpu_budget;
+		scan_cycles_fraction_q32 = (uint32_t)(((scan_step % scan_cpu_budget) << 32) / scan_cpu_budget);
+	}
+	else
+		scan_cycles_whole = scan_cycles_fraction_q32 = 0;
+}
+
 uint8_t Sed1335::status() const
 {
-	(void)this;
-	return 0x40;
+	return status_at(scan_cpu_base);
+}
+
+uint8_t Sed1335::status_at(uint64_t cpu_cycles) const
+{
+	if (!display_on || sleeping)
+		return 0x40;
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
+	const uint64_t display_clocks = 9ull * ((uint64_t)cr + 1);
+	if (display_clocks >= line_clocks)
+		return 0x00;
+	const uint64_t phase = (scan_accumulator + sed_scan_amount(this, cpu_cycles)) % (line_clocks << 32);
+	return phase >= ((display_clocks + 1) << 32) ? 0x40 : 0x00;
+}
+
+void Sed1335::frame(uint32_t sample_rate)
+{
+	if (!sample_rate || sleeping)
+		return;
+
+	/* Commit the part of this sample not already synchronized by an LCD write. */
+	const uint64_t line_clocks = 9ull * ((uint64_t)tcr + 1) + 1;
+	const uint64_t line_period = line_clocks << 32;
+	const uint64_t step = scan_active ? scan_step : (SED1335_OSCILLATOR_HZ << 32) / sample_rate;
+	scan_accumulator = (scan_accumulator + step) % line_period;
+	scan_step = 0;
+	scan_cpu_base = 0;
+	scan_cpu_budget = 0;
+	scan_cycles_whole = 0;
+	scan_cycles_fraction_q32 = 0;
+	scan_active = false;
+
+	if (!display_on)
+		return;
+	const bool blocks_flash = (fp & 3u) >= 2u || ((fp >> 2) & 3u) >= 2u || ((fp >> 4) & 3u) >= 2u;
+	if (fc < 2 && !blocks_flash)
+		return;
+
+	/* One SED1335 display frame is (9 * [TC/R] + 1) * [L/F] oscillator clocks.
+	 * The accumulator keeps the controller clock independent of the audio sample rate. */
+	const uint64_t clocks_per_frame = (9ull * ((uint64_t)tcr + 1) + 1) * ((uint64_t)lf + 1);
+	const uint64_t threshold = clocks_per_frame * sample_rate;
+	const uint64_t accumulated = flash_accumulator + SED1335_OSCILLATOR_HZ;
+	const uint64_t frames = accumulated / threshold;
+	flash_accumulator = accumulated % threshold;
+	if (frames)
+	{
+		flash_phase += (uint32_t)frames;
+		flash_generation++;
+	}
 }
 
 static uint8_t memory_at(const Sed1335 *s, unsigned address)
@@ -487,17 +610,20 @@ static uint8_t memory_at(const Sed1335 *s, unsigned address)
 
 static uint8_t glyph_row(const Sed1335 *s, unsigned code, unsigned row)
 {
+	const unsigned row_mask = s->m2 ? 15u : 7u;
+	const unsigned char_shift = s->m2 ? 4u : 3u;
+	const bool cgram1 = code >= 0x80 && code < 0xa0;
+	const bool cgram2 = code >= 0xe0 && s->m1;
+	if (cgram1 || cgram2)
+	{
+		/* M1=1 joins CGRAM2 to CGRAM1 by clearing character-code bit D6. */
+		const unsigned c = cgram2 ? (code & ~0x40u) : code;
+		return memory_at(s, s->sag + (c << char_shift) + (row & row_mask));
+	}
 	if (s->m0)
-		return memory_at(s, 0xf000u + (code << 3) + (row & 7));
+		return memory_at(s, 0xf000u + (code << char_shift) + (row & row_mask));
 	if ((code >= FONT_FIRST && code < 0x80) || (code >= 0xa0 && code < 0xe0))
 		return row < 8 ? FONT[code - FONT_FIRST][row] : 0;
-	if ((code >= 0x80 && code < 0xa0) || code >= 0xe0)
-	{
-		unsigned c = code;
-		if (s->m1 && code >= 0xe0)
-			c &= ~0x40u;
-		return memory_at(s, s->sag + (c << (s->m2 ? 4 : 3)) + row);
-	}
 	return 0;
 }
 
@@ -508,6 +634,28 @@ static unsigned block_attribute(const Sed1335 *s, int block)
 	case 0: return s->fp & 3;
 	case 1: case 3: return (s->fp >> 2) & 3;
 	default: return (s->fp >> 4) & 3;
+	}
+}
+
+static bool block_visible(const Sed1335 *s, unsigned attribute)
+{
+	switch (attribute)
+	{
+	case 1: return true;
+	case 2: return (s->flash_phase & 31u) < 16u;
+	case 3: return (s->flash_phase & 3u) < 2u;
+	default: return false;
+	}
+}
+
+static bool cursor_visible(const Sed1335 *s)
+{
+	switch (s->fc)
+	{
+	case 1: return true;
+	case 2: return (s->flash_phase & 31u) < 22u;
+	case 3: return (s->flash_phase & 63u) < 45u;
+	default: return false;
 	}
 }
 
@@ -567,7 +715,7 @@ void Sed1335::render(uint8_t *dots, unsigned width, unsigned height) const
 		const int block1 = y < first_lines ? 0 : 2;
 		const unsigned origin1 = block1 == 0 ? 0 : first_lines;
 		const unsigned attr1 = block_attribute(this, block1);
-		if (attr1 && (!ov || block1 == 0))
+		if (block_visible(this, attr1) && (!ov || block1 == 0))
 		{
 			if (text)
 			{
@@ -578,18 +726,18 @@ void Sed1335::render(uint8_t *dots, unsigned width, unsigned height) const
 					const unsigned row = (unsigned)line % fy;
 					const unsigned address = sad[block1] + cell * ap;
 					text_line(this, l1, address, row);
-					if (fc)
+					if (cursor_visible(this))
 						cursor_line(this, l1, address, row);
 				}
 			}
 			else
 				graphics_line(this, l1, sad[block1] + (y - origin1) * ap);
 		}
-		if (ov && y >= first_lines && block_attribute(this, 2))
+		if (ov && y >= first_lines && block_visible(this, block_attribute(this, 2)))
 			graphics_line(this, l3, sad[2] + (y - first_lines) * ap);
 
 		const unsigned attr2 = block_attribute(this, 1);
-		if (attr2 && y < second_lines)
+		if (block_visible(this, attr2) && y < second_lines)
 			graphics_line(this, l2, sad[1] + y * ap);
 
 		const unsigned span = ((unsigned)cr + 1) * fx;
@@ -648,5 +796,9 @@ void Sed1335::state(StateRegistry *reg)
 	reg->var(31, dm);
 	reg->var(32, ov);
 	reg->var(33, generation);
+	reg->retired(34);
+	reg->var(state_hint(35), flash_phase);
+	reg->var(state_hint(36), flash_accumulator);
+	reg->var(state_hint(37), scan_accumulator);
 }
 }

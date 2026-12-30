@@ -430,6 +430,17 @@ static int decode(uint32_t address, uint32_t *offset)
 	return DEV_NONE;
 }
 
+static uint64_t sed_cpu_sample_base(const Sh2 &cpu)
+{
+	const uint64_t pending = cpu.jit_ahead ? 0 : cpu.jit_pending;
+	return cpu.cycles + pending;
+}
+
+static uint64_t sed_cpu_cycles(const Sh2 &cpu)
+{
+	return sed_cpu_sample_base(cpu) + cpu.bus_extra;
+}
+
 uint8_t Xv5080::bus_read8(void *user, uint32_t address)
 {
 	Xv5080 *b = static_cast<Xv5080 *>(user);
@@ -442,7 +453,7 @@ uint8_t Xv5080::bus_read8(void *user, uint32_t address)
 	case DEV_XV1:  return b->chip[1].read(offset);
 	case DEV_DMA:  return b->esp_dma_take();
 	case DEV_IPC:  return b->ipc_read(offset);
-	case DEV_SED:  return offset ? b->sed.status() : b->sed.data_read();
+	case DEV_SED:  return offset ? b->sed.status_at(sed_cpu_cycles(b->cpu)) : b->sed.data_read();
 	case DEV_CARD: return b->card_read();
 	case DEV_ESP:  b->esp_sync(); return b->esp.read(offset);
 	case DEV_GA:   return b->ga.read(&b->cpu, offset);
@@ -486,6 +497,7 @@ void Xv5080::bus_write8(void *user, uint32_t address, uint8_t data)
 	case DEV_DMA:  b->esp_dma_give(data); break;
 	case DEV_IPC:  b->ipc_write(offset, data); break;
 	case DEV_SED:
+		b->sed.sync_cpu_cycles(sed_cpu_cycles(b->cpu));
 		if (offset)
 			b->sed.write_command(data);
 		else
@@ -752,6 +764,7 @@ void Xv5080::run_frame()
 	const uint64_t cycles = cycle_acc_ / rate;
 	cycle_acc_ -= cycles * rate;
 	const int64_t target = (int64_t)cycles - cpu_overshoot_;
+	sed.begin_sample(rate, sed_cpu_sample_base(cpu), target > 0 ? (uint32_t)target : 0);
 	int64_t ran = 0;
 	while (ran < target)
 	{
@@ -792,6 +805,7 @@ void Xv5080::run_frame()
 
 	ga.frame(&cpu, rate);
 	chip[0].run_frame();
+	sed.frame(rate);
 
 	if (sed.generation != sed_seen_)
 	{
@@ -1018,7 +1032,7 @@ core::Size Xv5080::bitmap_size() const
 
 uint32_t Xv5080::bitmap_generation() const
 {
-	return sed.generation;
+	return sed.generation + sed.flash_generation;
 }
 scemu_display_kind_t Xv5080::display_kind() const
 {
@@ -1082,7 +1096,9 @@ bool Xv5080::state_restored(void *user)
 {
 	Xv5080 *b = static_cast<Xv5080 *>(user);
 	b->cpu.jit_flush();
+	b->sed.after_state_load();
 	b->chip[0].set_clock((b->ga.lp & GA_LP_CLOCK_48K) ? XV5080_CLOCK_48K : XV5080_CLOCK_44K);
+	b->sed.flash_generation++;
 	b->sed_seen_ = b->sed.generation;
 	for (ScsiTarget &t : b->scsi)
 		t.restored();

@@ -61,11 +61,32 @@ function chordOf(text) {
 	return MODS.filter((m) => parts.includes(m) && m !== key).concat(key).join('+');
 }
 
+// KeyboardEvent.key reports the shifted glyph (for example ">" for Shift+Period).
+// Prefer KeyboardEvent.code where available: it names the physical key independently of
+// the active input language or keyboard layout.
+const KEY_CODE_NAMES = {
+	KeyA: 'a', KeyB: 'b', KeyC: 'c', KeyD: 'd', KeyE: 'e', KeyF: 'f', KeyG: 'g',
+	KeyH: 'h', KeyI: 'i', KeyJ: 'j', KeyK: 'k', KeyL: 'l', KeyM: 'm', KeyN: 'n',
+	KeyO: 'o', KeyP: 'p', KeyQ: 'q', KeyR: 'r', KeyS: 's', KeyT: 't', KeyU: 'u',
+	KeyV: 'v', KeyW: 'w', KeyX: 'x', KeyY: 'y', KeyZ: 'z',
+	Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
+	Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0',
+	Minus: 'minus', Equal: 'equals', Comma: 'comma', Period: 'period', Slash: 'slash',
+};
+const SHIFTED_KEY_NAMES = {
+	'!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
+	'^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
+	'_': 'minus', '+': 'equals', '<': 'comma', '>': 'period', '?': 'slash',
+};
+
+const eventKeyName = (e) => KEY_CODE_NAMES[e.code] ||
+	(e.shiftKey ? SHIFTED_KEY_NAMES[e.key] : null) || keyName(e.key || '');
+
 const modHeld = (m, e) => (m === 'ctrl' ? e.ctrlKey : m === 'alt' ? e.altKey : e.shiftKey);
 
 // an event's chord, leaving out the modifiers in `without`
 function eventChord(e, without = []) {
-	const key = keyName(e.key);
+	const key = eventKeyName(e);
 	const mods = MODS.filter((m) => m !== key && modHeld(m, e) && !without.includes(m));
 	return mods.concat(key).join('+');
 }
@@ -166,7 +187,7 @@ export function setLine(text, section, chord, value) {
 
 // a key event's chord as the file writes it, or null for a bare Alt or a key with no name
 export function captureChord(e) {
-	const key = keyName(e.key || '');
+	const key = eventKeyName(e);
 	if (!key || key === 'alt' || key === 'meta' || key === 'dead' || key === 'unidentified')
 		return null;
 	return eventChord(e);
@@ -239,7 +260,7 @@ export function makeKeys(model, file, { press, release, dial, hold }) {
 	return {
 		// a key down: whether it was the panel's
 		down(e) {
-			const name = keyName(e.key);
+			const name = eventKeyName(e);
 			if (bare.has(name)) {
 				const s = bare.get(name);
 				if (!s.held)
@@ -275,7 +296,7 @@ export function makeKeys(model, file, { press, release, dial, hold }) {
 			return true;
 		},
 		up(e) {
-			const name = keyName(e.key);
+			const name = eventKeyName(e);
 			const s = bare.get(name);
 			if (s && s.held) {
 				const h = s.held;

@@ -7,9 +7,9 @@
  * loaded before can be taken from where it was without the scan (roms_found_take).
  *
  * A file can stand in for one of a set's roles whatever its CRC, only its size checked: "cpu" (the CPU's own ROM),
- * "program", "wave1" and on (the set's own wave chips, in board order), "wave" (the whole wave set in one file: a
- * Sound Canvas's, an XV's, a Fantom's or an SD's descrambled and joined, a JV's chips end to end) and "tone" (the
- * SC-8850's tone flash); the role
+ * "program", "wave1" and on (the set's own wave chips, in board order), "wave" (a whole wave set in one file:
+ * a descrambled alternative where the model has one, or its raw chips concatenated in board order on joined-chip
+ * models) and "tone" (the SC-8850's tone flash); the role
  * "version" asks for a program ROM's version ("1.03") among those found, the newest otherwise.
  *
  * Copyright (c) 2026 ian karlsson
@@ -45,7 +45,8 @@ bool roms_status(const char *model, const char *dir, const scemu_rom_path_t *pat
 void *roms_program(const char *model, const char *dir, const scemu_rom_path_t *paths, int count, size_t *size);
 /* the versions of the model's program ROM found, newest first, each once; returns how many fit */
 int roms_versions(const char *model, const char *dir, char (*out)[16], int max);
-/* the set's roles with the name each image has in MAME's set and its size */
+/* the set's ROM roles and sizes: images by MAME's names, plus "wave" where a model accepts its chips
+ * concatenated in board order as one user-supplied file */
 int roms_roles(const char *model, scemu_rom_role_t *out, int max);
 /* the roles whose image is in `dir` under its name in MAME's set, or the whole wave set's file name ("wave"), each as a
  * file standing in for the role; `store` holds the paths; returns how many fit */

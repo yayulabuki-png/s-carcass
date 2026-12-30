@@ -324,7 +324,6 @@ typedef struct stand_in
 	const char *even, *odd;                  /* an interleaved program ROM's halves */
 	const char *chip[SCEMU_WAVE_CHIPS];       /* "wave1" and on */
 	const char *version;
-	bool chips;                              /* any chip stood in for */
 } stand_in_t;
 
 static void stand_ins(const scemu_rom_path_t *paths, int count, stand_in_t *s)
@@ -351,10 +350,7 @@ static void stand_ins(const scemu_rom_path_t *paths, int count, stand_in_t *s)
 		else if (!strcmp(role, "version"))
 			s->version = path;
 		else if (sscanf(role, "wave%d", &chip) == 1 && chip >= 1 && chip <= SCEMU_WAVE_CHIPS)
-		{
 			s->chip[chip - 1] = path;
-			s->chips = true;
-		}
 	}
 }
 
@@ -370,7 +366,7 @@ typedef struct found
 {
 	char path[PATH_LEN];
 	bool present, in_zip;
-	uint32_t offset, csize, usize, method;
+	uint32_t crc, offset, csize, usize, method;
 } found_t;
 
 /* a file's or a directory's time, in nanoseconds; and the time now */
@@ -417,15 +413,15 @@ typedef struct place
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 
-static void record(place_t *c, int index, const char *path, bool in_zip, uint32_t offset, uint32_t csize,
-                   uint32_t usize, uint32_t method)
+static void record(place_t *c, int index, const char *path, bool in_zip, uint32_t crc, uint32_t offset,
+                   uint32_t csize, uint32_t usize, uint32_t method)
 {
 	if (c->found[index])
 		return;
 	found_t *f = (found_t *)malloc(sizeof(*f));
 	if (!f)
 		return;
-	found_t lit = { .present = true, .in_zip = in_zip, .offset = offset, .csize = csize, .usize = usize, .method = method };
+	found_t lit = { .present = true, .in_zip = in_zip, .crc = crc, .offset = offset, .csize = csize, .usize = usize, .method = method };
 	*f = lit;
 	c->found[index] = f;
 	snprintf(f->path, sizeof(f->path), "%s", path);
@@ -502,7 +498,7 @@ static bool scan_zip(place_t *c, const char *path)
 		int indices[4];
 		const int found = image_indices(crc, usize, indices, 4);
 		for (int k = 0; (method == 0 || method == 8) && k < found; k++)
-			record(c, indices[k], path, true, rd32(e + 42), csize, usize, method);
+			record(c, indices[k], path, true, crc, rd32(e + 42), csize, usize, method);
 		at += 46u + rd16(e + 28) + rd16(e + 30) + rd16(e + 32);
 	}
 	free(dir);
@@ -648,7 +644,7 @@ static void scan_file(place_t *c, const char *path, const struct stat *st)
 	int indices[4];
 	const int found = image_indices(crc, size, indices, 4);
 	for (int k = 0; k < found; k++)
-		record(c, indices[k], path, false, 0, 0, (uint32_t)size, 0);
+		record(c, indices[k], path, false, crc, 0, 0, (uint32_t)size, 0);
 }
 
 static bool ends_zip(const char *name)
@@ -1071,12 +1067,33 @@ static void *read_zip_entry(const found_t *f)
 	return out;
 }
 
-/* an image as the library takes it */
+static uint32_t memory_crc(const uint8_t *data, size_t size)
+{
+	enum { CHUNK = 1 << 20 };
+	uLong crc = crc32(0, Z_NULL, 0);
+	while (size)
+	{
+		const uInt count = (uInt)(size < CHUNK ? size : CHUNK);
+		crc = crc32(crc, data, count);
+		data += count;
+		size -= count;
+	}
+	return (uint32_t)crc;
+}
+
+/* an image as the library takes it; verify the file or archive payload again when it is actually loaded */
 static void *image_read(const view_t *v, int index)
 {
+	if (!v || index < 0 || index >= IMAGE_COUNT || !v->found[index])
+		return NULL;
 	const rom_image_t *img = &IMAGES[index];
 	const found_t *f = v->found[index];
 	uint8_t *data = f->in_zip ? (uint8_t *)read_zip_entry(f) : (uint8_t *)read_whole(f->path, img->size);
+	if (data && memory_crc(data, img->size) != f->crc)
+	{
+		free(data);
+		data = NULL;
+	}
 	if (data)
 		memo_note(index, f);
 	for (uint32_t n = 0; data && img->word_swapped && n + 1 < img->size; n += 2)
@@ -1184,8 +1201,11 @@ static int find_waves(const view_t *v, const model_def_t *d, const stand_in_t *s
 {
 	if (!d->waves[0].count)
 		return 0;
-	if (s->chips)
-		return chips_missing(v, &d->waves[0], s, true) ? -1 : 0;
+	/* Only a stand-in for one of the base chips constrains the choice to that chip set.  An extra chip (e.g. XPGS
+	 * wave5) must not prevent the base from using one of its complete single-file alternatives. */
+	for (int n = 0; n < d->waves[0].count; n++)
+		if (s->chip[n])
+			return chips_missing(v, &d->waves[0], s, true) ? -1 : 0;
 	for (int n = 0; n < WAVE_OPTIONS && d->waves[n].count; n++)
 		if (!chips_missing(v, &d->waves[n], s, false))
 			return n;
@@ -1348,7 +1368,7 @@ static bool check(const view_t *v, const model_def_t *d, const stand_in_t *s, ch
 	}
 	else
 	{
-		for (int n = 0; s->chips && n < d->waves[0].count; n++)
+		for (int n = 0; n < d->waves[0].count; n++)
 			if (s->chip[n])
 				ok &= !stand_in_bad(s->chip[n], set_image(d->waves[0].set, n)->size, set_image(d->waves[0].set, n)->label,
 				                    text, size, &at);
@@ -1360,10 +1380,17 @@ static bool check(const view_t *v, const model_def_t *d, const stand_in_t *s, ch
 			ok = false;
 		}
 	}
-	if (d->extra_wave != SET_NONE && find_newest(v, d->extra_wave) < 0)
+	if (d->extra_wave != SET_NONE)
 	{
-		say_missing(d->extra_wave, 0, text, size, &at);
-		ok = false;
+		const int chip = d->waves[0].count;
+		const rom_image_t *img = set_image(d->extra_wave, 0);
+		if (s->chip[chip])
+			ok &= !stand_in_bad(s->chip[chip], img->size, img->label, text, size, &at);
+		else if (find_newest(v, d->extra_wave) < 0)
+		{
+			say_missing(d->extra_wave, 0, text, size, &at);
+			ok = false;
+		}
 	}
 	return ok;
 }
@@ -1382,8 +1409,13 @@ static void *take(roms_found_t *out, const view_t *v, const char *stand_in, int 
                   char *err, size_t err_size)
 {
 	void *data = own(out, stand_in ? read_whole(stand_in, size) : image_read(v, index));
-	if (!data)
-		snprintf(err, err_size, "cannot read the %s from %s", what, stand_in ? stand_in : v->found[index]->path);
+	if (!data && err && err_size)
+	{
+		const char *source = stand_in;
+		if (!source && v && index >= 0 && index < IMAGE_COUNT && v->found[index])
+			source = v->found[index]->path;
+		snprintf(err, err_size, "cannot read the %s from %s", what, source ? source : "a missing ROM image");
+	}
 	return data;
 }
 
@@ -1522,34 +1554,52 @@ static bool load(roms_found_t *out, const view_t *v, const model_def_t *d, const
 			r->wave_rom = wave;
 			r->wave_rom_size = size;
 		}
-		return true;
 	}
-	const wave_option_t *w = &d->waves[find_waves(v, d, s)];
-	for (int n = 0; n < w->count; n++)
+	else
 	{
-		const char *stand_in = w == &d->waves[0] ? s->chip[n] : NULL;
-		const int index = stand_in ? -1 : find_chip(v, w->set, n);
-		const uint32_t size = set_image(w->set, n)->size;
-		if (!(r->wave_chip[n] = take(out, v, stand_in, index, size, set_image(w->set, n)->label, err, err_size)))
+		const int wave_option = find_waves(v, d, s);
+		if (wave_option < 0)
+		{
+			if (err && err_size)
+				snprintf(err, err_size, "cannot find a supported wave ROM set");
 			return false;
-		r->wave_chip_size[n] = size;
-		r->wave_chip_count = n + 1;
+		}
+		const wave_option_t *w = &d->waves[wave_option];
+		for (int n = 0; n < w->count; n++)
+		{
+			const char *stand_in = w == &d->waves[0] ? s->chip[n] : NULL;
+			const int index = stand_in ? -1 : find_chip(v, w->set, n);
+			const uint32_t size = set_image(w->set, n)->size;
+			if (!(r->wave_chip[n] = take(out, v, stand_in, index, size, set_image(w->set, n)->label, err, err_size)))
+				return false;
+			r->wave_chip_size[n] = size;
+			r->wave_chip_count = n + 1;
+		}
+		if (w->count == 1)
+		{
+			r->wave_rom = r->wave_chip[0];
+			r->wave_rom_size = r->wave_chip_size[0];
+			r->wave_chip[0] = NULL;
+			r->wave_chip_size[0] = 0;
+			r->wave_chip_count = 0;
+		}
 	}
-	if (w->count == 1)
-	{
-		r->wave_rom = r->wave_chip[0];
-		r->wave_rom_size = r->wave_chip_size[0];
-		r->wave_chip[0] = NULL;
-		r->wave_chip_size[0] = 0;
-		r->wave_chip_count = 0;
-	}
+	/* An extra ROM, such as the XPGS wave, accompanies either the normal chips or a whole-set stand-in. */
 	if (d->extra_wave != SET_NONE)
 	{
-		const int n = r->wave_chip_count;
-		const int index = find_newest(v, d->extra_wave);
-		if (!(r->wave_chip[n] = take(out, v, NULL, index, IMAGES[index].size, IMAGES[index].label, err, err_size)))
+		const int n = r->wave_chip_count, chip = d->waves[0].count;
+		const char *stand_in = s->chip[chip];
+		const int index = stand_in ? -1 : find_newest(v, d->extra_wave);
+		const rom_image_t *img = set_image(d->extra_wave, 0);
+		if (index < 0 && !stand_in)
+		{
+			if (err && err_size)
+				snprintf(err, err_size, "cannot find the required extra wave ROM");
 			return false;
-		r->wave_chip_size[n] = IMAGES[index].size;
+		}
+		if (!(r->wave_chip[n] = take(out, v, stand_in, index, img->size, img->label, err, err_size)))
+			return false;
+		r->wave_chip_size[n] = img->size;
 		r->wave_chip_count = n + 1;
 	}
 	return true;
@@ -1717,6 +1767,40 @@ int roms_roles(const char *model, scemu_rom_role_t *out, int max)
 		scemu_rom_role_t lit = { roles[n], img->name, img->size };
 		out[count++] = lit;
 	}
+	/* A whole wave set in one file: raw chips end to end on joined-chip machines, else the first descrambled
+	 * single-file alternative.  The latter retains its MAME name where it has one. */
+	if (d && count < max)
+	{
+		const char *name = "";
+		size_t size = 0;
+		if (d->joined && chips > 1)
+		{
+			for (int n = 0; n < chips; n++)
+			{
+				img = set_image(d->waves[0].set, n);
+				if (!img)
+				{
+					size = 0;
+					break;
+				}
+				size += img->size;
+			}
+		}
+		else
+			for (int k = 0; k < WAVE_OPTIONS && d->waves[k].count; k++)
+				if (d->waves[k].count == 1)
+				{
+					img = set_image(d->waves[k].set, 0);
+					if (img)
+						size = img->size, name = img->name;
+					break;
+				}
+		if (size)
+		{
+			scemu_rom_role_t lit = { "wave", name, size };
+			out[count++] = lit;
+		}
+	}
 	if (d && d->tone != SET_NONE && count < max && (img = set_image(d->tone, 0)))
 	{
 		scemu_rom_role_t lit = { "tone", img->name, img->size };
@@ -1728,22 +1812,11 @@ int roms_roles(const char *model, scemu_rom_role_t *out, int max)
 int roms_in_dir(const char *model, const char *dir, scemu_rom_path_t *out, char (*store)[SCEMU_ROM_PATH_LEN], int max)
 {
 	scemu_rom_role_t roles[5 + SCEMU_WAVE_CHIPS];
-	int n_roles = roms_roles(model, roles, 4 + SCEMU_WAVE_CHIPS);
-	const model_def_t *d = model_def(model);
-	for (int k = 0; d && k < WAVE_OPTIONS && d->waves[k].count; k++)
-		if (d->waves[k].count == 1)
-		{
-			const rom_image_t *img = set_image(d->waves[k].set, 0);
-			if (img && img->name[0])
-			{
-				scemu_rom_role_t lit = { "wave", img->name, img->size };
-				roles[n_roles++] = lit;
-			}
-			break;
-		}
+	const int n_roles = roms_roles(model, roles, (int)(sizeof(roles) / sizeof(roles[0])));
 	int count = 0;
 	for (int n = 0; dir && n < n_roles && count < max; n++)
-		if (snprintf(store[count], SCEMU_ROM_PATH_LEN, "%s/%s", dir, roles[n].name) < SCEMU_ROM_PATH_LEN && file_size(store[count]) >= 0)
+		if (roles[n].name && roles[n].name[0] &&
+			snprintf(store[count], SCEMU_ROM_PATH_LEN, "%s/%s", dir, roles[n].name) < SCEMU_ROM_PATH_LEN && file_size(store[count]) >= 0)
 		{
 			scemu_rom_path_t lit = { roles[n].role, store[count] };
 			out[count++] = lit;

@@ -1,0 +1,317 @@
+name: Hosted Windows x64 build
+
+on:
+  push:
+    branches:
+      - master
+      - 'dev/**'
+    paths:
+      - 'CMakeLists.txt'
+      - '.gitmodules'
+      - 'cmake/**'
+      - 'patches/**'
+      - 'src/**'
+      - 'thirdparty/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches:
+      - master
+      - 'dev/**'
+    # PR path filters compare the entire three-dot diff. Use the detect job below
+    # to compare against the last successful PR build, so docs-only follow-ups
+    # do not restart a Windows compile or cancel an in-progress build.
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect Windows build inputs
+    concurrency:
+      group: windows-x64-detect-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    outputs:
+      build_required: ${{ steps.changes.outputs.build_required }}
+    steps:
+      - name: Check out PR head and history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js for editor syntax validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check editor JavaScript module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file"
+            echo "JavaScript syntax OK: $file"
+            count=$((count + 1))
+          done < <(find src/editor/js -type f -name '*.js' -print0 | sort -z)
+          echo "Checked $count JavaScript modules."
+
+      - name: Restore last detected PR build-input fingerprint
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: .pr-build-request
+          key: pr-build-request-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            pr-build-request-${{ github.event.pull_request.number }}-
+
+      - name: Compare current PR build-input fingerprint
+        id: changes
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push events are already path-filtered to build inputs above.
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "build_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Hash the exact tracked build-input tree. This lets a docs-only PR
+          # update compare equal to a source build that is still in progress.
+          input_tree="$(git ls-tree -r --full-tree "$HEAD_SHA" -- CMakeLists.txt .gitmodules cmake/ patches/ src/ thirdparty/ .github/workflows/)"
+          input_hash="$(printf '%s\n' "$input_tree" | sha256sum | awk '{print $1}')"
+
+          if [[ -s .pr-build-request ]]; then
+            read -r baseline_hash baseline_base baseline_head < .pr-build-request || :
+            # Keep compatibility with CRLF if a marker was written by PowerShell.
+            baseline_base="${baseline_base%$(printf '\015')}"
+          else
+            baseline_hash=""
+            baseline_base=""
+            baseline_head=""
+          fi
+
+          build_required=false
+          if [[ -n "$baseline_hash" ]]; then
+            if [[ "$baseline_base" != "$BASE_SHA" || "$baseline_hash" != "$input_hash" ]]; then
+              echo "The PR build-input tree or base commit changed; the Windows job will run."
+              build_required=true
+            else
+              echo "Build inputs are unchanged since the latest PR build request; skipping the Windows compile."
+            fi
+          else
+            # On the first PR run, compare against the base so a docs-only PR
+            # does not need a Windows runner.
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$BASE_SHA"
+            fi
+            changed_files="$(git diff --name-only "${BASE_SHA}...$HEAD_SHA")"
+            echo "Comparing first PR build inputs against: ${BASE_SHA}...$HEAD_SHA"
+            printf '%s\n' "$changed_files"
+            if grep -Eq '^(CMakeLists\.txt|\.gitmodules|cmake/|patches/|src/|thirdparty/|\.github/workflows/)' <<< "$changed_files"; then
+              echo "Build inputs changed; the Windows job will run."
+              build_required=true
+            else
+              echo "No build inputs changed; skipping the Windows compile."
+            fi
+          fi
+
+          echo "build_required=$build_required" >> "$GITHUB_OUTPUT"
+          # This records the most recently detected source tree, not a successful
+          # build. The detector is serialized above so a docs-only follow-up can
+          # see a code build request even while its Windows job is still running.
+          printf '%s %s %s\n' "$input_hash" "$BASE_SHA" "$HEAD_SHA" > .pr-build-request
+
+      - name: Save current PR build-input fingerprint
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: .pr-build-request
+          key: pr-build-request-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.build_required == 'true'
+    concurrency:
+      group: windows-x64-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    name: Build Windows x64 (UCRT64, cached)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_COMPRESS: 'true'
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Check out this revision
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Restore compiler cache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-ucrt64-ccache-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-ccache-
+
+      - name: Restore pinned CMake dependency sources
+        uses: actions/cache@v6
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-ucrt64-cmake-deps-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'patches/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ucrt64-cmake-deps-
+
+      - name: Set up MSYS2 and restore package cache
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+
+      - name: Show toolchain and cache
+        shell: msys2 {0}
+        run: |
+          cmake --version
+          gcc --version
+          g++ --version
+          ccache --version
+          ccache --show-stats
+
+      - name: Configure Release
+        shell: msys2 {0}
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSCEMU_BUILD_TOOLS=ON
+          -DSCEMU_BUILD_PLUGIN=ON
+          -DSCEMU_BUILD_VST3=ON
+          -DBUILD_TESTING=OFF
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build all default targets
+        shell: msys2 {0}
+        run: cmake --build build --parallel
+
+      - name: Verify Windows executable subsystems
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-PeSubsystem([string]$Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            if ($bytes.Length -lt 0x40 -or [BitConverter]::ToUInt16($bytes, 0) -ne 0x5A4D) {
+              throw "$Path is not a valid Windows PE executable (missing MZ header)"
+            }
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($peOffset -lt 0x40 -or $peOffset + 24 + 70 -gt $bytes.Length) {
+              throw "$Path has an invalid or truncated PE header"
+            }
+            if ([System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4) -ne "PE`0`0") {
+              throw "$Path is missing the PE signature"
+            }
+            $optionalHeader = $peOffset + 24
+            $magic = [BitConverter]::ToUInt16($bytes, $optionalHeader)
+            if ($magic -ne 0x10B -and $magic -ne 0x20B) {
+              throw "$Path has an unsupported PE optional-header format: 0x$($magic.ToString('X'))"
+            }
+            return [BitConverter]::ToUInt16($bytes, $optionalHeader + 68)
+          }
+          $guiPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scgui.exe' | Select-Object -First 1).FullName
+          $cliPath = (Get-ChildItem -Path build -Recurse -File -Filter 'scemu-cli.exe' | Select-Object -First 1).FullName
+          if (-not $guiPath -or -not $cliPath) {
+            throw 'Could not find both scgui.exe and scemu-cli.exe to verify their PE subsystems'
+          }
+          $guiSubsystem = Get-PeSubsystem $guiPath
+          $cliSubsystem = Get-PeSubsystem $cliPath
+          Write-Host "scgui.exe PE subsystem: $guiSubsystem (expected 2 = Windows GUI)"
+          Write-Host "scemu-cli.exe PE subsystem: $cliSubsystem (expected 3 = Windows CUI)"
+          if ($guiSubsystem -ne 2) {
+            throw "scgui.exe must use the Windows GUI subsystem (2); found $guiSubsystem"
+          }
+          if ($cliSubsystem -ne 3) {
+            throw "scemu-cli.exe must remain a Windows console application (3); found $cliSubsystem"
+          }
+
+      - name: Show compiler cache result
+        if: always()
+        shell: msys2 {0}
+        run: ccache --show-stats || true
+
+      - name: Collect binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wanted = @('scgui.exe', 'scemu-cli.exe', 'scemu.clap', 'carcass.vst3')
+          $files = Get-ChildItem -Path build -Recurse -File | Where-Object { $wanted -contains $_.Name }
+          $foundNames = @($files | Select-Object -ExpandProperty Name -Unique)
+          $missing = @($wanted | Where-Object { $_ -notin $foundNames })
+          if ($missing.Count -gt 0) {
+            throw "Build completed but required binaries are missing: $($missing -join ', ')"
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($file in $files) {
+            Copy-Item $file.FullName -Destination dist
+          }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Verify self-contained VST3 runtime
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          vst3="dist/carcass.vst3"
+          test -s "$vst3"
+
+          # Ensure clap-wrapper is linked to the CLAP entry embedded in this VST3.
+          if ! nm -a "$vst3" | awk '$NF == "clap_entry" { found=1 } END { exit !found }'; then
+            echo "VST3 does not contain the embedded clap_entry symbol"
+            exit 1
+          fi
+          if ! objdump -p "$vst3" | awk '/clap_entry/ { found=1 } END { exit !found }'; then
+            echo "VST3 export table does not expose clap_entry"
+            exit 1
+          fi
+
+          # The single-file VST3 may import Windows system DLLs/API sets only.
+          # In particular, no CLAP, zlib or MinGW runtime DLL may be required.
+          mapfile -t imports < <(objdump -p "$vst3" | awk '/DLL Name:/ { print tolower($3) }')
+          if (("${#imports[@]}" == 0)); then
+            echo "VST3 import table is empty; unable to verify runtime dependencies"
+            exit 1
+          fi
+          for dll in "${imports[@]}"; do
+            case "$dll" in
+              api-ms-win-*.dll|kernel32.dll|user32.dll|gdi32.dll|ole32.dll|shell32.dll|shlwapi.dll|dwmapi.dll|opengl32.dll)
+                ;;
+              *)
+                echo "Unexpected non-system VST3 runtime dependency: $dll"
+                exit 1
+                ;;
+            esac
+          done
+          printf 'Self-contained VST3 verified: embedded clap_entry; imports:\n'
+          printf '  %s\n' "${imports[@]}"
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: s-carcass-windows-x64-${{ github.run_number }}-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+

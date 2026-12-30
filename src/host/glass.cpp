@@ -3,6 +3,7 @@
 #include <string.h>
 #include "host/glass.h"
 #include "host/lcd_font.h"
+#include "host/lcd_font_l4052.h"
 
 namespace scemu::host
 {
@@ -20,6 +21,11 @@ typedef struct glass_def
 	uint8_t on[3], off[3];
 	bool clear;
 	float faint;
+	/* Character-cell pitch / dot fill in the vertical axis; zero keeps the horizontal value. */
+	float pitch_y_scale;
+	float dot_y;
+	/* This module uses its own character-generator ROM instead of the shared host glyph map. */
+	bool l4052_font;
 } glass_def_t;
 
 /* the colours are read off the photographs' backlit glasses; the dot is nine tenths of its pitch, a character module's
@@ -28,10 +34,12 @@ typedef struct glass_def
 #define XV_OFF { 0xb8, 0xc6, 0x60 }
 #define SC_SEG { 0x20, 0x10, 0x00 }
 static const glass_def_t GLASSES[] = {
-	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 0.9f, XV_ON, XV_OFF, false, 0 },
+	/* L4052B1J000: dot 0.60×0.65 mm, pitch 0.65×0.70 mm (horizontal × vertical). */
+	{ "xv3080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, XV_ON, XV_OFF, false, 0, 14.0f / 13.0f, 13.0f / 14.0f, true },
 	{ "xv5080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jv2080", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
-	{ "jv1080", GLASS_CHARACTER, 40, 0, 0, 0.9f, { 0x58, 0xf7, 0x00 }, { 0x06, 0x08, 0x3c }, false, 0 },
+	/* DMC-2079: 0.60×0.65 mm dots on 0.65×0.70 mm pitch (horizontal × vertical). */
+	{ "jv1080", GLASS_CHARACTER, 40, 0, 0, 12.0f / 13.0f, { 0x58, 0xf7, 0x00 }, { 0x06, 0x08, 0x3c }, false, 0, 14.0f / 13.0f, 13.0f / 14.0f },
 	{ "jv880", GLASS_CHARACTER, 24, 0, 0, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "jd990", GLASS_BITMAP, 0, 320, 80, 0.9f, XV_ON, XV_OFF, false, 0 },
 	{ "sc55", GLASS_CANVAS, 0, 0, 0, 5.0f / 6, SC_SEG, SC_SEG, true, 0 },
@@ -79,8 +87,13 @@ static const glass_def_t *glass_of(const char *model)
 	return NULL;
 }
 
-/* the size at `pitch` pixels a dot pitch: a character glass its cells six dots apart and its lines nine, without the
- * gap after the last */
+/* The host scale is the horizontal dot pitch. Character modules may specify a different vertical pitch. */
+static float pitch_y_at(const glass_def_t *g, int pitch)
+{
+	return (float)pitch * (g->pitch_y_scale > 0.0f ? g->pitch_y_scale : 1.0f);
+}
+
+/* the size at `pitch` pixels a horizontal dot pitch: a character glass its cells six dots apart and its lines nine */
 static void size_at(const glass_def_t *g, int pitch, int *width, int *height)
 {
 	*width = *height = 0;
@@ -89,7 +102,7 @@ static void size_at(const glass_def_t *g, int pitch, int *width, int *height)
 	if (g->kind == GLASS_CHARACTER)
 	{
 		*width = (g->columns * 6 - 1) * pitch;
-		*height = (2 * 9 - 1) * pitch;
+		*height = (int)ceilf((float)(2 * 9 - 1) * pitch_y_at(g, pitch));
 	}
 	else if (g->kind == GLASS_BITMAP)
 	{
@@ -145,12 +158,15 @@ static void dot(canvas_t *c, float x0, float y0, float x1, float y1, float v)
 	}
 }
 
-/* a dot of a regular matrix, column x and row y, centred in its pitch */
+/* a dot of a regular matrix, column x and row y, centred in its axis-specific pitch */
 static void grid_dot(canvas_t *c, const glass_def_t *g, int pitch, int x, int y, float v)
 {
-	const float side = g->dot * (float)pitch, inset = ((float)pitch - side) / 2;
-	dot(c, (float)(x * pitch) + inset, (float)(y * pitch) + inset, (float)(x * pitch) + inset + side,
-	    (float)(y * pitch) + inset + side, v);
+	const float pitch_x = (float)pitch, pitch_y = pitch_y_at(g, pitch);
+	const float side_x = g->dot * pitch_x;
+	const float side_y = (g->dot_y > 0.0f ? g->dot_y : g->dot) * pitch_y;
+	const float inset_x = (pitch_x - side_x) / 2, inset_y = (pitch_y - side_y) / 2;
+	dot(c, (float)x * pitch_x + inset_x, (float)y * pitch_y + inset_y,
+	    (float)x * pitch_x + inset_x + side_x, (float)y * pitch_y + inset_y + side_y, v);
 }
 
 /* the frame in the glass's colours: an opaque glass mixed from its unlit to its lit colour, a clear one its lit
@@ -177,11 +193,16 @@ static bool canvas_open(canvas_t *c, const glass_def_t *g, int pitch)
 	return c->lit != NULL;
 }
 
-/* a character's rows, the cursor's underscore in its eighth row and the blink the whole cell dark in its phase */
-static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under, bool block, uint8_t *rows, int lines)
+/* the cursor's underline remains visible; blinking alternates the selected glyph with a full-cell block */
+static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool l4052_font, bool under, bool blink_block, uint8_t *rows, int lines)
 {
 	if (code < 16)
 		memcpy(rows, lcd->cgram + (code & 7) * 8, 8);
+	else if (l4052_font)
+	{
+		memcpy(rows, lcd_font_l4052_glyph(code), 7);
+		rows[7] = lcd_font_l4052_eighth_row(code);
+	}
 	else
 	{
 		memcpy(rows, lcd_font_glyph(code), 7);
@@ -189,15 +210,16 @@ static const uint8_t *cell_rows(const scemu_lcd_t *lcd, uint8_t code, bool under
 	}
 	for (int y = lines; y < 8; y++)
 		rows[y] = 0;
-	if (block)
+	if (blink_block)
 		memset(rows, 0x1f, 8);
-	else if (under)
+	if (under)
 		rows[7] = 0x1f;
 	return rows;
 }
 
 static void draw_character(canvas_t *c, const glass_def_t *g, int pitch, const scemu_lcd_t *lcd, bool blink)
 {
+	const bool l4052_font = g->l4052_font;
 	const int cursor_row = lcd->cursor < 80 ? lcd->cursor / 40 : -1;
 	const int cursor_col = lcd->cursor < 80 ? (lcd->cursor % 40 - lcd->display_shift + 40) % 40 : -1;
 	for (int row = 0; row < 2; row++)
@@ -206,7 +228,7 @@ static void draw_character(canvas_t *c, const glass_def_t *g, int pitch, const s
 			const uint8_t code = lcd->ddram[row * 40 + (col + lcd->display_shift) % 40];
 			const bool here = row == cursor_row && col == cursor_col;
 			uint8_t rows[8];
-			cell_rows(lcd, code, here && lcd->cursor_on, here && lcd->blink_on && blink, rows, 8);
+			cell_rows(lcd, code, l4052_font, here && lcd->cursor_on, here && lcd->blink_on && blink, rows, 8);
 			for (int y = 0; y < 8; y++)
 				for (int x = 0; x < 5; x++)
 				{
@@ -255,6 +277,14 @@ static void sc_cell_origin(int line, int cell, int pitch, float *x, float *y)
 	}
 }
 
+/* The Sound Canvas glass is wired to fixed character positions on the module. The controller's display shift
+ * changes which DDRAM byte is visible at each of those physical positions. */
+static uint8_t canvas_cell(const scemu_lcd_t *lcd, int line, int column)
+{
+	const int shift = lcd->display_shift % 40;
+	return lcd->ddram[line * 40 + (column + shift) % 40];
+}
+
 static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scemu_lcd_t *lcd)
 {
 	if (!lcd->display_on)
@@ -264,7 +294,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 0; cell < (line ? 18 : 19); cell++)
 		{
-			cell_rows(lcd, lcd->ddram[line * 40 + cell], false, false, rows, 7);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 7);
 			float x, y;
 			sc_cell_origin(line, cell, pitch, &x, &y);
 			for (int r = 0; r < 7; r++)
@@ -277,7 +307,7 @@ static void draw_canvas(canvas_t *c, const glass_def_t *g, int pitch, const scem
 	for (int line = 0; line < 2; line++)
 		for (int cell = 20; cell < 24; cell++)
 		{
-			cell_rows(lcd, lcd->ddram[line * 40 + cell], false, false, rows, 8);
+			cell_rows(lcd, canvas_cell(lcd, line, cell), false, false, false, rows, 8);
 			for (int r = 0; r < 8; r++)
 				for (int col = 0; col < 5; col++)
 				{
@@ -322,7 +352,7 @@ bool scemu_glass_state(scemu_t *m, const char *model, bool *display_on, bool *ma
 	if (g->kind == GLASS_CANVAS && lcd->display_on)
 	{
 		uint8_t rows[8];
-		*marks = (cell_rows(lcd, lcd->ddram[40 + 18], false, false, rows, 7)[0] & 0x01) != 0;
+		*marks = (cell_rows(lcd, canvas_cell(lcd, 1, 18), false, false, false, rows, 7)[0] & 0x01) != 0;
 	}
 	return true;
 }

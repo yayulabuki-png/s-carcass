@@ -42,8 +42,8 @@ Right:       Right
 -:           Dec
 
 The shared keys press a model's own panel key where it has one, and nothing where it has none: the JV-880 has no
-GM mode and one PATCH/PERFORM key (Ctrl+P), and the JV-1080's GM mode is SHIFT+PERFORM.  The JV-880, SD-80 and
-SC-880 have no INC and DEC: + and - turn their VALUE dial.
+GM mode and one PATCH/PERFORM key (Ctrl+P), while the JV-1080 and JV-2080 enter GM mode with SHIFT+PERFORM
+(Ctrl+G).  The JV-880, SD-80 and SC-880 have no INC and DEC: + and - turn their VALUE dial.
 
 ### JV-880
 
@@ -96,6 +96,37 @@ Shift+U:     Select User bank (USER/CARD)
 Shift+K:     Select Card bank (USER/CARD, then Bank C or D)
 Shift+P:     Select Preset bank
 Shift+X:     Select Exp bank
+
+### JV-2080
+
+F1 to F6:    The six soft keys (their function follows the screen)
+
+Backspace:   Exit
+
+Shift:       Shift
+Ctrl+F:      EFX
+Escape:      System (Ctrl+S performs Write in the editor)
+Ctrl+U:      Utility
+Ctrl+D:      Toggle part 1-8/9-16
+Ctrl+G:      GM mode (Shift+Perform)
+
+Shift+Z:     Undo
+Shift+U:     Select User bank
+Shift+K:     Select Card bank
+Shift+P:     Select Preset bank
+Shift+X:     Select Exp bank
+Shift+Period: Category (Patch Finder's category key)
+Shift+Comma:  Sound List (VALUE dial push)
+Shift+R:     RX
+
+Shift+A:     Part 1
+Shift+B:     Part 2
+Shift+C:     Part 3
+Shift+D:     Part 4
+Shift+E:     Part 5
+Shift+F:     Part 6
+Shift+G:     Part 7
+Shift+H:     Part 8
 
 ### XV-3080
 
@@ -163,14 +194,14 @@ Shift+K:     Select Card bank
 Shift+P:     Select Preset bank
 Shift+X:     Select Exp bank
 
-Shift+1:     Tone Switch 1
-Shift+2:     Tone Switch 2
-Shift+3:     Tone Switch 3
-Shift+4:     Tone Switch 4
-Shift+5:     Tone Select 1
-Shift+6:     Tone Select 2
-Shift+7:     Tone Select 3
-Shift+8:     Tone Select 4
+Shift+1:     Part 9
+Shift+2:     Part 10
+Shift+3:     Part 11
+Shift+4:     Part 12
+Shift+5:     Part 13
+Shift+6:     Part 14
+Shift+7:     Part 15
+Shift+8:     Part 16
 
 Shift+A:     Bank A
 Shift+B:     Bank B
@@ -233,8 +264,21 @@ shift = shift            # the panel key the bare Shift holds (ctrl = the bare C
 
 Keys go by their names on an unshifted keyboard: `a` to `z`, `0` to `9`, `f1` to `f12`, `up`, `down`, `left`,
 `right`, `enter`, `escape`, `backspace`, `tab`, `space`, `plus`, `minus`, `equals`, `comma`, `period`, `slash`,
-`shift`, `ctrl`.  The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
+`shift`, `ctrl`. When Shift changes a printable key into a symbol, the editor normalizes common shifted symbols back to
+their unshifted key name (for example, Shift+Period is `shift+period`, even though the event reports `>`; Shift+Comma
+is `shift+comma`, even though the event reports `<`). Where available, the editor uses the physical
+`KeyboardEvent.code` (such as `KeyR`, `Period`, `Comma`, or `Digit1`) first for chord resolution and key
+press/release tracking. This keeps letter and punctuation bindings stable when a Korean IME or another input
+language changes the value of `KeyboardEvent.key`; shifted-symbol names remain the fallback for events without a
+physical code.
+The panel keys go by the names in `src/editor/panel/<model>.json`, and also `preview` (the VOLUME knob's
 push), `value` (the VALUE dial's push: the XVs' sound list), `enter`, `tone-select` and `edit` (the JV-880's).
+
+The names in a model's panel map are the canonical names used when the host reports a key back to the editor, including
+manual-combination (combo) feedback and the panel's pressed/highlighted drawing.  A model may accept another name as an
+input alias (for example, the Fantom's F1–F8 shortcuts); aliases do not replace the names printed on the panel.  A
+panel action such as the S-7xx samplers' floppy `eject` key is handled by the host's media control, not by the emulated
+button map, so it is not a `keys.conf` binding.
 
 The defaults are in `src/editor/js/keys.js`, in the same form.
 
@@ -245,3 +289,33 @@ scgui's playlist has keys of its own: Space plays, pauses and plays on; Enter pl
 off the list, the Up and Down arrows select; Ctrl+O adds files.  A double-click plays a row, a drag moves it, and the
 right button opens its menu (play, show in its folder, remove).  While the Sound Brush runs the list, the
 transport is its SONG ◀ ▶, PLAY or PAUSE, and STOP.
+
+
+## JV-2080 keys
+
+The JV-2080 has its own key map in `src/editor/js/machines/jv2080/machine.js`; it does not inherit the JV-1080's
+keyboard map. Its defaults expose only controls present on the JV-2080 panel:
+
+| Keyboard chord | Panel key |
+|---|---|
+| `Ctrl+G` | `Shift` then `Perform` |
+| `F1`–`F6` | The corresponding soft key |
+| `Backspace` | `Exit` |
+| `Ctrl+F` | `EFX` |
+| `Escape` | `System` |
+| `Ctrl+U` | `Utility` |
+| `Ctrl+D` | `Part range` (1–8 / 9–16) |
+| `Shift+Z` | `Undo` |
+| `Shift+U` | `User` |
+| `Shift+K` | `Card` |
+| `Shift+P` | `Preset` |
+| `Shift+X` | `EXP` |
+| `Shift+.` | `Category` (patch finder) |
+| `Shift+,` | `Value` (VALUE dial push / Sound List) |
+| `Shift+R` | `RX` |
+| `Shift+A`–`Shift+H` | Part A–H |
+
+The EFX shortcut deliberately targets the JV-2080's canonical panel key name, `efx`, rather than the generic
+`effects` alias used by models whose panel has an EFFECTS ON/OFF switch. F7/F8, ENTER, PALETTE, PARAMETER and
+SOUND A–D are not added to this model's map because they are not JV-2080 panel controls. The additional shortcuts
+above likewise use the panel's own canonical names; the A–H keys select the JV-2080's eight parts.

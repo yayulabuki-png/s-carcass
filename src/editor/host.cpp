@@ -438,7 +438,8 @@ static JSValue js_machine(JSContext *ctx, JSValueConst this_val, int argc, JSVal
 	return out;
 }
 
-/* board(socket): what the board in a socket lists (0-3 SR-JV80 A-D, 4-7 SRX E-H), its JSON text, or null */
+/* board(socket): what editor index 0-7 lists (0-3 SR-JV80 A-D; higher indices are model-dependent:
+ * JV-2080 SR-JV80 E-H; XV SRX E-H; Fantom index 4/5 is XP-B/XP-C SRX), JSON text, or null */
 static JSValue js_board(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
 {
 	editor_host_t *h = host_of(ctx);

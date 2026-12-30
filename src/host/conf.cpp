@@ -664,8 +664,10 @@ static bool take_settings(void *target, const char *key, const char *value, char
 		char tail;
 		if (sscanf(value, "%dx%d%c", &w, &h, &tail) != 2 || w < 320 || h < 200 || w > 16384 || h > 16384)
 			return snprintf(why, why_size, "a size is WIDTHxHEIGHT"), false;
-		s->width = w;
-		s->height = h;
+		/* The primary application window is fixed; accept old size settings for compatibility,
+		 * but normalize them so they cannot override the 1280x540 UI contract. */
+		s->width = 1280;
+		s->height = 540;
 		return true;
 	}
 	if (!strcmp(key, "roms"))
@@ -741,8 +743,8 @@ bool scgui_settings_load(scgui_settings_t *s, char *err, size_t err_size)
 	memset(s, 0, sizeof(*s));
 	s->audio_device = -1;
 	s->audio_buffer = SCGUI_BUFFER_DEFAULT;
-	s->width = 1600;
-	s->height = 1000;
+	s->width = 1280;
+	s->height = 540;
 	snprintf(s->panel, sizeof(s->panel), "full");
 	s->editor = true;
 	s->song_loops = SCGUI_SONG_LOOPS_DEFAULT;
@@ -1055,7 +1057,12 @@ static bool take_profile(void *target, const char *key, const char *value, char 
 		if (!scemu_board_parse(value, &board))
 			return snprintf(why, why_size, "a board is KIND:SLOT=FILE (srjv80:A..D, srx:E..H; the JV-2080's srjv80:A..H)"), false;
 		const int index = (board.kind == SCEMU_SLOT_SRX ? SCEMU_SRJV80_SLOTS : 0) + board.slot;
-		return fits(p->board[index], sizeof(p->board[index]), board.path, why, why_size);
+		if (p->board[index][0])
+			return snprintf(why, why_size, "socket %c is assigned more than once", 'A' + index), false;
+		if (!fits(p->board[index], sizeof(p->board[index]), board.path, why, why_size))
+			return false;
+		p->board_kind[index] = board.kind;
+		return true;
 	}
 	if (!strcmp(key, "simm_a") || !strcmp(key, "simm_b") || !strcmp(key, "simm_c"))
 	{
@@ -1072,7 +1079,7 @@ static bool take_profile(void *target, const char *key, const char *value, char 
 		scemu_medium_file_t unit;
 		snprintf(spec, sizeof(spec), "%c=%s", key[4], value);
 		if (*value && strcasecmp(value, "hd") && strcasecmp(value, "hd:") && !scemu_medium_parse(spec, &unit))
-			return snprintf(why, why_size, "cd:IMAGE, hd:IMAGE, an image (.iso a CD-ROM) or cd"), false;
+			return snprintf(why, why_size, "cd:IMAGE, hd:IMAGE, mo:IMAGE, syquest:IMAGE, an image (.iso a CD-ROM), cd, mo or syquest"), false;
 		return fits(p->scsi[key[4] - '0'], sizeof(p->scsi[0]), value, why, why_size);
 	}
 	if (!strcmp(key, "floppy"))
@@ -1239,6 +1246,25 @@ static bool profile_parse(scgui_profile_t *p, const char *path, const char *text
 		complain(err, err_size, "%s: the %s is not one of " PRODUCT_GUI "'s machines yet\n", path, scemu_model_info(p->model)->title);
 		return false;
 	}
+	/* A profile's board key keeps its requested kind as well as its array place: in particular, the JV-2080's
+	 * SR-JV80 E-H must not be confused with the SRX E-H that other models fit there. */
+	const scemu_model_info_t *model_info = scemu_model_info(p->model);
+	for (int n = 0; n < SCGUI_BOARDS; n++)
+		if (p->board[n][0])
+		{
+			const scemu_slot_kind_t kind = p->board_kind[n];
+			const bool srjv80 = kind == SCEMU_SLOT_SRJV80;
+			const int slot = srjv80 ? n : n - SCEMU_SRJV80_SLOTS;
+			const int available = srjv80 ? model_info->sockets.srjv80 :
+			                      kind == SCEMU_SLOT_SRX ? model_info->sockets.srx : 0;
+			if (slot < 0 || slot >= available || (srjv80 && n != slot) ||
+			    (kind == SCEMU_SLOT_SRX && n != SCEMU_SRJV80_SLOTS + slot))
+			{
+				complain(err, err_size, "%s: the %s has no %s socket %c\n", path, model_info->title,
+				         srjv80 ? "SR-JV80" : "SRX", 'A' + n);
+				p->board[n][0] = 0;
+			}
+		}
 	/* the files' roles, now that the model is known */
 	for (int f = 0; f < p->file_count;)
 		if (role_known(p->model, p->file[f].role))
@@ -1325,8 +1351,7 @@ void scgui_profile_text(const scgui_profile_t *p, char *out, size_t size)
 		if (p->board[i][0])
 		{
 			char spec[1100];
-			const scemu_model_info_t *info = scemu_model_info(p->model);
-			snprintf(spec, sizeof(spec), "%s:%c=%s", i < (info ? info->sockets.srjv80 : SCEMU_SRJV80_SLOTS) ? "srjv80" : "srx", 'A' + i,
+			snprintf(spec, sizeof(spec), "%s:%c=%s", p->board_kind[i] == SCEMU_SLOT_SRX ? "srx" : "srjv80", 'A' + i,
 			         p->board[i]);
 			n += quoted(out + n, size - n, "board", spec);
 		}

@@ -28,10 +28,17 @@ const rstrip = (s) => s.replace(/[ \t\n\v\f\r\x1c-\x1f\x85\xa0]+$/, '');
 // the first, its sounds from the first there is (the XV-5080 takes the XV-3080's patches where a board has none of
 // its own)
 // (the Fantom takes the XV-5080's banks first and the XV-3080's where a board has none, sounds and bank select alike)
-const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7'], ['5:6']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
+// XV-5080 and Fantom fall back to the XV-3080 record shape when an SRX board has no native-format bank.
+const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 const SRX_SOUNDS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 
-const bankOf = (c, tags) => tags.map((t) => c.banks.find((b) => b.tag === t)).find(Boolean);
+// Empty or malformed SRX directory tables can still carry a tag; only a populated bank of the expected
+// sound kind with a valid 14-bit MIDI Bank Select value may win the native-first / fallback preference.
+const bankOf = (c, tags, kind) => tags
+	.map((t) => (c.banks || []).find((b) => b.tag === t && b.kind === kind
+		&& Number.isInteger(b.select) && b.select >= 0 && b.select <= 0x3fff
+		&& Array.isArray(b.names) && b.names.length))
+	.find(Boolean);
 
 // an SR-JV80 board's patches and rhythm sets as the XVs and the JV-1080 play them: a patch number from the JV-1080's
 // table (type 5) while it has that many, else from the JV-880's (type 2); a rhythm set from the JV-1080's (type 4),
@@ -56,8 +63,8 @@ function srjvSounds(c) {
 
 function srxSounds(c, model) {
 	const out = {};
-	['PATCHES', 'RHYTHM SETS'].forEach((kind, i) => {
-		const b = bankOf(c, SRX_SOUNDS[model][i]);
+	[['PATCHES', 'patch'], ['RHYTHM SETS', 'rhythm']].forEach(([kind, bankKind], i) => {
+		const b = bankOf(c, SRX_SOUNDS[model][i], bankKind);
 		if (b)
 			out[kind] = { names: b.names.map(rstrip), categories: kind === 'PATCHES' ? b.categories || null : null };
 	});
@@ -68,8 +75,8 @@ function srxSounds(c, model) {
 function srxBanks(c, model) {
 	const out = {};
 	[['patch', 'patches'], ['rhythm', 'rhythms']].forEach(([k, count], i) => {
-		const b = bankOf(c, SRX_BANKS[model][i]);
-		if (b && b.select != null) {
+		const b = bankOf(c, SRX_BANKS[model][i], k);
+		if (b) {
 			out[k] = b.select;
 			out[count] = b.names.length;
 		}
@@ -86,10 +93,11 @@ export const load = async (path) => {
 };
 
 // the fitted boards: their waves under their wave groups (`group` of an SRX socket or not), an SRX board's banks and
-// short name, and their sounds under their sockets' tags (`tag`, none where the machine names none)
-export async function boards(model, cards, out, say, group, tag) {
+// short name, and their sounds under their sockets' tags (`tag`, none where the machine names none). `isSrx` defaults
+// to the XV-5080's A-D SR-JV80 / E-H SRX layout; a model with another layout supplies its own classifier.
+export async function boards(model, cards, out, say, group, tag, isSrx = (sock) => sock >= 'e') {
 	for (const [sock, card] of Object.entries(cards)) {
-		const srx = sock >= 'e';
+		const srx = isSrx(sock);
 		let c = null;
 		try {
 			c = await board(sock);

@@ -16,7 +16,7 @@ export const S7_MODES = ['PERFORMANCE', 'PATCH', 'PARTIAL', 'SAMPLE', 'LIBRARY',
 // MACHINE: the system disk they boot; a hard disk made no larger than the 579 MB their format uses.  A file's Data
 // Sets sent to the places they name in the loaded volume (dataSetsInPlace)
 export const S7_DISKS = [100, 250, 500];
-export const S7 = { family: s7Family, systemDisk: true, dataSetsInPlace: true, media: { disk: { sizes: S7_DISKS } }, modes: S7_MODES, sounds: S7_SOUNDS, strip: null, tables: null, gs: null, system: false, device: 0,
+export const S7 = { family: s7Family, systemDisk: true, dataSetsInPlace: true, removableScsi: true, media: { disk: { sizes: S7_DISKS } }, modes: S7_MODES, sounds: S7_SOUNDS, strip: null, tables: null, gs: null, system: false, device: 0,
 	systemControls: [], names: {}, memory: 'settings', mameNvram: false, pace: { gap: 400 },
 	// WRITE… saves the volume's records as a file, without the waves
 	write: { title: 'Save the volume’s records as a file, without the waves', target: 'project', of: s7Volume } };

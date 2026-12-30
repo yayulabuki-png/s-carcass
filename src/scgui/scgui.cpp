@@ -54,6 +54,8 @@
 #define BLOCK_MAX 2048u
 #define LIST_WIDTH 520             /* the playlist's window as it opens */
 #define LIST_HEIGHT 640
+#define WINDOW_WIDTH 1280
+#define WINDOW_HEIGHT 540
 
 namespace scemu::scgui
 {
@@ -887,7 +889,7 @@ static int snapshot(app_t *a, const char *model, const scemu_board_file_t *board
 	/* every page drawn, the machine's requests that change nothing answered */
 	const editor_host_ops_t ops = { .midi_send = op_midi_send, .log = op_log, .user = a, .glass = op_glass, .machine = dir ? op_machine_shown : op_machine, .video = op_video, .board = op_board, .region = op_region, .number = op_number,
 	                                .source = source };
-	editor_window_t *w = editor_window_create(&ops, options, files, PRODUCT_GUI, width, height, 0, dir ? SHOTS_ENTRY : NULL, err, sizeof(err));
+	editor_window_t *w = editor_window_create(&ops, options, files, PRODUCT_GUI, width, height, 0, false, dir ? SHOTS_ENTRY : NULL, err, sizeof(err));
 	if (!w)
 	{
 		fprintf(stderr, "%s\n", err);
@@ -2460,7 +2462,7 @@ static void list_window(app_t *a, const editor_host_ops_t *ops, const char *opti
 		char err[512];
 		if (!a->list_window)
 		{
-			a->list_window = editor_window_create(ops, options, files, "Playlist", LIST_WIDTH, LIST_HEIGHT, 0, LIST_ENTRY, err, sizeof(err));
+			a->list_window = editor_window_create(ops, options, files, "Playlist", LIST_WIDTH, LIST_HEIGHT, 0, false, LIST_ENTRY, err, sizeof(err));
 			if (!a->list_window)
 				fprintf(stderr, "no playlist: %s\n", err);
 		}
@@ -2775,7 +2777,7 @@ int main(int argc, char **argv)
 			scmachine_progress(&a.mc, "%s", a.problem);
 		}
 		const bool ok = w ? editor_window_restart(w, options, files, title, err, sizeof(err))
-		                  : (w = editor_window_create(&ops, options, files, title, a.settings.width, a.settings.height, 0, NULL, err, sizeof(err)))
+		                  : (w = editor_window_create(&ops, options, files, title, WINDOW_WIDTH, WINDOW_HEIGHT, 0, true, NULL, err, sizeof(err)))
 		                    && editor_window_show(w);
 		if (!ok)
 		{

@@ -24,9 +24,10 @@
 #define SCMACHINE_QUEUE (1 << 18)
 #define SCMACHINE_PORTS 4               /* MIDI IN A to D, and the outputs the editor hears (editor/host.h's EDITOR_PORTS) */
 #define SCMACHINE_TIMED 256
-/* a card's time out of the slot when another goes in for it (scmachine_card_insert), the machine's: long enough for
- * every card detect to see the slot empty (the JV-1080's polls at 30 Hz, the JV-880's every 4 ms) */
-#define SCMACHINE_CARD_OUT_MS 250
+/* a card's time out of the slot when another goes in for it (scmachine_card_insert), the machine's: a second, as a hand
+ * takes one card out and puts the next in, which every card detect sees (the JV-1080's polls at 30 Hz, the JV-880's every
+ * 4 ms) */
+#define SCMACHINE_CARD_OUT_MS 1000
 
 namespace scemu::host
 {
@@ -388,10 +389,11 @@ void scmachine_find_boards(sctext_t *t, const char *dir, int depth, bool *first)
 /* a board image of the same kind, header name and number as `want` under a folder, `depth` levels deep, else under
  * ~/.mame/roms: its path */
 bool scmachine_find_board(const char *dir, int depth, const scemu_board_info_t *want, char *out, size_t size);
-/* what the board in socket `socket` (0-3 the SR-JV80 sockets A-D, 4-7 the SRX sockets E-H) lists, as synthfs reads
- * it, JSON, malloc'd, or NULL where no board of `boards` is in it: { waves: [names], number, short, banks: [{ tag, name,
- * kind: "patch" | "rhythm", select (MSB * 128 + LSB, where the bank has one), names: [...], categories: [...] (where
- * its patches have them) }] }, the waves and each bank's sounds in their order on the board */
+/* what editor index `socket` lists (0-3 SR-JV80 A-D; higher indices are model-dependent: JV-2080 SR-JV80 E-H,
+ * XV SRX E-H; Fantom index 4/5 is XP-B/XP-C SRX), as synthfs reads it: JSON, malloc'd, or NULL where no board of
+ * `boards` is in it: { waves: [names], number, short, banks: [{ tag, name, kind: "patch" | "rhythm",
+ * select (MSB * 128 + LSB, where the bank has one), names: [...], categories: [...] (where its patches have them) }] },
+ * the waves and each bank's sounds in their order on the board */
 char *scmachine_board_contents(const scemu_board_file_t *boards, int count, int socket);
 
 }

@@ -166,8 +166,12 @@ function profileText(p) {
 	if (p.boards_dir)
 		out.push(`boards = ${q(p.boards_dir)}`);
 	p.boards.forEach((b, i) => {
-		if (b)
-			out.push(`board = ${q(`${i < 4 ? 'srjv80' : 'srx'}:${String.fromCharCode(65 + i)}=${b}`)}`);
+		if (b) {
+			const socket = String.fromCharCode(65 + i);
+			const kind = kindOf(p.model, socket);
+			if (kind)
+				out.push(`board = ${q(`${kind}:${socket}=${b}`)}`);
+		}
 	});
 	if (p.pcm_card)
 		out.push(`pcm_card = ${q(p.pcm_card)}`);
@@ -745,15 +749,15 @@ function used(path) {
 // ({ kind: 'pcm' }), kept as a disc is.
 // True where it went in or out.
 function insertMedium(ctx, bay, path) {
-	const word = bay.kind === 'cd' ? `cd ${bay.id}` : bay.kind === 'fd' ? 'floppy' : bay.kind === 'player' ? `cd-player ${path ? 'insert' : 'eject'}` : bay.kind === 'pcm' ? 'pcm' : 'card';
+	const word = bay.kind === 'cd' ? `cd ${bay.id}` : bay.kind === 'mo' || bay.kind === 'syquest' ? `cartridge ${bay.id}` : bay.kind === 'fd' ? 'floppy' : bay.kind === 'player' ? `cd-player ${path ? 'insert' : 'eject'}` : bay.kind === 'pcm' ? 'pcm' : 'card';
 	return act(ctx.render, path ? `${word} ${path}` : word, () => {
 		if (bay.kind !== 'fd' && bay.kind !== 'player') {
-			const d = M.draft, spec = bay.kind === 'cd' ? specOf({ kind: 'cd', path: path || '' }) : path || '';
+			const d = M.draft, scsi = ['cd', 'mo', 'syquest'].includes(bay.kind), spec = scsi ? specOf({ kind: bay.kind, path: path || '' }) : path || '';
 			refresh();
 			M.draft = d;
 			// where the host kept it (scgui does, a plugin does not)
 			const kept = saved();
-			if (bay.kind === 'cd' && (kept.scsi || [])[bay.id] === spec)
+			if (scsi && (kept.scsi || [])[bay.id] === spec)
 				d.scsi[bay.id] = spec;
 			else if (bay.kind === 'card' && kept.data_card === spec)
 				d.data_card = spec;
@@ -762,7 +766,9 @@ function insertMedium(ctx, bay, path) {
 		}
 		used(path);
 		ctx.status(bay.kind === 'cd' ? (path ? `In the CD-ROM drive at SCSI ${bay.id}: ${path}.` : `The disc is out of the CD-ROM drive at SCSI ${bay.id}.`)
-			: bay.kind === 'player' ? (path ? `In the CD player: ${path}.` : 'The disc is out of the CD player.')
+			: bay.kind === 'mo' ? (path ? `In the MO-7 drive at SCSI ${bay.id}: ${path}.` : `The cartridge is out of the MO-7 drive at SCSI ${bay.id}.`)
+				: bay.kind === 'syquest' ? (path ? `In the SyQuest drive at SCSI ${bay.id}: ${path}.` : `The cartridge is out of the SyQuest drive at SCSI ${bay.id}.`)
+					: bay.kind === 'player' ? (path ? `In the CD player: ${path}.` : 'The disc is out of the CD player.')
 			: bay.kind === 'fd' ? (path ? `In the drive: ${path}.` : 'The disk is out of the drive.')
 				: bay.kind === 'pcm' ? (path ? `In the PCM card slot: ${path}.` : 'The PCM card is out of its slot.')
 					: path ? `In the card slot: ${path}.` : 'The card is out of the slot.');
@@ -772,14 +778,15 @@ function insertMedium(ctx, bay, path) {
 }
 const ejectMedium = (ctx, bay) => insertMedium(ctx, bay, null);
 
-// a SCSI unit as the profile writes it ("cd:PATH", "hd:PATH", "cd" an empty drive, a bare path by its extension)
+// a SCSI unit as the profile writes it ("cd:PATH", "hd:PATH", "mo:PATH" and "syquest:PATH" the removable disk drives,
+// "cd", "mo" or "syquest" an empty drive, a bare path by its extension)
 function unitOf(spec) {
-	const m = /^(cd|hd)(?::(.*))?$/i.exec(spec || '');
+	const m = /^(cd|hd|mo|syquest)(?::(.*))?$/i.exec(spec || '');
 	if (m)
 		return { kind: m[1].toLowerCase(), path: m[2] || '' };
 	return spec ? { kind: /\.(iso|cdr|cue)$/i.test(spec) ? 'cd' : 'hd', path: spec } : { kind: '', path: '' };
 }
-const specOf = (u) => (u.kind !== 'cd' && u.kind !== 'hd' ? '' : u.path ? `${u.kind}:${u.path}` : u.kind === 'cd' ? 'cd' : 'hd:');
+const specOf = (u) => (!['cd', 'hd', 'mo', 'syquest'].includes(u.kind) ? '' : u.path ? `${u.kind}:${u.path}` : u.kind === 'hd' ? 'hd:' : u.kind);
 
 // a machine that boots a system disk (machine.systemDisk)
 const systemDisk = (model) => !!describe(model).systemDisk;
@@ -800,11 +807,20 @@ function storage(ctx) {
 	const sizes = simmOf(d.model).sizes;
 	// the discs in the CD-ROM drives of the running machine, changed while it runs
 	const live = M.info.running ? ask('cd-in') : null, drives = (live && live.drives) || [];
+	const removableScsi = !!describe(d.model).removableScsi;
+	const cartridgeLive = M.info.running && removableScsi ? ((ask('cartridge-in') || {}).drives || []) : [];
 	const insert = async (id, now) => {
 		const path = await platform.browse({ kind: 'open', title: 'A CD-ROM image', start: dirOf(now) || dirOf(M.info.profile.path),
 			filters: [['CD-ROM images', 'iso,cdr,cue']] });
 		if (path)
 			insertMedium(ctx, { kind: 'cd', id }, path);
+	};
+	const insertCartridge = async (id, kind, now) => {
+		const title = kind === 'mo' ? 'An MO-7 cartridge image' : 'A SyQuest cartridge image';
+		const path = await platform.browse({ kind: 'open', title, start: dirOf(now) || dirOf(M.info.profile.path),
+			filters: [['512-byte disk images', 'img,ima,hda,hdd,hds,hdf,hdv,dsk,raw,vhd,mo,out']] });
+		if (path)
+			insertMedium(ctx, { kind, id }, path);
 	};
 	// a disk image another profile names (the library's), asked about before it is connected
 	const sharedDisk = (path) => {
@@ -824,7 +840,7 @@ function storage(ctx) {
 		h('select', { onchange: (e) => edit(null, () => { d.simm[i] = Number(e.value); }) },
 			sizes.map((mb) => h('option', { value: mb, selected: (d.simm[i] || 0) === mb }, mb ? `${mb} MB` : '—'))));
 	const unit = (id) => {
-		const u = unitOf(d.scsi[id]), drive = drives.find((x) => x.id === id);
+		const u = unitOf(d.scsi[id]), drive = drives.find((x) => x.id === id), cartridge = cartridgeLive.find((x) => x.id === id);
 		const set = (k, path) => edit(path === undefined ? null : `scsi ${id}`, () => { d.scsi[id] = specOf({ kind: k, path: path === undefined ? u.path : path }); });
 		return [
 			h('div', { class: 'sock' },
@@ -833,19 +849,26 @@ function storage(ctx) {
 				h('select', { onchange: (e) => set(e.value) },
 					h('option', { value: '', selected: !u.kind }, '—'),
 					h('option', { value: 'cd', selected: u.kind === 'cd' }, 'CD-ROM drive'),
-					h('option', { value: 'hd', selected: u.kind === 'hd' }, 'Hard disk'))),
+					h('option', { value: 'hd', selected: u.kind === 'hd' }, 'Hard disk'),
+				removableScsi ? h('option', { value: 'mo', selected: u.kind === 'mo' }, 'MO-7 magneto-optical drive') : null,
+				removableScsi ? h('option', { value: 'syquest', selected: u.kind === 'syquest' }, 'SyQuest cartridge drive') : null)),
 			u.kind ? h('div', { class: 'sock' }, h('span'), h('span'),
 				pathRow(h('input', { type: 'text', value: u.path, spellcheck: 'false',
-					placeholder: u.kind === 'cd' ? 'An .iso image or a .cue sheet; none for an empty drive' : 'A raw disk image',
+					placeholder: u.kind === 'cd' ? 'An .iso image or a .cue sheet; none for an empty drive' : ['mo', 'syquest'].includes(u.kind) ? 'A 512-byte cartridge image; empty for no cartridge' : 'A raw disk image',
 					oninput: (e) => set(u.kind, e.value) }),
-				{ kind: 'open', title: u.kind === 'cd' ? 'A CD-ROM image' : 'A hard disk image', base: dirOf(M.info.profile.path),
-					start: dirOf(M.info.profile.path), filters: u.kind === 'cd' ? [['CD-ROM images', 'iso,cdr,cue']] : [], render: ctx.render },
+				{ kind: 'open', title: u.kind === 'cd' ? 'A CD-ROM image' : ['mo', 'syquest'].includes(u.kind) ? 'A removable disk image' : 'A hard disk image', base: dirOf(M.info.profile.path),
+					start: dirOf(M.info.profile.path), filters: u.kind === 'cd' ? [['CD-ROM images', 'iso,cdr,cue']] : ['mo', 'syquest'].includes(u.kind) ? [['512-byte disk images', 'img,ima,hda,hdd,hds,hdf,hdv,dsk,raw,vhd,mo,out']] : [], render: ctx.render },
 				u.path, u.kind === 'hd' ? hdChosen(id, d.scsi[id]) : (path) => { d.scsi[id] = specOf({ kind: u.kind, path }); })) : null,
 			drive && u.kind === 'cd' ? h('div', { class: 'sock' }, h('span'), h('span'),
 				h('div', { class: 'grid' },
 					h('span', { class: 'hint', style: { overflowWrap: 'anywhere' }, title: drive.path || '' }, `In the drive: ${drive.path ? fileOf(drive.path) : 'none'}`),
 					platform.browse ? h('button', { title: 'Put a disc in the drive now; the machine sees it as a disc changed by hand', onclick: () => insert(id, drive.path) }, 'INSERT…') : null,
 					h('button', { disabled: !drive.path, title: 'Take the disc out of the drive now', onclick: () => ejectMedium(ctx, { kind: 'cd', id }) }, 'EJECT'))) : null,
+			cartridge && cartridge.kind === u.kind && ['mo', 'syquest'].includes(u.kind) ? h('div', { class: 'sock' }, h('span'), h('span'),
+				h('div', { class: 'grid' },
+					h('span', { class: 'hint', style: { overflowWrap: 'anywhere' }, title: cartridge.path || '' }, `In the drive: ${cartridge.path ? fileOf(cartridge.path) : 'no cartridge'}`),
+					platform.browse ? h('button', { title: 'Insert a cartridge now; the firmware sees the media change', onclick: () => insertCartridge(id, u.kind, cartridge.path) }, 'INSERT…') : null,
+					h('button', { disabled: !cartridge.path, title: 'Eject the cartridge now, leaving the removable drive connected', onclick: () => ejectMedium(ctx, { kind: u.kind, id }) }, 'EJECT'))) : null,
 			u.kind === 'hd' && platform.browse ? h('div', { class: 'sock' }, h('span'), h('span'),
 				h('div', { class: 'grid' }, h('button', { class: 'cool', title: 'A new disk image, blank or formatted, connected here', onclick: () => newDisk(ctx, id) }, 'NEW IMAGE…'),
 					!u.path ? h('span', { class: 'hint' }, 'No image: the unit is left out until it has one.') : null)) : null,
@@ -861,7 +884,7 @@ function storage(ctx) {
 				onchange: (e) => edit(null, () => { d.cd_speed = Number(e.value); }) },
 			h('option', { value: 0, selected: !d.cd_speed }, `Default (${hw.cd_speed}×)`),
 			speeds.map((x) => h('option', { value: x, selected: d.cd_speed === x }, `${x}×`)))),
-		h('div', { class: 'hint' }, `${simmOf(d.model).hint || 'The SIMMs hold the samples the DISK menu loads.'} CD-ROMs are .iso images or .cue sheets (audio discs among them), hard disks raw images. INSERT and EJECT change a running drive’s disc, not the startup one.`));
+		h('div', { class: 'hint' }, `${simmOf(d.model).hint || 'The SIMMs hold the samples the DISK menu loads.'} CD-ROMs are .iso images or .cue sheets (audio discs among them), hard disks and removable cartridges use 512-byte-block images. S-7xx MO-7 and SyQuest cartridges can be inserted and ejected while running; other SCSI changes take effect on restart.`));
 }
 
 // A sampler's system disk, booted from at once (machine.systemDisk), its option board (the host's hardware) and what
@@ -1226,16 +1249,22 @@ function problem(ctx) {
 // The ROM sets: the directory holding them by MAME's names, a model's own set, where the board images are; each
 // model's set found or what it lacks, its profiles and a new one
 // a set's file by its role, as the page names it
-const roleName = (role) => (role === 'cpu' ? 'CPU’s ROM' : role === 'program' ? 'Program ROM' : role === 'tone' ? 'Tone flash'
-	: role.replace(/^wave(\d+)$/, 'Wave ROM $1'));
+const roleName = (role, model) => (role === 'cpu' ? 'CPU’s ROM' : role === 'program' ? 'Program ROM'
+	: role === 'tone' ? (model === 'm1r' ? 'Table ROM' : 'Tone flash')
+	: role === 'wave' ? 'Whole wave ROM set' : role.replace(/^wave(\d+)$/, 'Wave ROM $1'));
 // a set's files, a path of their own each standing in for the one in the set (`own` the paths as edited, `base` the
 // folder relative paths are in, `dir` where the set is)
-const fileRows = (ctx, files, own, base, dir, key, set) => files.map((f) => h('div', { class: 'ctl romfile' },
-	h('label', {}, roleName(f.role), h('span', { class: 'hint' }, ` · ${f.name}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
-	pathRow(h('input', { type: 'text', value: own[f.role] || '', placeholder: `else ${dir}/${f.name}`, spellcheck: 'false',
-		title: `A file of its own for the ${roleName(f.role)}, whatever its name`,
-		oninput: (e) => edit(`${key} ${f.role}`, () => set(f.role, e.value)) }),
-	{ kind: 'open', title: roleName(f.role), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v))));
+const fileRows = (ctx, files, own, base, dir, key, set, model) => files.map((f) => {
+	const wholeWave = f.role === 'wave';
+	const detail = wholeWave ? (f.name || 'complete set file; format is model-specific') : f.name;
+	const placeholder = wholeWave ? 'optional: complete wave-set file' : `else ${dir}/${f.name}`;
+	return h('div', { class: 'ctl romfile' },
+		h('label', {}, roleName(f.role, model), h('span', { class: 'hint' }, ` · ${detail}, ${f.size >= 1048576 ? `${f.size / 1048576} MB` : `${f.size / 1024} kB`}`)),
+		pathRow(h('input', { type: 'text', value: own[f.role] || '', placeholder, spellcheck: 'false',
+			title: wholeWave ? 'One file containing the complete wave set; it replaces the base chip files, while any separate extra wave ROM remains required (see the ROM guide)' : `A file of its own for the ${roleName(f.role, model)}, whatever its name`,
+			oninput: (e) => edit(`${key} ${f.role}`, () => set(f.role, e.value)) }),
+		{ kind: 'open', title: roleName(f.role, model), base, start: dir, render: ctx.render }, own[f.role], (v) => set(f.role, v)));
+});
 const chevron = (open, toggle, title) => h('button', { class: `chev${open ? ' on' : ''}`, title, onclick: toggle }, open ? '▾' : '▸');
 
 function romSets(ctx) {
@@ -1259,7 +1288,7 @@ function romSets(ctx) {
 				`PROFILES (${count(m.name)})`)),
 			plugin() ? null : h('div', {}, h('button', { class: 'cool', title: `A new ${m.title} profile`, onclick: () => newProfile(ctx, m.name) }, 'NEW'))),
 		opened.has(m.name) ? h('div', { class: 'romfiles' },
-			fileRows(ctx, m.files || [], own, '', m.dir, `file ${m.name}`, (role, v) => { own[role] = v; })) : null];
+			fileRows(ctx, m.files || [], own, '', m.dir, `file ${m.name}`, (role, v) => { own[role] = v; }, m.name)) : null];
 	});
 	return [
 		section('ROM SETS', info.looking ? 'looking for them…' : `${s.sets.filter((m) => m.found).length} of ${s.sets.length} found`,
@@ -1291,7 +1320,7 @@ function profileRoms(ctx) {
 			? field('Its own board images', d.boards_dir, (v) => { d.boards_dir = v; }, { placeholder: 'else the ROM sets above', browse: folder(info.board_dir) }) : null,
 		h('div', { class: 'ctl' }, h('label', {}, chevron(opened.has('profile'), () => { opened.has('profile') ? opened.delete('profile') : opened.add('profile'); ctx.render(); },
 			'The set’s files one by one'), ` Its own files${n ? ` (${n})` : ''}`)),
-		opened.has('profile') ? fileRows(ctx, set.files || [], files, dirOf(p.path), info.romdir, 'profile file', (role, v) => { files[role] = v; }) : null,
+		opened.has('profile') ? fileRows(ctx, set.files || [], files, dirOf(p.path), info.romdir, 'profile file', (role, v) => { files[role] = v; }, d.model) : null,
 		h('div', { class: 'hint' }, 'Relative paths are in the profile’s folder. Read when the machine starts.'));
 }
 
@@ -1306,7 +1335,7 @@ function samplesPage(ctx) {
 			put([...dirs, path]);
 	};
 	return [section('SAMPLE LIBRARIES', dirs.length ? `${dirs.length} folder${dirs.length > 1 ? 's' : ''}` : 'none',
-		dirs.map((d, i) => h('div', { class: 'grid' }, h('span', { style: { flex: 1, overflowWrap: 'anywhere' } }, d), showButton(d, ctx.status),
+		dirs.map((d, i) => h('div', { class: 'grid' }, h('span', { style: { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, title: d }, d), showButton(d, ctx.status),
 			h('button', { title: 'Take the folder off the list (nothing in it is touched)', onclick: () => put(dirs.filter((_, j) => j !== i)) }, 'REMOVE'))),
 		h('div', { class: 'grid' }, h('button', { class: 'cool', disabled: dirs.length >= 16, onclick: add }, 'ADD FOLDER…')),
 		h('div', { class: 'hint' }, 'Folders of disk images and WAV files, for every profile.')),
@@ -1324,7 +1353,7 @@ function sysexFolders(ctx) {
 			put([...dirs, path]);
 	};
 	return section('SYSTEM EXCLUSIVE FILES', own ? `${dirs.length} folder${dirs.length > 1 ? 's' : ''}` : 'the player’s own',
-		dirs.map((d, i) => h('div', { class: 'grid' }, h('span', { style: { flex: 1, overflowWrap: 'anywhere' } }, d), showButton(d, ctx.status),
+		dirs.map((d, i) => h('div', { class: 'grid' }, h('span', { style: { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, title: d }, d), showButton(d, ctx.status),
 			own ? h('button', { title: 'Take the folder off the list (nothing in it is touched)', onclick: () => put(dirs.filter((_, j) => j !== i)) }, 'REMOVE') : null)),
 		h('div', { class: 'grid' }, h('button', { class: 'cool', disabled: !platform.browse || dirs.length >= 16, onclick: add }, 'ADD FOLDER…')),
 		h('div', { class: 'hint' }, 'LIBRARY’s files, for every profile; new ones go in the first.'));

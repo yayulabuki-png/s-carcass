@@ -27,9 +27,11 @@ bool scemu_same_file(const char *a, const char *b);
 /* a model's own name ("XV-3080") by its set's (xv3080), the set's name where the library knows no such model */
 const char *scemu_model_title(const char *model);
 
-/* A set's files by their roles: "cpu" (the CPU's internal ROM), "program", "even" and "odd" (a program ROM's two
- * EPROMs, interleaved in the host: the M1R's and the 01R/W's), "wave1" and on, "tone" (the SC-8850's tone flash), each
- * with its name in MAME's set and its size.  The roles' strings are the library's. */
+/* A set's ROM roles and sizes: "cpu" (the CPU's internal ROM), "program", "even" and "odd" (a program ROM's two
+ * EPROMs, interleaved in the host: the M1R's and the 01R/W's), "wave1" and on (its wave chips), and "tone" (the
+ * SC-8850's tone flash), with their names in MAME's set.  "wave" is returned where the model accepts a whole wave
+ * set in one file: its MAME name and size for a descrambled alternative, or an empty name and summed chip size for
+ * raw joined chips.  The roles' strings are the library's. */
 typedef struct scemu_rom_role
 {
 	const char *role, *name;
@@ -132,7 +134,8 @@ bool scemu_disk_create(const char *path, unsigned mb, char *err, size_t err_size
 bool scemu_floppy_create(const char *path, unsigned kb, char *err, size_t err_size);
 
 /* A drive's medium by its spec: a SCSI unit "4=PATH" (a CD-ROM for a .iso, .cdr or .cue, a disk otherwise), "4=cd:PATH",
- * "4=hd:PATH", "4=cd" for an empty drive; a floppy "fd=PATH" (the first drive) or "fd1=PATH".  drive as scemu.h
+ * "4=hd:PATH", a removable disk drive "4=mo:PATH" (magneto-optical) or "4=syquest:PATH", "4=cd", "4=mo" or "4=syquest"
+ * for an empty drive; a floppy "fd=PATH" (the first drive) or "fd1=PATH".  drive as scemu.h
  * numbers them. */
 typedef struct scemu_medium_file
 {

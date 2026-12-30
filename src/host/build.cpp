@@ -39,15 +39,51 @@ static bool filled(const char *path)
 	return path && path[0] && stat(path, &st) == 0 && st.st_size > 0;
 }
 
+/* A recognized image must agree with the slot kind and any model-specific card restriction. Unknown raw
+ * images remain accepted for backwards compatibility; the board's own size and socket checks still apply. */
+static const char *slot_kind_name(scemu_slot_kind_t kind)
+{
+	switch (kind)
+	{
+	case SCEMU_SLOT_SRJV80: return "SR-JV80";
+	case SCEMU_SLOT_SRX: return "SRX";
+	case SCEMU_SLOT_PCM: return "PCM card";
+	}
+	return "board";
+}
+
+static bool board_file_matches(scemu_t *m, scemu_slot_kind_t kind, const char *path, char *err, size_t err_size)
+{
+	scemu_board_info_t info;
+	if (!scemu_board_identify_file(path, &info))
+		return true;
+	if (info.kind != kind)
+	{
+		snprintf(err, err_size, "%s: this is a %s image, not a %s image", path, slot_kind_name(info.kind),
+		         slot_kind_name(kind));
+		return false;
+	}
+	const char *model = scemu_model(m);
+	if (info.label[0] && !scemu_board_fits(model, info.label))
+	{
+		const char *name = info.title[0] ? info.title : info.name[0] ? info.name : info.label;
+		snprintf(err, err_size, "%s: %s is not compatible with the %s", path, name, scemu_model_title(model));
+		return false;
+	}
+	return true;
+}
+
 /* an image from a file into a socket, the PCM card's or a board's */
 static bool set_board_file(scemu_t *m, scemu_slot_kind_t kind, int slot, const char *path, char *err, size_t err_size)
 {
+	if (!board_file_matches(m, kind, path, err, err_size))
+		return false;
 	size_t size;
 	void *image = scemu_file_load(path, &size);
 	const bool ok = image && scemu_set_board(m, kind, slot, image, size);
-	free(image);
 	if (!ok)
 		snprintf(err, err_size, "%s: %s", path, image ? scemu_error(m) : "cannot read");
+	free(image);
 	return ok;
 }
 
@@ -87,9 +123,9 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		const scemu_board_file_t *f = &b->boards[n];
 		scemu_board_info_t info;
 		const char *base = strrchr(f->path, '/');
-		const char *socket = f->kind == SCEMU_SLOT_SRJV80 ? "ABCD" : "EFGH";
+		const char socket = (char)((f->kind == SCEMU_SLOT_SRX ? 'E' : 'A') + f->slot);
 		say(b, "Loading %s in slot %c (%d of %d)…", scemu_board_identify_file(f->path, &info) && info.label[0] ? info.label
-		    : base ? base + 1 : f->path, socket[f->slot], n + 1, b->board_count);
+		    : base ? base + 1 : f->path, socket, n + 1, b->board_count);
 		if (!set_board_file(m, f->kind, f->slot, f->path, err, err_size))
 			return fail(m, built);
 	}
@@ -123,14 +159,14 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		/* a card file not there yet is a blank card of the model's own kind */
 		size_t size = 0;
 		void *image = exists(b->card_file) ? scemu_card_load(b->card_file, &size) : scemu_data_card_blank(b->model, &size);
+		const bool readable = image != nullptr;
 		const bool ok = image && scemu_set_data_card(m, image, size, b->card_protect);
+		if (!ok)
+			snprintf(err, err_size, "%s: %s", b->card_file && b->card_file[0] ? b->card_file : "the DATA card",
+			         readable ? scemu_error(m) : "cannot read");
 		free(image);
 		if (!ok)
-		{
-			snprintf(err, err_size, "%s: %s", b->card_file && b->card_file[0] ? b->card_file : "the DATA card",
-			         image ? scemu_error(m) : "cannot read");
 			return fail(m, built);
-		}
 	}
 	if (b->option_board && !scemu_set_option_board(m, true))
 	{
@@ -185,13 +221,13 @@ scemu_t *scemu_build_open(const scemu_build_t *b, scemu_built_t *built, char *er
 		say(b, "Reading the system disk: %s…", b->system_disk);
 		size_t size = 0;
 		void *image = scemu_file_load(b->system_disk, &size);
+		const bool readable = image != nullptr;
 		const bool ok = image && scemu_set_system_disk(m, image, size);
+		if (!ok)
+			snprintf(err, err_size, "%s: %s", b->system_disk, readable ? scemu_error(m) : "cannot read");
 		free(image);
 		if (!ok)
-		{
-			snprintf(err, err_size, "%s: %s", b->system_disk, image ? scemu_error(m) : "cannot read");
 			return fail(m, built);
-		}
 	}
 	if (b->nvram && !b->reset)
 	{

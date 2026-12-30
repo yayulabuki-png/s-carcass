@@ -153,7 +153,8 @@ export const xv = {
 		const kind = GM2_MSB.includes(msb) ? 'GM' : RHYTHM_MSB.includes(msb) ? 'RHY' : RHYTHM_MSB.includes(msb - 1) ? 'PAT' : `${msb}`;
 		if (GM2_MSB.includes(msb))
 			return { kind: 'GM', text: `GM2:${String(pc + 1).padStart(3, '0')}${msb === 121 && lsb ? `.${lsb}` : ''}` };
-		const g = msb === 89 || msb === 88 ? `XP${(lsb >> 1) + 1}` : GROUPS[lsb] || `${lsb}`;
+		const board = msb === 89 || msb === 88 ? (lsb >> 1) + 1 : msb === 91 || msb === 90 ? (lsb >> 1) + 65 : null;
+		const g = board != null ? `XP${board}` : GROUPS[lsb] || `${lsb}`;
 		return { kind, text: `${g}:${String(pc + 1 + (msb >= 88 && msb <= 91 && lsb & 1 ? 128 : 0)).padStart(3, '0')}` };
 	},
 	// the Sound Mode each sound tab puts the unit in (GM's is the unit's own list's)
@@ -167,7 +168,7 @@ export const xv = {
 			return false;
 		const S = ctx.store, sys = ctx.sys, state = ctx.state;
 		const sel = SEL.map((n) => S.get(sys, n));
-		const rhythm = sel[0] === 86;
+		const rhythm = RHYTHM_MSB.includes(sel[0]);
 		if (rhythm)
 			state.lastRhythm = sel;
 		else
@@ -180,7 +181,7 @@ export const xv = {
 	},
 	// the sound tab that matches the unit's Sound Mode (not a GM one)
 	tabFor(ctx, v) {
-		return v === 0 ? 'PERFORMANCE' : ctx.store.get(ctx.sys, SEL[0]) === 86 ? 'RHYTHM' : 'PATCH';
+		return v === 0 ? 'PERFORMANCE' : RHYTHM_MSB.includes(ctx.store.get(ctx.sys, SEL[0])) ? 'RHYTHM' : 'PATCH';
 	},
 	// the part the RHYTHM tab edits: none, the patch mode's rhythm set
 	rhythmPart: () => null,
