@@ -153,7 +153,8 @@ export const xv = {
 		const kind = GM2_MSB.includes(msb) ? 'GM' : RHYTHM_MSB.includes(msb) ? 'RHY' : RHYTHM_MSB.includes(msb - 1) ? 'PAT' : `${msb}`;
 		if (GM2_MSB.includes(msb))
 			return { kind: 'GM', text: `GM2:${String(pc + 1).padStart(3, '0')}${msb === 121 && lsb ? `.${lsb}` : ''}` };
-		const g = msb === 89 || msb === 88 ? `XP${(lsb >> 1) + 1}` : GROUPS[lsb] || `${lsb}`;
+		const board = msb === 89 || msb === 88 ? (lsb >> 1) + 1 : msb === 91 || msb === 90 ? (lsb >> 1) + 65 : null;
+		const g = board != null ? `XP${board}` : GROUPS[lsb] || `${lsb}`;
 		return { kind, text: `${g}:${String(pc + 1 + (msb >= 88 && msb <= 91 && lsb & 1 ? 128 : 0)).padStart(3, '0')}` };
 	},
 	// the Sound Mode each sound tab puts the unit in (GM's is the unit's own list's)
