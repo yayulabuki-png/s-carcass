@@ -69,21 +69,31 @@ except for XV-3080, which uses its module-specific 5×7 L4052B1J000 map in
 underline is drawn separately. The bitmap renderer instead consumes the machine's pixel frame through
 `scemu_bitmap()`; it does not convert the graphic display into text.  The JV-2080, XV-5080 and JD-990 board models use the shared Epson SED1335 controller implementation;
 the JV-2080 and XV-5080 expose its 320×80 graphic frame through their fitted modules.  The SED1335
-`SYSTEM SET` `M0` bit selects the character ROM source: `M0=0` uses the built-in 160-character JIS CGROM,
-while `M0=1` selects the external CGROM mapped in display memory from `0xF000`.  The internal-ROM code
-map allocates `0x80–0x9F` and `0xE0–0xFF` to CGRAM1 and CGRAM2; other mapped codes use the built-in
-glyph table.  In external-ROM mode, the character code indexes the external table.  The external CGROM
-occupies `0xF000–0xF7FF` for `M2=0` or `0xF000–0xFFFF` for `M2=1`, with up to 256 characters
-(or 192 when combined with the internal ROM).
+`SYSTEM SET` `M0` bit selects the character ROM source: `M0=0` selects the built-in 160-character,
+5×7 CGROM, while `M0=1` selects external character-generator memory.  With the internal CGROM map,
+`0x80–0x9F` and `0xE0–0xFF` are the 64 CGRAM code positions (CGRAM1 and CGRAM2); the other mapped
+codes use the built-in glyph table.  `M1=0` leaves the two CGRAM address regions separate, with CGRAM2
+treated as CGROM.  `M1=1` applies the controller's D6 correction to CGRAM2 by clearing character-code
+bit 6, making both regions contiguous RAM.  The controller supports up to 64 characters per CGRAM bank.
+
+In external-ROM mode, the SED1335 can address up to 256 external 8×8 characters (or 192 when the
+internal CGROM is also used).  The external CGROM occupies `0xF000–0xF7FF` for `M2=0` or
+`0xF000–0xFFFF` for `M2=1`.  The controller selects external CGROM or CGRAM automatically from
+the character code; `CGRAM ADR` sets the CGRAM storage address (`SAG`), and the manual permits
+bank switching with no more than 64 characters per bank.  When the internal ROM is not used, all
+character codes may be assigned to CGRAM.
 
 The character stride is 8 bytes for `M2=0` and 16 bytes for `M2=1`; the row mask selects 8 or 16
-scan rows.  `CGRAM ADR` sets the character-generator RAM start address (`SAG`).  With the internal
-CGROM map, `M1=0` keeps CGRAM1 and CGRAM2 as separate regions (CGRAM2 is treated as CGROM), while
-`M1=1` applies the controller's bit-6 correction to CGRAM2 so the two regions are contiguous.  The
-manual also describes external CGRAM banking and configurations where all character codes can be
-assigned to CGRAM when the internal ROM is not used; the current renderer's external-ROM path models
-the external CGROM lookup, but not every possible external CGRAM banking configuration.  Firmware use
-of those optional configurations has not yet been established from the available ROM evidence.
+scan rows.  In the current renderer, `M0=0` models the built-in CGROM plus the two documented CGRAM
+code ranges and `M1` correction.  Its `M0=1` path reads every code directly from
+`0xF000 + (code << stride)`; it does not yet route external-mode CGRAM codes through `SAG` or
+model external CGRAM bank switching.  This direct path matches the JV-2080 v1.02 startup configuration
+below, which sets `SAG=0xF000` and loads a complete 256-glyph external table at that same address.
+Other external CGRAM layouts remain unverified and are not claimed as emulated.
+
+The SED1335 VRAM mask is model-specific: the JV-2080 and JD-990 allocate 8 KiB (`0x2000` bytes),
+while the XV-5080 retains the controller's default 32 KiB (`0x8000` bytes).  The `0xF000` external-font
+window therefore aliases to backing offsets `0x1000` on the JV-2080/JD-990 and `0x7000` on the XV-5080.
 
 The D6 status flag is low while the controller scans visible character clocks
 and high during horizontal retrace at each line's end. Its phase is advanced at the emulated sample cadence and interpolated from the active CPU's cycle counter plus current bus wait states for status reads. Controller writes synchronize phase before timing parameters change. Only the persistent scan-phase accumulator is serialized; the sample-relative CPU-cycle interpolation state is cleared by the model's post-load callback and is re-armed at the next sample. Its scan clock advances once per emulated sample, using
