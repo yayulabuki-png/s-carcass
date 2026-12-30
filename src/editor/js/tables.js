@@ -32,9 +32,12 @@ const rstrip = (s) => s.replace(/[ \t\n\v\f\r\x1c-\x1f\x85\xa0]+$/, '');
 const SRX_BANKS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 const SRX_SOUNDS = { xv3080: [['4:6'], ['5:5']], xv5080: [['4:7', '4:6'], ['5:6', '5:5']], fantom: [['4:7', '4:6'], ['5:6', '5:5']] };
 
-// Empty SRX directory tables can still carry a tag; don't let one hide a populated, selectable fallback shape.
-const bankOf = (c, tags) => tags
-	.map((t) => c.banks.find((b) => b.tag === t && b.select != null && b.names && b.names.length))
+// Empty or malformed SRX directory tables can still carry a tag; only a populated bank of the expected
+// sound kind with a valid 14-bit MIDI Bank Select value may win the native-first / fallback preference.
+const bankOf = (c, tags, kind) => tags
+	.map((t) => (c.banks || []).find((b) => b.tag === t && b.kind === kind
+		&& Number.isInteger(b.select) && b.select >= 0 && b.select <= 0x3fff
+		&& Array.isArray(b.names) && b.names.length))
 	.find(Boolean);
 
 // an SR-JV80 board's patches and rhythm sets as the XVs and the JV-1080 play them: a patch number from the JV-1080's
@@ -60,8 +63,8 @@ function srjvSounds(c) {
 
 function srxSounds(c, model) {
 	const out = {};
-	['PATCHES', 'RHYTHM SETS'].forEach((kind, i) => {
-		const b = bankOf(c, SRX_SOUNDS[model][i]);
+	[['PATCHES', 'patch'], ['RHYTHM SETS', 'rhythm']].forEach(([kind, bankKind], i) => {
+		const b = bankOf(c, SRX_SOUNDS[model][i], bankKind);
 		if (b)
 			out[kind] = { names: b.names.map(rstrip), categories: kind === 'PATCHES' ? b.categories || null : null };
 	});
@@ -72,8 +75,8 @@ function srxSounds(c, model) {
 function srxBanks(c, model) {
 	const out = {};
 	[['patch', 'patches'], ['rhythm', 'rhythms']].forEach(([k, count], i) => {
-		const b = bankOf(c, SRX_BANKS[model][i]);
-		if (b && b.select != null) {
+		const b = bankOf(c, SRX_BANKS[model][i], k);
+		if (b) {
 			out[k] = b.select;
 			out[count] = b.names.length;
 		}
