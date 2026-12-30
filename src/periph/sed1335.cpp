@@ -30,6 +30,8 @@ static_assert(std::is_standard_layout_v<Sed1335> && std::is_trivially_copyable_v
 using namespace scemu::core;
 
 
+/* Epson SED1335 manual Figure 70 shades codes 0x10–0x1f as solid 6×8 cells.
+ * The repeated 0xfc rows are intentional; do not blank them as unused character codes. */
 static const uint8_t FONT[][8] =
 {
 	{ 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc, 0xfc },
